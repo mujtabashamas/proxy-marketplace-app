@@ -8,16 +8,9 @@ import { Menu, X, ChevronDown } from "lucide-react";
 
 const navItems = [
   { name: "Home", href: "/" },
-  { name: "About", href: "/about" },
-  { name: "Contact", href: "/contact" },
-  {
-    name: "Resources",
-    href: "#",
-    children: [
-      { name: "Terms of Service", href: "/terms" },
-      { name: "Privacy Policy", href: "/privacy" },
-    ],
-  },
+  { name: "Privacy Policy", href: "/privacy" },
+  { name: "Terms of Service", href: "/terms" },
+  { name: "Contact", href: "/contact" }
 ];
 
 export function Navbar() {
@@ -29,7 +22,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="bg-background/80 backdrop-blur-xl sticky top-0 z-50 border-b border-proxymarket-500/10">
+    <header className="bg-[#0f1629] sticky top-0 z-50 border-b border-proxymarket-500/20">
       <Container>
         <nav className="flex items-center justify-between py-4">
           <div className="flex lg:flex-1">
@@ -39,7 +32,7 @@ export function Navbar() {
           <div className="flex lg:hidden">
             <button
               type="button"
-              className="inline-flex items-center justify-center text-gray-400 hover:text-white transition-colors"
+              className="inline-flex items-center justify-center text-gray-400 hover:text-proxymarket-500 transition-colors"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               <span className="sr-only">
@@ -60,7 +53,7 @@ export function Navbar() {
                   <div>
                     <button
                       onClick={() => toggleDropdown(item.name)}
-                      className="flex items-center gap-1 text-sm font-medium text-gray-400 hover:text-white transition-colors py-2"
+                      className="flex items-center gap-1 text-sm font-medium text-gray-400 hover:text-proxymarket-500 transition-colors py-2"
                     >
                       {item.name}
                       <ChevronDown className="h-4 w-4 transition-transform duration-200"
@@ -68,13 +61,13 @@ export function Navbar() {
                       />
                     </button>
                     {openDropdown === item.name && (
-                      <div className="absolute top-full left-0 mt-1 w-48 rounded-md bg-dark-300/90 backdrop-blur-xl border border-proxymarket-500/10 shadow-lg shadow-black/20">
+                      <div className="absolute top-full left-0 mt-1 w-48 rounded-md bg-[#0f1629] border border-proxymarket-500/20 shadow-lg shadow-black/20">
                         <div className="py-1">
                           {item.children.map((child) => (
                             <Link
                               key={child.name}
                               href={child.href}
-                              className="block px-4 py-2 text-sm text-gray-400 hover:text-white hover:bg-proxymarket-500/10 transition-colors"
+                              className="block px-4 py-2 text-sm text-gray-400 hover:text-proxymarket-500 hover:bg-proxymarket-500/10 transition-colors"
                             >
                               {child.name}
                             </Link>
@@ -86,7 +79,7 @@ export function Navbar() {
                 ) : (
                   <Link
                     href={item.href}
-                    className="text-sm font-medium text-gray-400 hover:text-white transition-colors"
+                    className="text-sm font-medium text-gray-400 hover:text-proxymarket-500 transition-colors"
                   >
                     {item.name}
                   </Link>
@@ -97,7 +90,7 @@ export function Navbar() {
 
           <div className="hidden lg:flex lg:flex-1 lg:justify-end lg:gap-x-4">
             <Button variant="outline" size="sm"
-              className="border-proxymarket-500/20 hover:bg-proxymarket-500/10 transition-all duration-300"
+              className="border-proxymarket-500/20 hover:bg-proxymarket-500/10 hover:text-proxymarket-500 transition-all duration-300"
               asChild
             >
               <Link href="/login">Login</Link>
@@ -121,7 +114,7 @@ export function Navbar() {
                     <div>
                       <button
                         onClick={() => toggleDropdown(item.name)}
-                        className="flex w-full items-center justify-between text-base font-medium text-gray-400 hover:text-white transition-colors py-2"
+                        className="flex w-full items-center justify-between text-base font-medium text-gray-400 hover:text-proxymarket-500 transition-colors py-2"
                       >
                         {item.name}
                         <ChevronDown className="h-4 w-4 transition-transform duration-200"
@@ -134,7 +127,7 @@ export function Navbar() {
                             <Link
                               key={child.name}
                               href={child.href}
-                              className="block py-2 text-sm text-gray-400 hover:text-white transition-colors"
+                              className="block py-2 text-sm text-gray-400 hover:text-proxymarket-500 transition-colors"
                               onClick={() => setMobileMenuOpen(false)}
                             >
                               {child.name}
@@ -146,7 +139,7 @@ export function Navbar() {
                   ) : (
                     <Link
                       href={item.href}
-                      className="block text-base font-medium text-gray-400 hover:text-white transition-colors py-2"
+                      className="block text-base font-medium text-gray-400 hover:text-proxymarket-500 transition-colors py-2"
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       {item.name}
@@ -154,9 +147,9 @@ export function Navbar() {
                   )}
                 </div>
               ))}
-              <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-proxymarket-500/10">
+              <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-proxymarket-500/20">
                 <Button variant="outline"
-                  className="w-full border-proxymarket-500/20 hover:bg-proxymarket-500/10 transition-all duration-300"
+                  className="w-full border-proxymarket-500/20 hover:bg-proxymarket-500/10 hover:text-proxymarket-500 transition-all duration-300"
                   asChild
                 >
                   <Link href="/login" onClick={() => setMobileMenuOpen(false)}>Login</Link>

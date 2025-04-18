@@ -49,7 +49,7 @@ export function HeroSection() {
               <Button
                 size="lg"
                 variant="outline"
-                className="border-proxymarket-500/20 hover:bg-proxymarket-500/10 transition-all duration-300 backdrop-blur-sm text-proxymarket-500"
+                className="border-proxymarket-500/20 transition-all duration-300 backdrop-blur-sm text-proxymarket-500"
                 asChild
               >
                 <Link href="#features">Learn More</Link>
