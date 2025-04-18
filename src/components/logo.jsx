@@ -5,7 +5,7 @@ export function Logo({ className, variant = "full" }) {
   return (
     <Link href="/" className={cn("flex items-center", className)}>
       <img
-        src="/lovable-uploads/00000000-0000-0000-0000-000000000000.png"
+        src="/lovable-uploads/123.png"
         alt="PROXYMARKET"
         className={cn(
           "h-8",

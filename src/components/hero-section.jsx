@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { ArrowRight, Shield, Globe, Zap } from "lucide-react";
@@ -6,33 +5,41 @@ import Link from 'next/link';
 
 export function HeroSection() {
   return (
-    <section className="relative py-20 overflow-hidden bg-black">
+    <section className="relative py-20 overflow-hidden bg-[#030711]">
       {/* Enhanced background pattern with multiple layers */}
-      <div className="absolute inset-0 grid-pattern opacity-[0.03]"></div>
-      <div className="absolute inset-0 bg-gradient-to-br from-dark-100/50 via-dark-200/80 to-dark-300"></div>
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,_var(--tw-gradient-stops))] from-proxymarket-500/10 via-transparent to-transparent"></div>
+      <div className="absolute inset-0 grid-pattern opacity-[0.05]"></div>
+
+      {/* Multiple gradient layers for depth and range */}
+      <div className="absolute inset-0 bg-gradient-to-br from-[#f44f2c]/20 via-transparent to-transparent"></div>
+      <div className="absolute inset-0 bg-gradient-to-tr from-[#e2360f]/30 via-transparent to-transparent"></div>
+      <div className="absolute inset-0 bg-[radial-gradient(1000px_circle_at_top_right,_var(--tw-gradient-stops))] from-[#f44f2c]/20 via-[#e2360f]/5 to-transparent"></div>
+      <div className="absolute inset-0 bg-[radial-gradient(1000px_circle_at_bottom_left,_var(--tw-gradient-stops))] from-[#f44f2c]/40 via-[#e2360f]/10 to-transparent"></div>
+
+      {/* Additional ambient glow effects */}
+      <div className="absolute top-20 left-1/4 w-[600px] h-[600px] bg-[#f44f2c]/20 blur-[150px] rounded-full"></div>
+      <div className="absolute bottom-20 right-1/4 w-[600px] h-[600px] bg-[#e2360f]/20 blur-[150px] rounded-full"></div>
 
       <Container className="relative z-10">
         <div className="flex flex-col lg:flex-row items-center gap-12">
           <div className="flex-1">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight">
-              Fast, Reliable & {" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-proxymarket-500 via-proxymarket-400 to-proxymarket-500">
-                Anonymous
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight text-white">
+              Premium, Reliable & {" "}
+              <span className="gradient-text">
+                Secure
               </span>
               <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-gray-100 to-gray-300">
-                Proxies
+              <span className="bg-clip-text bg-gradient-to-r from-proxymarket-500 to-proxymarket-600">
+                5G Mobile Proxies
               </span>
             </h1>
-            <p className="mt-6 text-lg text-gray-400 max-w-xl leading-relaxed">
+            <p className="mt-6 text-lg text-gray-300 max-w-xl leading-relaxed">
               Secure, high-performance proxy solutions for businesses and individuals with global coverage and 24/7 support.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
               <Button
                 size="lg"
-                className="bg-proxymarket-500 hover:bg-proxymarket-600 text-white transition-all duration-300 hover:scale-105 shadow-lg shadow-proxymarket-500/20"
+                className="gradient-bg hover:bg-proxymarket-600 text-white transition-all duration-300 hover:scale-105 shadow-lg shadow-proxymarket-500/20"
                 asChild
               >
                 <Link href="/register">
@@ -42,7 +49,7 @@ export function HeroSection() {
               <Button
                 size="lg"
                 variant="outline"
-                className="border-proxymarket-500/20 hover:bg-proxymarket-500/10 transition-all duration-300 backdrop-blur-sm"
+                className="border-proxymarket-500/20 hover:bg-proxymarket-500/10 transition-all duration-300 backdrop-blur-sm text-proxymarket-500"
                 asChild
               >
                 <Link href="#features">Learn More</Link>
@@ -69,13 +76,13 @@ export function HeroSection() {
               ].map((item, index) => (
                 <div
                   key={index}
-                  className="flex flex-col items-center sm:items-start gap-2 p-4 rounded-lg bg-dark-400/50 backdrop-blur-sm border border-white/5 hover:border-proxymarket-500/20 transition-all duration-300"
+                  className="flex flex-col items-center sm:items-start gap-2 p-4 rounded-lg bg-black/30 backdrop-blur-sm border border-proxymarket-500/20 hover:border-proxymarket-500/40 transition-all duration-300"
                 >
                   <div className="flex items-center gap-2">
                     {item.icon}
-                    <span className="text-sm font-medium text-gray-300">{item.text}</span>
+                    <span className="text-sm font-medium text-proxymarket-500">{item.text}</span>
                   </div>
-                  <span className="text-xs text-gray-500">{item.description}</span>
+                  <span className="text-xs text-gray-400">{item.description}</span>
                 </div>
               ))}
             </div>
@@ -84,11 +91,11 @@ export function HeroSection() {
           {/* Enhanced hero image with multiple glows */}
           <div className="flex-1 flex justify-center">
             <div className="relative">
-              <div className="absolute inset-0 bg-proxymarket-500/10 blur-[100px] rounded-full"></div>
-              <div className="absolute inset-0 bg-blue-500/5 blur-[120px] rounded-full transform rotate-45"></div>
-              <div className="absolute inset-0 bg-proxymarket-500/5 blur-[80px] rounded-full animate-pulse"></div>
+              <div className="absolute inset-0 bg-proxymarket-500/20 blur-[100px] rounded-full"></div>
+              <div className="absolute inset-0 bg-proxymarket-600/15 blur-[120px] rounded-full transform rotate-45"></div>
+              <div className="absolute inset-0 bg-proxymarket-500/10 blur-[80px] rounded-full animate-pulse"></div>
               <img
-                src="/lovable-uploads/00000000-0000-0000-0000-000000000000.png"
+                src="/lovable-uploads/123.png"
                 alt="PROXYMARKET"
                 className="relative z-10 w-[500px] max-w-full animate-float drop-shadow-2xl"
               />

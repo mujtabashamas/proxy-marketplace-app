@@ -11,32 +11,30 @@
     --popover: 222 47% 11%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 12 89% 54%;
+    --primary: 15 90% 50%;
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 217.2 32.6% 17.5%;
+    --secondary: 223 47% 11%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 217.2 32.6% 17.5%;
+    --muted: 223 47% 11%;
     --muted-foreground: 215 20.2% 65.1%;
 
-    --accent: 12 89% 54%;
+    --accent: 15 90% 50%;
     --accent-foreground: 210 40% 98%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 12 89% 54%;
+    --border: 223 47% 11%;
+    --input: 223 47% 11%;
+    --ring: 15 90% 50%;
 
     --radius: 0.5rem;
 
     /* ProxyMarket color variables */
-    --proxymarket-500: 244 79 44;
-    /* #f44f2c */
-    --proxymarket-600: 226 54 15;
-    /* #e2360f */
+    --proxymarket-500: 15 90% 50%;
+    --proxymarket-600: 15 85% 45%;
   }
 }
 
@@ -51,7 +49,7 @@
   }
 
   body {
-    background-color: hsl(var(--background));
+    background-color: #0f1629;
     color: hsl(var(--foreground));
     @apply antialiased;
   }
@@ -85,14 +83,14 @@
   }
 
   .gradient-text {
-    background: linear-gradient(to right, hsl(var(--proxymarket-500)), hsl(var(--proxymarket-600)));
+    background: linear-gradient(to right, #f44f2c, #e2360f);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
   .gradient-bg {
-    background: linear-gradient(to right, hsl(var(--proxymarket-600)), hsl(var(--proxymarket-500)));
+    background: linear-gradient(to right, #e2360f, #f44f2c);
   }
 
   .card-shadow {
@@ -108,7 +106,7 @@
     background-clip: padding-box, border-box;
     background-origin: padding-box, border-box;
     background-image:
-      linear-gradient(to right, hsl(var(--background)), hsl(var(--background))),
-      linear-gradient(to right, hsl(var(--proxymarket-500)), hsl(var(--proxymarket-600)));
+      linear-gradient(to right, #0f1629, #0f1629),
+      linear-gradient(to right, #f44f2c, #e2360f);
   }
 }
