@@ -22,7 +22,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="bg-[#0f1629] sticky top-0 z-50 border-b border-proxymarket-500/20">
+    <header className="bg-[#212a39] sticky top-0 z-50 border-b border-[#bf3c1f]/20">
       <Container>
         <nav className="flex items-center justify-between py-4">
           <div className="flex lg:flex-1">
@@ -32,7 +32,7 @@ export function Navbar() {
           <div className="flex lg:hidden">
             <button
               type="button"
-              className="inline-flex items-center justify-center text-gray-400 hover:text-proxymarket-500 transition-colors"
+              className="inline-flex items-center justify-center text-[#959ba8] hover:text-[#bf3c1f] transition-colors"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               <span className="sr-only">
@@ -89,17 +89,18 @@ export function Navbar() {
           </div>
 
           <div className="hidden lg:flex lg:flex-1 lg:justify-end lg:gap-x-4">
-            <Button variant="outline" size="sm"
-              className="border-proxymarket-500/20 hover:bg-proxymarket-500/10 hover:text-proxymarket-500 transition-all duration-300"
+            <Button
+              variant="secondary"
+              className="bg-[#1a1e2b] text-[#f8fafc] hover:bg-[#242d3d] border-none transition-colors duration-200"
               asChild
             >
               <Link href="/login">Login</Link>
             </Button>
-            <Button size="sm"
-              className="bg-proxymarket-500 hover:bg-proxymarket-600 text-white transition-all duration-300 hover:scale-105"
+            <Button
+              className="bg-[#bf3c1f] hover:bg-[#bf3c1f]/90 text-[#f8fafc] transition-colors duration-200"
               asChild
             >
-              <Link href="/register">Register</Link>
+              <Link href="/register">Get Started</Link>
             </Button>
           </div>
         </nav>
@@ -107,59 +108,49 @@ export function Navbar() {
         {/* Mobile menu with improved styling */}
         {mobileMenuOpen && (
           <div className="lg:hidden">
-            <div className="space-y-1 px-2 pb-3 pt-2">
-              {navItems.map((item) => (
-                <div key={item.name} className="py-1">
-                  {item.children ? (
-                    <div>
-                      <button
-                        onClick={() => toggleDropdown(item.name)}
-                        className="flex w-full items-center justify-between text-base font-medium text-gray-400 hover:text-proxymarket-500 transition-colors py-2"
-                      >
-                        {item.name}
-                        <ChevronDown className="h-4 w-4 transition-transform duration-200"
-                          style={{ transform: openDropdown === item.name ? 'rotate(180deg)' : 'rotate(0)' }}
-                        />
-                      </button>
-                      {openDropdown === item.name && (
-                        <div className="ml-4 space-y-1 mt-1">
-                          {item.children.map((child) => (
-                            <Link
-                              key={child.name}
-                              href={child.href}
-                              className="block py-2 text-sm text-gray-400 hover:text-proxymarket-500 transition-colors"
-                              onClick={() => setMobileMenuOpen(false)}
-                            >
-                              {child.name}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <Link
-                      href={item.href}
-                      className="block text-base font-medium text-gray-400 hover:text-proxymarket-500 transition-colors py-2"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      {item.name}
-                    </Link>
-                  )}
+            <div className="fixed inset-0 z-50">
+              <div className="fixed inset-y-0 right-0 z-50 w-full overflow-y-auto bg-[#212a39] px-6 py-6 sm:max-w-sm sm:ring-1 sm:ring-[#bf3c1f]/10">
+                <div className="flex items-center justify-between">
+                  <Logo className="h-8 w-auto" />
+                  <button
+                    type="button"
+                    className="rounded-md text-[#959ba8] hover:text-[#bf3c1f]"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <span className="sr-only">Close menu</span>
+                    <X className="h-6 w-6" aria-hidden="true" />
+                  </button>
                 </div>
-              ))}
-              <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-proxymarket-500/20">
-                <Button variant="outline"
-                  className="w-full border-proxymarket-500/20 hover:bg-proxymarket-500/10 hover:text-proxymarket-500 transition-all duration-300"
-                  asChild
-                >
-                  <Link href="/login" onClick={() => setMobileMenuOpen(false)}>Login</Link>
-                </Button>
-                <Button
-                  className="w-full bg-proxymarket-500 hover:bg-proxymarket-600 text-white transition-all duration-300"
-                  asChild
-                >
-                  <Link href="/register" onClick={() => setMobileMenuOpen(false)}>Register</Link>
-                </Button>
+                <div className="mt-6 flow-root">
+                  <div className="-my-6 divide-y divide-[#bf3c1f]/10">
+                    <div className="space-y-2 py-6">
+                      {navItems.map((item) => (
+                        <Link
+                          key={item.name}
+                          href={item.href}
+                          className="block px-3 py-2 text-base font-semibold leading-7 text-[#959ba8] hover:text-[#f8fafc]"
+                        >
+                          {item.name}
+                        </Link>
+                      ))}
+                    </div>
+                    <div className="py-6 space-y-4">
+                      <Button
+                        variant="secondary"
+                        className="w-full bg-[#1a1e2b] text-[#f8fafc] hover:bg-[#242d3d] border-none transition-colors duration-200"
+                        asChild
+                      >
+                        <Link href="/login">Login</Link>
+                      </Button>
+                      <Button
+                        className="w-full bg-[#bf3c1f] hover:bg-[#bf3c1f]/90 text-[#f8fafc] transition-colors duration-200"
+                        asChild
+                      >
+                        <Link href="/register">Get Started</Link>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

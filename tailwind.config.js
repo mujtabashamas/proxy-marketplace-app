@@ -22,11 +22,16 @@ export default {
 				accent: 'hsl(var(--accent))',
 				popover: 'hsl(var(--popover))',
 				card: 'hsl(var(--card))',
+				header: '#212a39',
+				'main-bg': '#1a1e2b',
+				'card-bg': '#242d3d',
+				'feature-bg': '#12151c',
 			},
 			textColor: {
 				foreground: 'hsl(var(--foreground))',
-				primary: 'hsl(var(--primary))',
-				secondary: 'hsl(var(--secondary))',
+				primary: '#bf3c1f',
+				secondary: '#959ba8',
+				white: '#f8fafc',
 				muted: 'hsl(var(--muted))',
 				'muted-foreground': 'hsl(var(--muted-foreground))',
 				accent: 'hsl(var(--accent))',
@@ -38,12 +43,12 @@ export default {
 				background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',
 				primary: {
-					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))'
+					DEFAULT: '#bf3c1f',
+					foreground: '#f8fafc'
 				},
 				secondary: {
-					DEFAULT: 'hsl(var(--secondary))',
-					foreground: 'hsl(var(--secondary-foreground))'
+					DEFAULT: '#959ba8',
+					foreground: '#f8fafc'
 				},
 				destructive: {
 					DEFAULT: 'hsl(var(--destructive))',
@@ -65,35 +70,25 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
-				sidebar: {
-					DEFAULT: 'hsl(var(--sidebar-background))',
-					foreground: 'hsl(var(--sidebar-foreground))',
-					primary: 'hsl(var(--sidebar-primary))',
-					'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
-					accent: 'hsl(var(--sidebar-accent))',
-					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
-					border: 'hsl(var(--sidebar-border))',
-					ring: 'hsl(var(--sidebar-ring))'
-				},
 				proxymarket: {
-					50: '#fff5f2',
-					100: '#ffe6de',
-					200: '#feccbf',
-					300: '#fda893',
-					400: '#fb775a',
-					500: '#f44f2c',
-					600: '#e2360f',
-					700: '#bc290c',
-					800: '#992410',
-					900: '#7e2212',
-					950: '#450e06',
+					50: '#fdf4f2',
+					100: '#fae6e2',
+					200: '#f5c7be',
+					300: '#eda193',
+					400: '#e26e59',
+					500: '#bf3c1f',
+					600: '#a32e15',
+					700: '#862413',
+					800: '#6e1d12',
+					900: '#5b1a13',
+					950: '#320b08',
 				},
 				dark: {
-					DEFAULT: '#1A1F2C',
-					100: '#0A0C10',
-					200: '#12151C',
-					300: '#1A1F2C',
-					400: '#242D3D',
+					DEFAULT: '#1a1e2b',
+					100: '#12151c',
+					200: '#1a1e2b',
+					300: '#212a39',
+					400: '#242d3d',
 				}
 			},
 			borderRadius: {

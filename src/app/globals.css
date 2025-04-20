@@ -2,39 +2,39 @@
 
 @layer base {
   :root {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
+    --background: 222 18% 13%;
+    --foreground: 210 33% 98%;
 
-    --card: 222 47% 11%;
-    --card-foreground: 210 40% 98%;
+    --card: 222 18% 13%;
+    --card-foreground: 210 33% 98%;
 
-    --popover: 222 47% 11%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 222 18% 13%;
+    --popover-foreground: 210 33% 98%;
 
-    --primary: 15 90% 50%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 12 71% 44%;
+    --primary-foreground: 210 33% 98%;
 
-    --secondary: 223 47% 11%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 220 7% 62%;
+    --secondary-foreground: 210 33% 98%;
 
-    --muted: 223 47% 11%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 220 7% 62%;
+    --muted-foreground: 220 7% 62%;
 
-    --accent: 15 90% 50%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 12 71% 44%;
+    --accent-foreground: 210 33% 98%;
 
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: 210 33% 98%;
 
     --border: 223 47% 11%;
     --input: 223 47% 11%;
-    --ring: 15 90% 50%;
+    --ring: 12 71% 44%;
 
     --radius: 0.5rem;
 
     /* ProxyMarket color variables */
-    --proxymarket-500: 15 90% 50%;
-    --proxymarket-600: 15 85% 45%;
+    --proxymarket-500: 12 71% 44%;
+    --proxymarket-600: 12 71% 39%;
   }
 }
 
