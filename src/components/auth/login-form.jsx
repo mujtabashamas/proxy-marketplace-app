@@ -24,15 +24,15 @@ export function LoginForm() {
   };
 
   return (
-    <div className="bg-dark-300 border border-white/10 p-8 rounded-xl max-w-md w-full mx-auto card-shadow">
+    <div className="bg-[#1a1e2b] border border-[#242d3d] p-8 rounded-xl max-w-md w-full mx-auto">
       <div className="text-center mb-8">
-        <h2 className="text-2xl font-bold">Welcome Back</h2>
-        <p className="text-gray-400 mt-2">Log in to access your PROXYMARKET account</p>
+        <h2 className="text-2xl font-bold text-[#f8fafc]">Welcome Back</h2>
+        <p className="text-[#959ba8] mt-2">Log in to access your PROXYMARKET account</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium mb-2">
+          <label htmlFor="email" className="block text-sm font-medium mb-2 text-[#f8fafc]">
             Email Address
           </label>
           <Input
@@ -43,12 +43,12 @@ export function LoginForm() {
             onChange={handleChange}
             placeholder="you@example.com"
             required
-            className="bg-dark-400 border-white/10"
+            className="bg-[#12151c] border-[#242d3d] text-[#f8fafc] placeholder:text-[#959ba8]/50"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="block text-sm font-medium mb-2">
+          <label htmlFor="password" className="block text-sm font-medium mb-2 text-[#f8fafc]">
             Password
           </label>
           <div className="relative">
@@ -60,12 +60,12 @@ export function LoginForm() {
               onChange={handleChange}
               placeholder="••••••••"
               required
-              className="bg-dark-400 border-white/10 pr-10"
+              className="bg-[#12151c] border-[#242d3d] text-[#f8fafc] placeholder:text-[#959ba8]/50 pr-10"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[#959ba8] hover:text-[#f8fafc] transition-colors"
             >
               {showPassword ? (
                 <EyeOff className="h-5 w-5" />
@@ -75,21 +75,25 @@ export function LoginForm() {
             </button>
           </div>
           <div className="flex justify-end mt-2">
-            <Link href="/forgot-password" className="text-sm text-proxymarket-500 hover:text-proxymarket-400">
+            <Link href="/forgot-password" className="text-sm text-[#bf3c1f] hover:text-[#a83519] transition-colors">
               Forgot password?
             </Link>
           </div>
         </div>
 
-        <Button type="submit" className="gradient-bg w-full" size="lg">
+        <Button
+          type="submit"
+          className="w-full bg-[#bf3c1f] hover:bg-[#a83519] text-[#f8fafc] transition-colors"
+          size="lg"
+        >
           Sign In
         </Button>
       </form>
 
       <div className="mt-8 text-center">
-        <p className="text-gray-400">
+        <p className="text-[#959ba8]">
           Don't have an account?{" "}
-          <Link href="/register" className="text-proxymarket-500 hover:text-proxymarket-400">
+          <Link href="/register" className="text-[#bf3c1f] hover:text-[#a83519] transition-colors">
             Create one
           </Link>
         </p>
