@@ -91,7 +91,7 @@ export function Navbar() {
           <div className="hidden lg:flex lg:flex-1 lg:justify-end lg:gap-x-4">
             <Button
               variant="secondary"
-              className="bg-[#1a1e2b] text-[#f8fafc] hover:bg-[#242d3d] border-none transition-colors duration-200"
+              className="bg-[#1a1e2b] text-[#f8fafc] hover:bg-[#bf3c1f] border-none transition-colors duration-200"
               asChild
             >
               <Link href="/login">Login</Link>
@@ -137,7 +137,7 @@ export function Navbar() {
                     <div className="py-6 space-y-4">
                       <Button
                         variant="secondary"
-                        className="w-full bg-[#1a1e2b] text-[#f8fafc] hover:bg-[#242d3d] border-none transition-colors duration-200"
+                        className="w-full bg-[#1a1e2b] text-[#f8fafc] hover:bg-[#bf3c1f] border-none transition-colors duration-200"
                         asChild
                       >
                         <Link href="/login">Login</Link>
