@@ -54,8 +54,8 @@ export function FAQSection() {
             <div
               key={index}
               className={`mb-4 border rounded-lg overflow-hidden ${openIndex === index
-                ? "border-proxymarket-500/50 bg-dark-300"
-                : "border-white/5 bg-dark-400"
+                ? "border-proxymarket-500/50 bg-[#1a1e2b]"
+                : "border-white/5 bg-[#242d3d]"
                 }`}
             >
               <button
@@ -78,6 +78,6 @@ export function FAQSection() {
           ))}
         </div>
       </Container>
-    </section>
+    </section >
   );
 }
