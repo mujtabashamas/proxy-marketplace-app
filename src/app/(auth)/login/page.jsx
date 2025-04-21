@@ -3,7 +3,7 @@ import { Footer } from "@/components/footer";
 import { Container } from "@/components/ui/container";
 import { LoginForm } from "@/components/auth/login-form";
 
-const Register = () => {
+const Login = () => {
   return (
     <div>
       <LoginForm />
@@ -11,4 +11,4 @@ const Register = () => {
   );
 };
 
-export default Register;
+export default Login;

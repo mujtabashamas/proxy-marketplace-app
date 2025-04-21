@@ -2,7 +2,7 @@ import { MongoConnect } from "@/lib/MongoConnect";
 import { User } from "@/models/User.model";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { setAuthCookie } from "@/lib/auth";
+import { setAuthCookie } from "@/lib/apli-clients/auth";
 
 export async function POST(request) {
   await MongoConnect();
