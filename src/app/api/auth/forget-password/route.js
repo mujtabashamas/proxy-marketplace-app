@@ -1,9 +1,9 @@
-import { MongoConnect } from "@/lib/MongoConnect";
-import { User } from "@/models/User.model";
+import { mongoConnect } from "@/lib/mongoConnect";
+import { User } from "@/models/user.model";
 
 export async function POST(request) {
   try {
-    await MongoConnect();
+    await mongoConnect();
     const { email } = await request.json();
 
     const user = await User.findOne({ email });

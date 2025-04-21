@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 let isConnected = false;
 
-export const MongoConnect = async () => {
+export const mongoConnect = async () => {
   if (isConnected) {
     console.log("✅ MongoDB already connected.");
     return;
