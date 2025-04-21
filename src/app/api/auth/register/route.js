@@ -34,7 +34,7 @@ export async function POST(request) {
     });
 
     return NextResponse.json({
-      data: null, // token returned in response
+      data: "Registered successfully", // token returned in response
       message: "Registered successfully",
       error: null,
     });

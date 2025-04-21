@@ -27,7 +27,7 @@ export async function POST(request) {
     });
 
     const response = NextResponse.json({
-      data: null,
+      data: "Login successful",
       message: "Login successful",
       error: null,
     });
