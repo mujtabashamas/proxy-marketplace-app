@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import Link from 'next/link';
+import Link from "next/link";
 import { Eye, EyeOff, Check } from "lucide-react";
 
 export function RegisterForm() {
@@ -11,12 +11,12 @@ export function RegisterForm() {
     fullName: "",
     email: "",
     password: "",
-    confirmPassword: ""
+    confirmPassword: "",
   });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = (e) => {
@@ -38,18 +38,24 @@ export function RegisterForm() {
   };
 
   const strength = passwordStrength(formData.password);
-  const passwordsMatch = formData.password === formData.confirmPassword && formData.password !== "";
+  const passwordsMatch =
+    formData.password === formData.confirmPassword && formData.password !== "";
 
   return (
     <div className="bg-[#1a1e2b] border border-[#242d3d] p-8 rounded-xl max-w-md w-full mx-auto">
       <div className="text-center mb-8">
-        <h2 className="text-2xl font-bold text-[#f8fafc]">Create Your Account</h2>
+        <h2 className="text-2xl font-bold text-[#f8fafc]">
+          Create Your Account
+        </h2>
         <p className="text-[#959ba8] mt-2">Get started with PROXYMARKET today</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <label htmlFor="fullName" className="block text-sm font-medium mb-2 text-[#f8fafc]">
+          <label
+            htmlFor="fullName"
+            className="block text-sm font-medium mb-2 text-[#f8fafc]"
+          >
             Full Name
           </label>
           <Input
@@ -64,7 +70,10 @@ export function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor="email" className="block text-sm font-medium mb-2 text-[#f8fafc]">
+          <label
+            htmlFor="email"
+            className="block text-sm font-medium mb-2 text-[#f8fafc]"
+          >
             Email Address
           </label>
           <Input
@@ -80,7 +89,10 @@ export function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor="password" className="block text-sm font-medium mb-2 text-[#f8fafc]">
+          <label
+            htmlFor="password"
+            className="block text-sm font-medium mb-2 text-[#f8fafc]"
+          >
             Password
           </label>
           <div className="relative">
@@ -114,8 +126,9 @@ export function RegisterForm() {
                 {[...Array(5)].map((_, i) => (
                   <div
                     key={i}
-                    className={`h-1 flex-1 rounded-full ${i < strength ? "bg-[#bf3c1f]" : "bg-[#242d3d]"
-                      }`}
+                    className={`h-1 flex-1 rounded-full ${
+                      i < strength ? "bg-[#bf3c1f]" : "bg-[#242d3d]"
+                    }`}
                   ></div>
                 ))}
               </div>
@@ -132,7 +145,10 @@ export function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className="block text-sm font-medium mb-2 text-[#f8fafc]">
+          <label
+            htmlFor="confirmPassword"
+            className="block text-sm font-medium mb-2 text-[#f8fafc]"
+          >
             Confirm Password
           </label>
           <div className="relative">
@@ -168,11 +184,17 @@ export function RegisterForm() {
           />
           <label htmlFor="terms" className="ml-2 block text-sm text-[#959ba8]">
             I agree to the{" "}
-            <Link href="/terms" className="text-[#bf3c1f] hover:text-[#a83519] transition-colors">
+            <Link
+              href="/terms"
+              className="text-[#bf3c1f] hover:text-[#a83519] transition-colors"
+            >
               Terms of Service
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="text-[#bf3c1f] hover:text-[#a83519] transition-colors">
+            <Link
+              href="/privacy"
+              className="text-[#bf3c1f] hover:text-[#a83519] transition-colors"
+            >
               Privacy Policy
             </Link>
           </label>
@@ -190,7 +212,10 @@ export function RegisterForm() {
       <div className="mt-8 text-center">
         <p className="text-[#959ba8]">
           Already have an account?{" "}
-          <Link href="/login" className="text-[#bf3c1f] hover:text-[#a83519] transition-colors">
+          <Link
+            href="/login"
+            className="text-[#bf3c1f] hover:text-[#a83519] transition-colors"
+          >
             Sign in
           </Link>
         </p>
