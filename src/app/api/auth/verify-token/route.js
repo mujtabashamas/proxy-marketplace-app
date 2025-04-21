@@ -1,33 +1,34 @@
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
-import { MongoConnect } from "@/lib/MongoConnect";
-import { User } from "@/models/User.model";
+import { mongoConnect } from "@/lib/mongoConnect";
+import { User } from "@/models/user.model";
+import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
     const token = cookies().get("auth_token")?.value;
 
     if (!token) {
-      return Response.json(
+      return NextResponse.json(
         { message: "Unauthorized", data: null, error: "Unauthorized" },
         { status: 401 }
       );
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    await MongoConnect();
+    await mongoConnect();
 
     const user = await User.findById(decoded.userId).select(
       "-password -resetCode -resetCodeExpiry"
     );
     if (!user) {
-      return Response.json(
+      return NextResponse.json(
         { message: "User not found", data: null, error: "Invalid token" },
         { status: 404 }
       );
     }
 
-    return Response.json(
+    return NextResponse.json(
       {
         message: "Token is valid",
         data: { user },
@@ -37,7 +38,7 @@ export async function GET() {
     );
   } catch (err) {
     console.error("[VERIFY TOKEN ERROR]", err);
-    return Response.json(
+    return NextResponse.json(
       {
         message: "Invalid token",
         data: null,

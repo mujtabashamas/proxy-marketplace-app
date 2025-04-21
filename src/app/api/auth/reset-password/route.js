@@ -1,10 +1,10 @@
-import { MongoConnect } from "@/lib/MongoConnect";
-import { User } from "@/models/User.model";
+import { mongoConnect } from "@/lib/mongoConnect";
+import { User } from "@/models/user.model";
 import bcrypt from "bcryptjs";
 
 export async function POST(request) {
   try {
-    await MongoConnect();
+    await mongoConnect();
     const { resetCode, password, confirmPassword } = await request.json();
 
     const user = await User.findOne({ resetCode });
