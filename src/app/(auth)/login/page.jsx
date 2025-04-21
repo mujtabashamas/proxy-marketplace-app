@@ -5,16 +5,8 @@ import { LoginForm } from "@/components/auth/login-form";
 
 const Register = () => {
   return (
-    <div className="min-h-screen flex flex-col bg-[#12151c]">
-      <Navbar />
-
-      <main className="flex-grow py-20">
-        <Container>
-          <LoginForm />
-        </Container>
-      </main>
-
-      <Footer />
+    <div>
+      <LoginForm />
     </div>
   );
 };
