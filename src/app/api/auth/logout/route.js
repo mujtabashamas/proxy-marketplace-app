@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
-export async function POST() {
+export async function POST(req) {
   try {
+    // Create response object
     const response = NextResponse.json(
       {
         data: true,
@@ -13,13 +14,23 @@ export async function POST() {
 
     response.cookies.set("auth_token", "", {
       domain:
-        process.env.NEXT_ENVIRONMENT === "dev" ? "localhost" : "example.com",
+        process.env.NEXT_PUBLIC_ENVIROMENT === "dev"
+          ? "localhost"
+          : "codescepter.com",
       path: "/",
-      httpOnly: true,
       secure: true,
       sameSite: "lax",
-      maxAge: 0,
-      expires: new Date(0), // Optional for extra safety
+    });
+
+    // Delete cookie with matching parameters
+    response.cookies.delete("auth_token", {
+      domain:
+        process.env.NEXT_PUBLIC_ENVIROMENT === "dev"
+          ? "localhost"
+          : "codescepter.com",
+      path: "/",
+      secure: true,
+      sameSite: "lax",
     });
 
     return response;
