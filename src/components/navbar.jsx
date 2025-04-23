@@ -8,9 +8,9 @@ import { Menu, X, ChevronDown } from "lucide-react";
 
 const navItems = [
   { name: "Home", href: "/" },
-  { name: "Privacy Policy", href: "/privacy" },
-  { name: "Terms of Service", href: "/terms" },
-  { name: "Contact", href: "/contact" }
+  { name: "Pricing", href: "/#pricing" },
+  { name: "Features", href: "/#features" },
+  { name: "Faq", href: "/#faq" }
 ];
 
 export function Navbar() {
