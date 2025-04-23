@@ -4,23 +4,43 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from 'next/link';
 import { Eye, EyeOff } from "lucide-react";
+import { login } from "@/lib/api-clients/auth";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export function LoginForm() {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
     password: ""
   });
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle login logic here
-    console.log("Login form submitted:", formData);
+    setIsLoading(true);
+    try {
+      const response = await login(formData.email, formData.password);
+      console.log("response", response?.data);
+      if (response) {
+        toast.success("Login successful!");
+        // router.push("/dashboard"); // Redirect to dashboard after successful login
+      } else {
+        toast.error("Invalid email or password");
+      }
+    } catch (error) {
+
+      console.log("error", error);
+      toast.error("An error occurred during login");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -85,8 +105,9 @@ export function LoginForm() {
           type="submit"
           className="w-full bg-[#bf3c1f] hover:bg-[#a83519] text-[#f8fafc] transition-colors"
           size="lg"
+          disabled={isLoading}
         >
-          Sign In
+          {isLoading ? "Signing in..." : "Sign In"}
         </Button>
       </form>
 

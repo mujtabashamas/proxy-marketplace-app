@@ -4,8 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { Eye, EyeOff, Check } from "lucide-react";
+import { register } from "@/lib/api-clients/auth";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export function RegisterForm() {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
@@ -13,16 +17,42 @@ export function RegisterForm() {
     password: "",
     confirmPassword: "",
   });
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle registration logic here
-    console.log("Registration form submitted:", formData);
+
+    if (formData.password !== formData.confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+
+    if (passwordStrength(formData.password) < 3) {
+      toast.error("Please use a stronger password");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await register(formData.fullName, formData.email, formData.password);
+      console.log("response", response?.data);
+      if (response) {
+        toast.success("Registration successful!");
+        router.push("/login"); // Redirect to login after successful registration
+      } else {
+        toast.error("Registration failed. Please try again.");
+      }
+    } catch (error) {
+      console.log("error", error);
+      toast.error("An error occurred during registration");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const passwordStrength = (password) => {
@@ -126,9 +156,8 @@ export function RegisterForm() {
                 {[...Array(5)].map((_, i) => (
                   <div
                     key={i}
-                    className={`h-1 flex-1 rounded-full ${
-                      i < strength ? "bg-[#bf3c1f]" : "bg-[#242d3d]"
-                    }`}
+                    className={`h-1 flex-1 rounded-full ${i < strength ? "bg-[#bf3c1f]" : "bg-[#242d3d]"
+                      }`}
                   ></div>
                 ))}
               </div>
@@ -204,8 +233,9 @@ export function RegisterForm() {
           type="submit"
           className="w-full bg-[#bf3c1f] hover:bg-[#a83519] text-[#f8fafc] transition-colors"
           size="lg"
+          disabled={isLoading}
         >
-          Create Account
+          {isLoading ? "Creating Account..." : "Create Account"}
         </Button>
       </form>
 

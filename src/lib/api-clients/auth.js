@@ -1,18 +1,15 @@
-"use server";
-import { cookies } from "next/headers";
 import { publicAxios } from '../axios';
 import { privateAxios } from '@/lib/axios';
 
 export const login = async (email, password) => {
   try {
-    const response = await publicAxios.post('/auth/login', { email, password });
-    if (!response.data) {
-      return null;
-    }
-
-    return response.data;
+    const response = await publicAxios.post('/auth/login', {
+      email,
+      password
+    });
+    return response;
   } catch (error) {
-    return null;
+    throw error;
   }
 };
 

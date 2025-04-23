@@ -1,12 +1,13 @@
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import { mongoConnect } from "@/lib/mongoConnect";
-import { User } from "@/models/user.model";
+import { userModel } from "@/models/user.model";
 import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
-    const token = cookies().get("auth_token")?.value;
+    const cookieStore = await cookies();
+    const token = cookieStore.get("auth_token")?.value;
 
     if (!token) {
       return NextResponse.json(
@@ -18,7 +19,7 @@ export async function GET() {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     await mongoConnect();
 
-    const user = await User.findById(decoded.userId).select(
+    const user = await userModel.findById(decoded.userId).select(
       "-password -resetCode -resetCodeExpiry"
     );
     if (!user) {

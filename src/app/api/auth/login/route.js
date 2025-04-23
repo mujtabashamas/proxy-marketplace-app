@@ -2,6 +2,7 @@ import { mongoConnect } from "@/lib/mongoConnect";
 import { userModel } from "@/models/user.model";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
@@ -26,23 +27,27 @@ export async function POST(request) {
       expiresIn: "7d",
     });
 
+    console.log("token", token);
+
     const response = NextResponse.json({
       data: "Login successful",
       message: "Login successful",
       error: null,
     });
 
-    response.cookies.set("auth_token", token, {
-      domain:
-        process.env.NEXT_ENVIRONMENT === "dev" ? "localhost" : "example.com",
+    // Set cookie directly on the response
+    response.cookies.set({
+      name: "auth_token",
+      value: token,
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 60 * 60 * 24 * 7, // 7 days in seconds
     });
 
     return response;
+
   } catch (err) {
     console.error("[LOGIN ERROR]", err);
     return NextResponse.json(

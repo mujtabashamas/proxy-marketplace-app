@@ -1,9 +1,10 @@
 'use client'
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-
-
+import { verifyToken } from '@/lib/api-clients/auth';
 
 const AuthContext = createContext();
+
+export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -39,11 +40,12 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const validateToken = async () => {
       try {
+        console.log("validateToken");
         const response = await verifyToken();
         if (!response) {
           return null;
         }
-        setUser(response.user);
+        setUser(response.data.user);
       } catch (error) {
         return null;
       } finally {
@@ -51,9 +53,8 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
-    if (user) {
-      validateToken();
-    }
+    validateToken();
+
   }, [user])
 
   const value = {
@@ -61,7 +62,7 @@ export const AuthProvider = ({ children }) => {
     setUser,
     loading,
     checkToken,
-    clearUserSession,
+    useAuth,
     refreshUser
   }
 
