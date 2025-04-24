@@ -6,6 +6,8 @@ import { Logo } from '@/components/logo';
 import { Container } from '@/components/ui/container';
 import { Menu, X, ChevronDown } from 'lucide-react';
 import { logout } from '../lib/api-clients/auth';
+
+// Use the useAuth hook instead of directly accessing AuthContext
 import { useAuth } from '@/context/AuthContext';
 
 const navItems = [
@@ -16,7 +18,9 @@ const navItems = [
 ];
 
 export function Navbar() {
-  const { user } = useAuth();
+  // Use the useAuth hook with fallback
+  const auth = useAuth() || {};
+  const { user } = auth;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -25,9 +29,11 @@ export function Navbar() {
   useEffect(() => {
     if (user) {
       setLogin(true);
+    } else {
+      setLogin(false);
     }
-  }),
-    [];
+  }, [user]);
+
   const toggleDropdown = (name) => {
     setOpenDropdown(openDropdown === name ? null : name);
   };
@@ -104,6 +110,18 @@ export function Navbar() {
               </div>
             ))}
           </div>
+
+          {isLoggedin && (
+            <button
+              className='bg-[#1a1e2b] text-[#f8fafc] hover:bg-[#bf3c1f] border-none transition-colors duration-200 ml-10 px-4 py-2 rounded-md'
+              onClick={() => {
+                logout();
+                setLogin(false);
+              }}
+            >
+              Logout
+            </button>
+          )}
 
           {!isLoggedin && (
             <div className='hidden lg:flex lg:flex-1 lg:justify-end lg:gap-x-4'>

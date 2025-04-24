@@ -1,5 +1,5 @@
 
-import Navbar from "@/app/(auth)/header/page";
+import Navbar from "@/components/authNav";
 import { Footer } from "@/components/footer";
 import { Container } from "@/components/ui/container";
 import { AuthProvider } from "@/context/AuthContext";
