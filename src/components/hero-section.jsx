@@ -134,29 +134,29 @@ export function HeroSection() {
 
   return (
     <>
-      <section className='relative min-h-screen py-16 overflow-hidden bg-gradient-to-r from-[#ff8c69]/40 to-[#1a1e2b]'>
+      <section className='relative min-h-[90vh] py-8 overflow-hidden bg-gradient-to-r from-[#ff8c69]/40 to-[#1a1e2b]'>
         {/* Simple background pattern */}
         <div className='absolute inset-0 grid-pattern opacity-[0.05]'></div>
 
-        <Container className='relative z-10'>
-          <div className='flex flex-col lg:flex-row items-start gap-12 mt-20'>
+        <Container className='relative z-10 mt-12'>
+          <div className='flex flex-col lg:flex-row items-center gap-8 mt-8'>
             <div className='flex-1'>
-              <div className='max-w-2xl'>
-                <h1 className='text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.2] text-[#f8fafc] '>
+              <div className='max-w-xl'>
+                <h1 className='text-3xl md:text-4xl lg:text-5xl font-extrabold leading-tight text-[#f8fafc] '>
                   Premium, Reliable &{' '}
                   <span className='text-[#bf3c1f]'>Secure</span>
                   <br />
                   <span className='text-[#bf3c1f]'>5G Mobile Proxies</span>
                 </h1>
-                <p className='mt-6 text-xl text-white leading-relaxed'>
+                <p className='mt-4 text-lg text-white leading-relaxed'>
                   Secure, high-performance proxy solutions for businesses and
                   individuals with global coverage and 24/7 support.
                 </p>
 
-                <div className='mt-8 flex flex-wrap gap-5'>
+                <div className='mt-6 flex flex-wrap gap-4'>
                   <Button
                     size='lg'
-                    className='bg-[#bf3c1f] hover:bg-[#a83519] text-[#f8fafc] transition-all duration-200 h-12 px-8'
+                    className='bg-[#bf3c1f] hover:bg-[#a83519] text-[#f8fafc] transition-all duration-200 h-11 px-6'
                     asChild
                   >
                     <Link href='/register'>
@@ -166,7 +166,7 @@ export function HeroSection() {
                   <Button
                     size='lg'
                     variant='secondary'
-                    className='bg-[#12151c] hover:bg-[#bf3c1f] text-[#f8fafc] border-none transition-all duration-200 h-12 px-8'
+                    className='bg-[#12151c] hover:bg-[#bf3c1f] text-[#f8fafc] border-none transition-all duration-200 h-11 px-6'
                     asChild
                   >
                     <Link href='#features'>Learn More</Link>
@@ -175,39 +175,39 @@ export function HeroSection() {
               </div>
             </div>
 
-            {/* Hero image - Moved higher */}
-            <div className='flex-1 flex justify-center lg:justify-end '>
-              <div className='relative w-full max-w-[450px] -mt-10'>
+            {/* Hero image - smaller and centered */}
+            <div className='flex-1 flex justify-center lg:justify-end'>
+              <div className='relative w-full max-w-[320px] -mt-4'>
                 <img
                   src='/lovable-uploads/123.png'
                   alt='PROXYMARKET'
-                  className='w-full h-auto animate-float drop-shadow-2xl'
+                  className='w-full h-auto animate-float drop-shadow-2xl rounded-xl border border-[#bf3c1f]/30'
                 />
               </div>
             </div>
           </div>
 
-          {/* Feature cards moved up */}
-          <div className='mt-12'>
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-8 mt-50'>
+          {/* Feature cards - more compact, single row on desktop */}
+          <div className='mt-32'>
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
               {[
                 {
                   icon: (
-                    <Shield className='h-6 w-6 text-[#bf3c1f] group-hover:text-white transition-colors' />
+                    <Shield className='h-5 w-5 text-[#bf3c1f] group-hover:text-white transition-colors' />
                   ),
                   text: 'Secure & Anonymous',
                   description: 'End-to-end encryption',
                 },
                 {
                   icon: (
-                    <Globe className='h-6 w-6 text-[#bf3c1f] group-hover:text-white transition-colors' />
+                    <Globe className='h-5 w-5 text-[#bf3c1f] group-hover:text-white transition-colors' />
                   ),
                   text: 'Global Coverage',
                   description: '200+ locations',
                 },
                 {
                   icon: (
-                    <Zap className='h-6 w-6 text-[#bf3c1f] group-hover:text-white transition-colors' />
+                    <Zap className='h-5 w-5 text-[#bf3c1f] group-hover:text-white transition-colors' />
                   ),
                   text: 'High Speed',
                   description: 'Up to 1Gbps',
@@ -215,17 +215,17 @@ export function HeroSection() {
               ].map((item, index) => (
                 <div
                   key={index}
-                  className='group flex flex-col p-6 rounded-xl bg-[#12151c] hover:bg-[#bf3c1f] transition-all duration-300'
+                  className='group flex flex-col p-4 rounded-lg bg-[#12151c] hover:bg-[#bf3c1f] transition-all duration-300 min-h-[110px]'
                 >
-                  <div className='flex items-center gap-4 mb-4'>
-                    <div className='shrink-0 p-3 rounded-lg bg-[#242d3d] transition-colors'>
+                  <div className='flex items-center gap-3 mb-2'>
+                    <div className='shrink-0 p-2 rounded-md bg-[#242d3d] transition-colors'>
                       {item.icon}
                     </div>
-                    <h3 className='text-[#f8fafc] font-semibold text-lg group-hover:text-white transition-colors'>
+                    <h3 className='text-[#f8fafc] font-semibold text-base group-hover:text-white transition-colors'>
                       {item.text}
                     </h3>
                   </div>
-                  <p className='text-[#959ba8] text-base group-hover:text-white/90 transition-colors pl-[60px]'>
+                  <p className='text-[#959ba8] text-sm group-hover:text-white/90 transition-colors pl-[44px]'>
                     {item.description}
                   </p>
                 </div>
@@ -233,22 +233,19 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Social Platforms Ticker - Now positioned below feature cards */}
-          <div className='mt-16'>
-            <div className='relative w-full max-w-7xl mx-auto overflow-hidden rounded-xl shadow-xl bg-[#12151c]/80 backdrop-blur-sm p-3'>
+          {/* Social Platforms Ticker - icons only, not clickable, single row, scrollable, icon and text side by side with more spacing */}
+          <div className='mt-8'>
+            <div className='relative w-full max-w-7xl mx-auto overflow-hidden rounded-lg shadow-lg bg-[#12151c]/90 backdrop-blur p-2'>
               <div className='overflow-hidden'>
                 <div
                   ref={scrollContainerRef}
-                  className='flex whitespace-nowrap'
-                  style={{ willChange: 'transform' }}
+                  className='flex flex-nowrap items-center gap-x-10 px-2'
+                  style={{ willChange: 'transform', minHeight:90 }}
                 >
                   {socialPlatforms.map((platform, index) => (
-                    <a
+                    <div
                       key={index}
-                      href={platform.url}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      className='flex items-center gap-3 px-6 py-3 mx-3 rounded-lg hover:bg-[#242d3d]/40 transition-colors'
+                      className='flex items-center min-w-[148px] gap-4 px-2'
                       style={{ color: platform.color }}
                     >
                       <div
@@ -257,10 +254,10 @@ export function HeroSection() {
                       >
                         {platform.icon}
                       </div>
-                      <span className='font-medium text-lg'>
+                      <span className='font-medium text-base text-center whitespace-nowrap'>
                         {platform.name}
                       </span>
-                    </a>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -269,16 +266,16 @@ export function HeroSection() {
         </Container>
       </section>
 
-      {/* Floating Telegram Icon */}
+      {/* Floating Telegram Icon - smaller and less obtrusive */}
       <a
         href='https://t.me/your_channel'
         target='_blank'
         rel='noopener noreferrer'
-        className='fixed bottom-8 right-8 z-50 p-4 rounded-full bg-[#0088cc] hover:bg-[#0077b5] transition-all duration-300 shadow-lg hover:shadow-xl'
+        className='fixed bottom-5 right-5 z-50 p-2 rounded-full bg-[#0088cc] hover:bg-[#0077b5] transition-all duration-300 shadow-lg hover:shadow-xl'
         aria-label='Join us on Telegram'
       >
         <svg
-          className='w-6 h-6 text-white'
+          className='w-5 h-5 text-white'
           fill='currentColor'
           viewBox='0 0 24 24'
           xmlns='http://www.w3.org/2000/svg'
