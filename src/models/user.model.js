@@ -7,6 +7,14 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true },
     resetCode: { type: String, default: null },
     resetCodeExpiry: { type: Date, default: null },
+    // NowPayment related fields
+    nowPaymentAccountId: { type: String, default: null },
+    isSubscribed: { type: Boolean, default: false },
+    subscriptionExpiryDate: { type: Date, default: null },
+    balance: { type: Number, default: 0 },
+    package: { type: Object, default: null },
+    paymentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment', default: null },
+    transferId: { type: mongoose.Schema.Types.ObjectId, ref: 'Transfer', default: null }
   },
   { timestamps: true }
 );

@@ -1,0 +1,26 @@
+[
+  {
+    "uniqueId": "pkg_1a2b3c",
+    "name": "Starter Plan",
+    "price": 35,
+    "currency": "trx",
+    "durationDays": 30,
+    "description": "Basic features for individuals and small teams"
+  },
+  {
+    "uniqueId": "pkg_4d5e6f",
+    "name": "Pro Plan",
+    "price": 50,
+    "currency": "trx",
+    "durationDays": 30,
+    "description": "Advanced tools for growing teams and freelancers"
+  },
+  {
+    "uniqueId": "pkg_7g8h9i",
+    "name": "Enterprise Plan",
+    "price": 70,
+    "currency": "trx",
+    "durationDays": 30,
+    "description": "Complete solution for large teams and businesses"
+  }
+]
