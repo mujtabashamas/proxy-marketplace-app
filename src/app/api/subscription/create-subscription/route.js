@@ -151,12 +151,12 @@ export async function POST(request) {
         const { data: paymentResp } = await axios.post(
           `${NOW_PAYMENTS_BASE_URL}/sub-partner/payment`,
           {
-            currency: "trx",
+            currency: "usdt",
             amount: selectedPackage.price,
             sub_partner_id: user.nowPaymentAccountId,
             is_fixed_rate: false,
             is_fee_paid_by_user: false,
-            ipn_callback_url: `${APP_URL}/payment/ipn-callback`, // Adjust to your actual callback URL
+            ipn_callback_url: `${APP_URL}/webhook/payment`, // Adjust to your actual callback URL
           },
           {
             headers: {
