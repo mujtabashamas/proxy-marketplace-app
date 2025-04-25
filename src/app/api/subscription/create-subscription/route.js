@@ -11,6 +11,7 @@ const NOW_PAYMENTS_EMAIL = process.env.NOW_PAYMENTS_EMAIL;
 const NOW_PAYMENTS_PASSWORD = process.env.NOW_PAYMENTS_PASSWORD;
 const NOW_PAYMENTS_API_KEY = process.env.NOW_PAYMENTS_API_KEY;
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
+const NOW_PAYMENT_PARTNER_ID = process.env.NOWPAYMENTS_ID;
 
 export async function POST(request) {
   try {
@@ -112,8 +113,10 @@ export async function POST(request) {
         const { data: transferResp } = await axios.post(
           `${NOW_PAYMENTS_BASE_URL}/sub-partner/transfer`,
           {
-            account_id: user.nowPaymentAccountId,
-            amount: selectedPackage.price,
+            currency: "trx", // Or whatever currency you're using
+            amount: selectedPackage.price, // Or the amount of credits
+            from_id: user.nowPaymentAccountId, // The user's NowPayments account ID
+            to_id: NOW_PAYMENT_PARTNER_ID, // YOUR NowPayments account ID
           },
           {
             headers: {
