@@ -13,8 +13,17 @@ const userSchema = new mongoose.Schema(
     subscriptionExpiryDate: { type: Date, default: null },
     balance: { type: Number, default: 0 },
     package: { type: Object, default: null },
-    paymentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment', default: null },
-    transferId: { type: mongoose.Schema.Types.ObjectId, ref: 'Transfer', default: null }
+    paymentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Payment",
+      default: null,
+    },
+    transferId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Transfer",
+      default: null,
+    },
+    isAdmin: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

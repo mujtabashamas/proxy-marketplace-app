@@ -10,6 +10,7 @@ const paymentSchema = new mongoose.Schema({
   },
   currency: { type: String, required: true },
   orderId: { type: String },
+  result: { type: Object },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });

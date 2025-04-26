@@ -1,33 +1,16 @@
 import { NextResponse } from "next/server";
 import { paymentModel } from "@/models/payment.model";
 import { transferModel } from "@/models/transfer.model";
+import { userModel } from "@/models/user.model";
 
-import axios from "axios";
-import { headers } from "next/headers";
-
-async function getAuthenticatedUser(request) {
-  const cookie = headers().get("cookie");
-  try {
-    const response = await axios.get(
-      "http://localhost:3000/api/auth/verify-token",
-      {
-        headers: {
-          Cookie: cookie,
-        },
-        withCredentials: true, // Important if you're using cookies
-      }
-    );
-    return response.data.data.user;
-  } catch (error) {
-    console.error("Authrization Error", error?.response?.data || error.message);
-    return null;
-  }
-}
+import { getCurrentUser } from "@/lib/service";
 
 // Handle GET requests
 export async function GET(request) {
   try {
-    const user = await getAuthenticatedUser(request);
+    const decoded = await getCurrentUser(request);
+    await mongoConnect();
+    const user = await userModel.findById(decoded.userId);
 
     if (!user) {
       return NextResponse.json(
