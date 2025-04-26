@@ -27,8 +27,6 @@ export async function POST(request) {
       expiresIn: "7d",
     });
 
-    console.log("token", token);
-
     const response = NextResponse.json({
       data: "Login successful",
       message: "Login successful",
@@ -47,7 +45,6 @@ export async function POST(request) {
     });
 
     return response;
-
   } catch (err) {
     console.error("[LOGIN ERROR]", err);
     return NextResponse.json(

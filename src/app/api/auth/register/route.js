@@ -33,11 +33,24 @@ export async function POST(request) {
       expiresIn: "7d",
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       data: "Registered successfully", // token returned in response
       message: "Registered successfully",
       error: null,
     });
+
+    // Set cookie directly on the response
+    response.cookies.set({
+      name: "auth_token",
+      value: token,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7, // 7 days in seconds
+    });
+
+    return response;
   } catch (err) {
     console.error("[REGISTER ERROR]", err);
     return NextResponse.json(

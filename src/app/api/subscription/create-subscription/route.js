@@ -151,7 +151,7 @@ export async function POST(request) {
         const { data: paymentResp } = await axios.post(
           `${NOW_PAYMENTS_BASE_URL}/sub-partner/payment`,
           {
-            currency: "usdt",
+            currency: "trx",
             amount: selectedPackage.price,
             sub_partner_id: user.nowPaymentAccountId,
             is_fixed_rate: false,
@@ -180,6 +180,7 @@ export async function POST(request) {
           data: {
             type: "payment",
             payment_url: paymentResp.result.pay_address,
+
             payment,
           },
           error: false,
