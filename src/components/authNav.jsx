@@ -22,16 +22,6 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
 
-  const { user } = useAuth();
-  useEffect(() => {
-    console.log('user', user);
-    if (user) {
-      router.push('/');
-    } else {
-      router.push('/login');
-    }
-  }, [user]);
-
   const toggleDropdown = (name) => {
     setOpenDropdown(openDropdown === name ? null : name);
   };
