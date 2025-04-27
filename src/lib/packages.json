@@ -2,7 +2,7 @@
   {
     "uniqueId": "pkg_1a2b3c",
     "name": "Starter",
-    "price": 19.99,
+    "price": 10,
     "currency": "USD",
     "durationDays": 30,
     "description": "Perfect for individuals and small projects",

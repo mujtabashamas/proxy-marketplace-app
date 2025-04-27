@@ -5,12 +5,12 @@ const paymentSchema = new mongoose.Schema({
   amount: { type: Number, required: true },
   status: {
     type: String,
-    enum: ["pending", "finished", "failed", "expired"],
     default: "pending",
   },
   currency: { type: String, required: true },
   orderId: { type: String },
   result: { type: Object },
+  transferDone: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });

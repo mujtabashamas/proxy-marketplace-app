@@ -3,13 +3,11 @@ import { NextResponse } from "next/server";
 import packages from "@/lib/packages.json";
 import { userModel } from "@/models/user.model";
 import { paymentModel } from "@/models/payment.model";
-import { transferModel } from "@/models/transfer.model";
 import { cookies } from "next/headers";
 import {
   getNowPaymentsToken,
   createSubPartnerAccount,
   getUserBalance,
-  createTransfer,
   createPayment,
 } from "@/lib/nowpayment.service";
 import jwt from "jsonwebtoken";
@@ -91,78 +89,43 @@ export async function POST(request) {
           { status: 500 }
         );
       }
-
-      const userBalance = result.data;
-      if (userBalance.length > 0 && userBalance[0].amount >= selectedPackage.price) {
-        result = await createTransfer(
-          user,
-          token,
-          selectedPackage.price
+      // Always create a payment (remove transfer logic)
+      result = await createPayment(
+        user,
+        token,
+        selectedPackage.price
+      );
+      if (result.error) {
+        return NextResponse.json(
+          { message: result.message, data: null, error: true },
+          { status: 500 }
         );
-        if (result.error) {
-          return NextResponse.json(
-            { message: result.message, data: null, error: true },
-            { status: 500 }
-          );
-        }
-        const transferResp = result.data;
-        // Transfer logic
-        const transfer = await transferModel.create({
-          userId: user._id,
-          amount: selectedPackage.price,
-          status: transferResp.status,
-          result: transferResp,
-        });
-
-        transfer.transferId = transferResp.result.id;
-        await transfer.save();
-
-        user.transferId = transfer._id;
-        await user.save();
-
-        return NextResponse.json({
-          message: "Transfer successful",
-          data: { type: "transfer", result: transferResp },
-          error: false,
-        });
-      } else {
-        result = await createPayment(
-          user,
-          token,
-          selectedPackage.price
-        );
-        if (result.error) {
-          return NextResponse.json(
-            { message: result.message, data: null, error: true },
-            { status: 500 }
-          );
-        }
-        const paymentResp = result.data;
-        // Payment logic
-        const payment = await paymentModel.create({
-          userId: user._id,
-          amount: selectedPackage.price,
-          status: paymentResp.status,
-          result: paymentResp,
-          currency: selectedPackage.currency,
-        });
-
-        payment.orderId = paymentResp.payment_id;
-        await payment.save();
-
-        user.paymentId = payment._id;
-        user.package = selectedPackage;
-        await user.save();
-
-        return NextResponse.json({
-          message: "Payment created",
-          data: {
-            type: "payment",
-            result: paymentResp
-          },
-          error: false,
-        });
       }
+      const paymentResp = result.data;
+      // Payment logic
+      const payment = await paymentModel.create({
+        userId: user._id,
+        amount: selectedPackage.price,
+        status: paymentResp.status,
+        result: paymentResp,
+        currency: selectedPackage.currency,
+      });
+
+      payment.orderId = paymentResp.payment_id;
+      await payment.save();
+
+      user.paymentId = payment._id;
+      user.package = selectedPackage;
+      await user.save();
+
+      return NextResponse.json({
+        message: "Payment created",
+        data: {
+          type: "payment",
+          result: paymentResp
+        },
+        error: false,
+      });
     } catch (error) {
       console.error(
         "NOWPayments payment error:",

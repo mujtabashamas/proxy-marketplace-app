@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FiServer, FiCreditCard, FiBarChart2, FiLogOut } from "react-icons/fi";
+import { logout } from "@/lib/api-clients/auth";
 
 const menu = [
   { href: "/dashboard", label: "Analytics", icon: <FiBarChart2 /> },
@@ -11,6 +12,12 @@ const menu = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (e) {}
+    window.location.href = "/login";
+  };
   return (
     <aside className="h-screen w-64 bg-gradient-to-b from-[#181d28] to-[#23293a] shadow-xl flex flex-col py-8 px-6 sticky top-0 z-30">
       <div className="mb-10 flex items-center gap-3">
@@ -30,11 +37,8 @@ export default function Sidebar() {
         ))}
       </nav>
       <button
-        className="flex items-center gap-4 px-4 py-3 rounded-xl font-semibold text-lg transition-all duration-200 hover:bg-[#23293a]/90 text-white mt-10"
-        onClick={() => {
-          // TODO: Add logout logic
-          window.location.href = "/login";
-        }}
+        className="flex items-center cursor-pointer gap-4 px-4 py-3 rounded-xl font-semibold text-lg transition-all duration-200 hover:bg-[#23293a]/90 text-white mt-10"
+        onClick={handleLogout}
       >
         <span className="text-2xl">
           <FiLogOut />

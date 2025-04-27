@@ -134,7 +134,7 @@ export const createPayment = async (user, token, price) => {
         sub_partner_id: user.nowPaymentAccountId,
         is_fixed_rate: false,
         is_fee_paid_by_user: false,
-        ipn_callback_url: `${APP_URL}/webhook/payment`,
+        // ipn_callback_url: `${APP_URL}/webhook/payment`,
       },
       {
         headers: {
@@ -179,5 +179,27 @@ export const writeOffFromSubPartner = async ({ sub_partner_id, amount, currency 
   } catch (error) {
     console.error(error?.response?.data || error.message);
     return { data: null, message: "Failed to write off funds", error: true };
+  }
+};
+
+// Get payment status by payment_id
+export const getPaymentStatus = async (paymentId) => {
+  try {
+    const resp = await axios.get(
+      `${NOW_PAYMENTS_BASE_URL}/payment/${paymentId}`,
+      {
+        headers: {
+          "x-api-key": NOW_PAYMENTS_API_KEY,
+        },
+      }
+    );
+    const paymentStatus = resp?.data;
+    if (!paymentStatus) {
+      return { data: null, message: "Payment status not found", error: true };
+    }
+    return { data: paymentStatus, message: "Payment status fetched", error: false };
+  } catch (error) {
+    console.error(error?.response?.data || error.message);
+    return { data: null, message: "Failed to get payment status", error: true };
   }
 };

@@ -110,7 +110,7 @@ export function Navbar() {
           </div>
 
           {isLoggedin && (
-            <div className="flex items-center gap-3 ml-10">
+          <div className='hidden lg:flex lg:flex-1 lg:justify-end lg:gap-x-4'>
               <Link href="/dashboard">
                 <Button
                   className='bg-[#bf3c1f] cursor-pointer text-[#f8fafc] hover:bg-[#1a1e2b] border-none transition-colors duration-200 px-4 py-2 rounded-md'
@@ -119,7 +119,7 @@ export function Navbar() {
                   Dashboard
                 </Button>
               </Link>
-              <button
+              {/* <button
                 className='bg-[#1a1e2b] text-[#f8fafc] cursor-pointer hover:bg-[#bf3c1f] border-none transition-colors duration-200 px-4 py-2 rounded-md'
                 onClick={() => {
                   logout();
@@ -127,7 +127,7 @@ export function Navbar() {
                 }}
               >
                 Logout
-              </button>
+              </button> */}
             </div>
           )}
 
