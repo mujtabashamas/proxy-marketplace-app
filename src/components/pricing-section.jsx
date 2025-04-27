@@ -2,75 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Check } from "lucide-react";
 import Link from 'next/link';
-
-const plans = [
-  {
-    name: "Starter",
-    price: 19.99,
-    description: "Perfect for individuals and small projects",
-    features: [
-      "5 Concurrent Connections",
-      "10 Locations",
-      "100GB Bandwidth",
-      "Basic Support",
-      "HTTP/SOCKS5 Protocols",
-      "IP Rotation (Daily)",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      ""
-    ],
-    cta: "Get Started",
-    highlighted: false
-  },
-  {
-    name: "Pro",
-    price: 49.99,
-    description: "Best choice for businesses and teams",
-    features: [
-      "25 Concurrent Connections",
-      "50+ Locations",
-      "500GB Bandwidth",
-      "Priority Support",
-      "HTTP/SOCKS5/HTTPS Protocols",
-      "IP Rotation (Hourly)",
-      "Advanced Dashboard",
-      "API Access",
-      "",
-      "",
-      "",
-      "",
-      "",
-    ],
-    cta: "Get Pro",
-    highlighted: true
-  },
-  {
-    name: "Enterprise",
-    price: 119.99,
-    description: "For large companies with high demands",
-    features: [
-      "Unlimited Connections",
-      "100+ Locations",
-      "2TB Bandwidth",
-      "24/7 Dedicated Support",
-      "All Protocols Supported",
-      "Custom IP Rotation",
-      "Advanced Dashboard",
-      "Full API Access",
-      "Dedicated IPs",
-      "Custom Solutions"
-    ],
-    cta: "Contact Sales",
-    highlighted: false
-  }
-];
+import plans from "@/lib/packages.json";
 
 export function PricingSection() {
   return (
@@ -121,7 +53,7 @@ export function PricingSection() {
                 </Button>
               </div>
 
-              <div className={`p-8 bg-[#242d3d] border-t border-t-[#242d3d]`}>
+              <div className={`p-8`}>
                 <ul className="space-y-4">
                   {plan.features.map((feature, i) => (
                     <li key={i} className="flex items-start">

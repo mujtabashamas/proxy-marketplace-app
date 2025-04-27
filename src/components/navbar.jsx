@@ -110,15 +110,25 @@ export function Navbar() {
           </div>
 
           {isLoggedin && (
-            <button
-              className='bg-[#1a1e2b] text-[#f8fafc] hover:bg-[#bf3c1f] border-none transition-colors duration-200 ml-10 px-4 py-2 rounded-md'
-              onClick={() => {
-                logout();
-                setLogin(false);
-              }}
-            >
-              Logout
-            </button>
+            <div className="flex items-center gap-3 ml-10">
+              <Link href="/dashboard">
+                <Button
+                  className='bg-[#bf3c1f] cursor-pointer text-[#f8fafc] hover:bg-[#1a1e2b] border-none transition-colors duration-200 px-4 py-2 rounded-md'
+                  variant='secondary'
+                >
+                  Dashboard
+                </Button>
+              </Link>
+              <button
+                className='bg-[#1a1e2b] text-[#f8fafc] cursor-pointer hover:bg-[#bf3c1f] border-none transition-colors duration-200 px-4 py-2 rounded-md'
+                onClick={() => {
+                  logout();
+                  setLogin(false);
+                }}
+              >
+                Logout
+              </button>
+            </div>
           )}
 
           {!isLoggedin && (
