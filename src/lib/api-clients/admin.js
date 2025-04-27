@@ -1,6 +1,6 @@
 import { privateAxios } from '@/lib/axios';
 
-// Fetch admin analytics (dashboard)
+// --- Analytics ---
 export const getAdminAnalytics = async () => {
   try {
     const response = await privateAxios.get('/admin/analytics');
@@ -10,7 +10,7 @@ export const getAdminAnalytics = async () => {
   }
 };
 
-// Fetch admin payments with optional filters (status, userId)
+// --- Payments ---
 export const getAdminPayments = async (params = {}) => {
   try {
     const query = new URLSearchParams(params).toString();
@@ -22,7 +22,7 @@ export const getAdminPayments = async (params = {}) => {
   }
 };
 
-// Fetch admin transfers with optional filters (status, userId)
+// --- Transfers ---
 export const getAdminTransfers = async (params = {}) => {
   try {
     const query = new URLSearchParams(params).toString();
@@ -34,7 +34,7 @@ export const getAdminTransfers = async (params = {}) => {
   }
 };
 
-// Fetch users or a specific user (by userId or email)
+// --- Users ---
 export const getAdminUsers = async (params = {}) => {
   try {
     const query = new URLSearchParams(params).toString();
@@ -46,7 +46,6 @@ export const getAdminUsers = async (params = {}) => {
   }
 };
 
-// Create a new user (admin only)
 export const createAdminUser = async (userData) => {
   try {
     const response = await privateAxios.post('/admin/user', userData);
@@ -56,7 +55,6 @@ export const createAdminUser = async (userData) => {
   }
 };
 
-// Update a user (admin only)
 export const updateAdminUser = async (userId, updateData) => {
   try {
     const response = await privateAxios.put(`/admin/user?userId=${userId}`, updateData);
@@ -66,7 +64,6 @@ export const updateAdminUser = async (userId, updateData) => {
   }
 };
 
-// Delete a user (admin only)
 export const deleteAdminUser = async (userId) => {
   try {
     const response = await privateAxios.delete(`/admin/user?userId=${userId}`);
