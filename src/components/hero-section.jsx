@@ -215,7 +215,7 @@ export function HeroSection() {
               ].map((item, index) => (
                 <div
                   key={index}
-                  className='group flex flex-col p-4 rounded-lg bg-[#12151c] hover:bg-[#bf3c1f] transition-all duration-300 min-h-[110px]'
+                  className='group flex flex-col p-4 rounded-lg bg-gradient-to-br from-[#181d28]/100 to-[#23293a]/60 hover:bg-[#bf3c1f] transition-all duration-300 min-h-[110px]'
                 >
                   <div className='flex items-center gap-3 mb-2'>
                     <div className='shrink-0 p-2 rounded-md bg-[#242d3d] transition-colors'>
@@ -235,7 +235,7 @@ export function HeroSection() {
 
           {/* Social Platforms Ticker - icons only, not clickable, single row, scrollable, icon and text side by side with more spacing */}
           <div className='mt-8'>
-            <div className='relative w-full max-w-7xl mx-auto overflow-hidden rounded-lg shadow-lg bg-[#12151c]/90 backdrop-blur p-2'>
+            <div className='relative w-full max-w-7xl mx-auto overflow-hidden rounded-lg shadow-lg bg-gradient-to-br from-[#181d28]/100 to-[#23293a]/60 backdrop-blur p-2'>
               <div className='overflow-hidden'>
                 <div
                   ref={scrollContainerRef}
