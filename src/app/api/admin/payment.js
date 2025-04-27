@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mongoConnect } from "@/lib/mongoConnect";
+import mongoConnect from "@/lib/mongoConnect";
 import { paymentModel } from "@/models/payment.model"; // Use paymentModel
 import mongoose from "mongoose"; // Import mongoose for ObjectId validation
 

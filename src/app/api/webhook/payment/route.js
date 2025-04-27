@@ -3,7 +3,7 @@ import { paymentModel } from "@/models/payment.model";
 import { userModel } from "@/models/user.model";
 import axios from "axios";
 import crypto from "crypto";
-import { mongoConnect } from "@/lib/mongoConnect";
+import mongoConnect from "@/lib/mongoConnect";
 import {
   getNowPaymentsToken,
   getUserBalance,

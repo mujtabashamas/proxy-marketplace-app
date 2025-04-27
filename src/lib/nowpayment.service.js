@@ -10,27 +10,6 @@ const NOW_PAYMENTS_API_KEY = process.env.NOW_PAYMENTS_API_KEY;
 const NOW_PAYMENT_PARTNER_ID = process.env.NOWPAYMENTS_ID;
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
 
-export const getCurrentUser = async (req) => {
-  try {
-    const cookieStore = await cookies();
-    const auth_token = cookieStore.get("auth_token")?.value;
-
-    if (!auth_token) {
-      return NextResponse.json(
-        { message: "Unauthorized", data: null, error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
-    const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
-
-    return decoded;
-  } catch (error) {
-    console.log("Error getting current user", error);
-    return null;
-  }
-};
-
 export const getNowPaymentsToken = async (req) => {
   // Get token for NOWPayments
   try {
@@ -70,10 +49,7 @@ export const createSubPartnerAccount = async (user, token) => {
 
     const accountId = createAccData.result?.id;
     if (!accountId) {
-      return NextResponse.json(
-        { message: "Account ID not returned", data: null, error: true },
-        { status: 400 }
-      );
+      return null;
     }
 
     return accountId;

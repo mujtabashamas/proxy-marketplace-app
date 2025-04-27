@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { userModel } from "@/models/user.model";
-import { mongoConnect } from "@/lib/mongoConnect";
+import mongoConnect from "@/lib/mongoConnect";
 
 export async function GET(request) {
   try {

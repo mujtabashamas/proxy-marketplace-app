@@ -1,24 +1,34 @@
-import { mongoConnect } from "@/lib/mongoConnect";
+import mongoConnect from "@/lib/mongoConnect";
 import { NextResponse } from "next/server";
 import packages from "@/lib/packages.json";
 import { userModel } from "@/models/user.model";
 import { paymentModel } from "@/models/payment.model";
 import { transferModel } from "@/models/transfer.model";
-
+import { cookies } from "next/headers";
 import {
-  getCurrentUser,
   getNowPaymentsToken,
   createSubPartnerAccount,
   getUserBalance,
   createTransfer,
   createPayment,
 } from "@/lib/nowpayment.service";
+import jwt from "jsonwebtoken";
 
 export async function POST(request) {
   try {
-    const decoded = await getCurrentUser(request);
-    await mongoConnect();
+    const cookieStore = await cookies();
+    const auth_token = cookieStore.get("auth_token")?.value;
+    console.log(auth_token)
+    const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
 
+    if (!decoded) {
+      return NextResponse.json(
+        { message: "Unauthorized", data: null, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    await mongoConnect();
     const user = await userModel.findById(decoded.userId);
     if (!user) {
       return NextResponse.json(

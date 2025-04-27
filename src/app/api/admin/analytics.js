@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mongoConnect } from "@/lib/mongoConnect";
+import mongoConnect from "@/lib/mongoConnect";
 import { userModel } from "@/models/user.model";
 import { transferModel } from "@/models/transfer.model";
 import { paymentModel } from "@/models/payment.model";

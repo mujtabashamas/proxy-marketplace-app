@@ -1,4 +1,4 @@
-import { mongoConnect } from "@/lib/mongoConnect";
+import mongoConnect from "@/lib/mongoConnect";
 import { User } from "@/models/user.model";
 import bcrypt from "bcryptjs";
 

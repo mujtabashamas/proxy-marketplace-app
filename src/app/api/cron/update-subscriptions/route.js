@@ -1,7 +1,7 @@
 import { transferModel } from "@/models/transfer.model";
 
 import { getTransfer } from "@/lib/nowpayment.service";
-import { mongoConnect } from "@/lib/mongoConnect";
+import mongoConnect from "@/lib/mongoConnect";
 import { userModel } from "@/models/user.model";
 import { getNowPaymentsToken } from "@/lib/nowpayment.service";
 import { NextResponse } from "next/server";
