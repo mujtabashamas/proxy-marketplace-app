@@ -1,5 +1,3 @@
-"use server";
-import { publicAxios } from '../axios';
 import { privateAxios } from '@/lib/axios';
 
 // Create a subscription (purchase a package)

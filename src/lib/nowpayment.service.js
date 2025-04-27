@@ -7,34 +7,31 @@ const NOW_PAYMENTS_EMAIL = process.env.NOW_PAYMENTS_EMAIL;
 const NOW_PAYMENTS_PASSWORD = process.env.NOW_PAYMENTS_PASSWORD;
 const NOW_PAYMENTS_BASE_URL = "https://api.nowpayments.io/v1";
 const NOW_PAYMENTS_API_KEY = process.env.NOW_PAYMENTS_API_KEY;
-const NOW_PAYMENT_PARTNER_ID = process.env.NOWPAYMENTS_ID;
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
 
-export const getNowPaymentsToken = async (req) => {
-  // Get token for NOWPayments
+export const getNowPaymentsToken = async () => {
   try {
-    const { data: authData } = await axios.post(
+    const resp = await axios.post(
       `${NOW_PAYMENTS_BASE_URL}/auth`,
       {
         email: NOW_PAYMENTS_EMAIL,
         password: NOW_PAYMENTS_PASSWORD,
-      },
-      {
-        headers: { "Content-Type": "application/json" },
       }
     );
-    const token = authData.token;
-
-    return token;
+    const token = resp?.data?.token;
+    if (!token) {
+      return { data: null, message: "Token not returned", error: true };
+    }
+    return { data: token, message: "Token fetched successfully", error: false };
   } catch (error) {
-    console.log("Error getting NOWPayments token", error);
-    return null;
+    console.error(error?.response?.data || error.message);
+    return { data: null, message: "Failed to get token", error: true };
   }
 };
 
 export const createSubPartnerAccount = async (user, token) => {
   try {
-    const { data: createAccData } = await axios.post(
+    const resp = await axios.post(
       `${NOW_PAYMENTS_BASE_URL}/sub-partner/balance`,
       {
         name: `${user.fullName.slice(0, 20)}_${user._id.toString().slice(-8)}`,
@@ -46,50 +43,45 @@ export const createSubPartnerAccount = async (user, token) => {
         },
       }
     );
-
-    const accountId = createAccData.result?.id;
+    const accountId = resp?.data?.result?.id;
     if (!accountId) {
-      return null;
+      return { data: null, message: "Account ID not returned", error: true };
     }
-
-    return accountId;
+    return { data: accountId, message: "Account created", error: false };
   } catch (error) {
-    console.log("Error creating sub-partner account", error);
-    return null;
+    console.error(error?.response?.data || error?.message);
+    return { data: null, message: "Failed to create sub-partner account", error: true };
   }
 };
 
-export const getUserBalance = async (user) => {
+export const getUserBalance = async (id) => {
   try {
-    const { data: balanceData } = await axios.get(
-      `${NOW_PAYMENTS_BASE_URL}/sub-partner/balance/${user.nowPaymentAccountId}`,
+    const resp = await axios.get(
+      `${NOW_PAYMENTS_BASE_URL}/sub-partner/balance/${id}`,
       {
         headers: {
           "x-api-key": NOW_PAYMENTS_API_KEY,
         },
       }
     );
+    const userBalance = resp?.data?.result?.data?.balances || [];
 
-    const userBalance = balanceData.result?.balances?.usddtrc20?.amount ?? 0;
-
-    console.log("userBalance", userBalance);
-
-    return userBalance;
+    return { data: userBalance, message: "User balance fetched", error: false };
   } catch (error) {
-    console.log("Error getting user balance", error);
-    return null;
+    console.error(error?.response?.data || error.message);
+    return { data: null, message: "Failed to get user balance", error: true };
   }
 };
 
 export const createTransfer = async (user, token, price) => {
   try {
-    const { data: transferResp } = await axios.post(
+    const resp = await axios.post(
       `${NOW_PAYMENTS_BASE_URL}/sub-partner/transfer`,
       {
-        currency: "trx", // Or whatever currency you're using
-        amount: price, // Or the amount of credits
-        from_id: user.nowPaymentAccountId, // The user's NowPayments account ID
-        to_id: NOW_PAYMENT_PARTNER_ID, // YOUR NowPayments account ID
+        currency: "usdtbsc",
+        amount: price,
+        from_id: user.nowPaymentAccountId,
+        to_id: NOW_PAYMENT_PARTNER_ID,
       },
       {
         headers: {
@@ -99,16 +91,21 @@ export const createTransfer = async (user, token, price) => {
       }
     );
 
-    return transferResp;
+    const transferResp = resp?.data?.result;
+    if (!transferResp) {
+      return { data: null, message: "Transfer not created", error: true };
+    }
+
+    return { data: transferResp, message: "Transfer created", error: false };
   } catch (error) {
-    console.log("Error creating transfer", error);
-    return null;
+    console.error(error?.response?.data || error.message);
+    return { data: null, message: "Failed to create transfer", error: true };
   }
 };
 
 export const getTransfer = async (transferId, token) => {
   try {
-    const transferResp = await axios.get(
+    const resp = await axios.get(
       `https://api.nowpayments.io/v1/sub-partner/transfer/${transferId}`,
       {
         headers: {
@@ -116,27 +113,28 @@ export const getTransfer = async (transferId, token) => {
         },
       }
     );
-
-    return transferResp;
+    const transferResp = resp?.data?.result;
+    if (!transferResp) {
+      return { data: null, message: "Transfer not found", error: true };
+    }
+    return { data: transferResp, message: "Transfer fetched", error: false };
   } catch (error) {
-    console.log("Error getting transfer", error);
-    return null;
+    console.error(error?.response?.data || error.message);
+    return { data: null, message: "Failed to get transfer", error: true };
   }
 };
 
 export const createPayment = async (user, token, price) => {
   try {
-    console.log("amount :", price);
-
-    const { data: paymentResp } = await axios.post(
+    const resp = await axios.post(
       `${NOW_PAYMENTS_BASE_URL}/sub-partner/payment`,
       {
-        currency: "trx",
+        currency: "usdtbsc",
         amount: price,
         sub_partner_id: user.nowPaymentAccountId,
         is_fixed_rate: false,
         is_fee_paid_by_user: false,
-        ipn_callback_url: `${APP_URL}/webhook/payment`, // Adjust to your actual callback URL
+        ipn_callback_url: `${APP_URL}/webhook/payment`,
       },
       {
         headers: {
@@ -146,18 +144,20 @@ export const createPayment = async (user, token, price) => {
         },
       }
     );
-
-    return paymentResp;
+    const paymentResp = resp?.data?.result;
+    if (!paymentResp) {
+      return { data: null, message: "Payment not created", error: true };
+    }
+    return { data: paymentResp, message: "Payment created", error: false };
   } catch (error) {
-    console.log("Error creating payment", error.response.data);
-    return null;
+    console.error(error?.response?.data || error.message);
+    return { data: null, message: "Failed to create payment", error: true };
   }
 };
 
-// Write off funds from a user's account to master account
-export const writeOffFromSubPartner = async ({ sub_partner_id, amount, currency = "trx" }, token) => {
+export const writeOffFromSubPartner = async ({ sub_partner_id, amount, currency = "usdtbsc" }, token) => {
   try {
-    const { data: writeOffResp } = await axios.post(
+    const resp = await axios.post(
       `${NOW_PAYMENTS_BASE_URL}/sub-partner/write-off`,
       {
         currency,
@@ -171,9 +171,13 @@ export const writeOffFromSubPartner = async ({ sub_partner_id, amount, currency 
         },
       }
     );
-    return writeOffResp;
+    const writeOffResp = resp?.data?.result;
+    if (!writeOffResp) {
+      return { data: null, message: "Write-off not successful", error: true };
+    }
+    return { data: writeOffResp, message: "Write-off successful", error: false };
   } catch (error) {
-    console.log("Error writing off funds", error?.response?.data || error);
-    return null;
+    console.error(error?.response?.data || error.message);
+    return { data: null, message: "Failed to write off funds", error: true };
   }
 };

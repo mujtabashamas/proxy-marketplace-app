@@ -18,7 +18,6 @@ export async function POST(request) {
   try {
     const cookieStore = await cookies();
     const auth_token = cookieStore.get("auth_token")?.value;
-    console.log(auth_token)
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
 
     if (!decoded) {
@@ -46,13 +45,27 @@ export async function POST(request) {
       );
     }
 
-    const token = await getNowPaymentsToken();
+    let result = null;
+    let token = await getNowPaymentsToken();
+    if (token.error) {
+      return NextResponse.json(
+        { message: token.message, data: null, error: true },
+        { status: 500 }
+      );
+    }
+    token = token.data;
 
     // Create sub-partner account if not exists
     if (!user.nowPaymentAccountId) {
       try {
-        const accountId = await createSubPartnerAccount(user, token);
-
+        result = await createSubPartnerAccount(user, token);
+        if (result.error) {
+          return NextResponse.json(
+            { message: result.message, data: null, error: true },
+            { status: 500 }
+          );
+        }
+        const accountId = result.data;
         user.nowPaymentAccountId = accountId;
         await user.save();
       } catch (error) {
@@ -70,18 +83,35 @@ export async function POST(request) {
 
     // Check balance
     try {
-      const userBalance = await getUserBalance(user);
-      if (userBalance >= selectedPackage.price) {
-        const transferResp = await createTransfer(
+      result = await getUserBalance(user.nowPaymentAccountId);
+      console.log('result', result);
+      if (result.error) {
+        return NextResponse.json(
+          { message: result.message, data: null, error: true },
+          { status: 500 }
+        );
+      }
+
+      const userBalance = result.data;
+      if (userBalance.length > 0 && userBalance[0].amount >= selectedPackage.price) {
+        result = await createTransfer(
           user,
           token,
           selectedPackage.price
         );
+        if (result.error) {
+          return NextResponse.json(
+            { message: result.message, data: null, error: true },
+            { status: 500 }
+          );
+        }
+        const transferResp = result.data;
         // Transfer logic
         const transfer = await transferModel.create({
           userId: user._id,
           amount: selectedPackage.price,
-          status: "waiting",
+          status: transferResp.status,
+          result: transferResp,
         });
 
         transfer.transferId = transferResp.result.id;
@@ -92,24 +122,32 @@ export async function POST(request) {
 
         return NextResponse.json({
           message: "Transfer successful",
-          data: { type: "transfer", transferResp },
+          data: { type: "transfer", result: transferResp },
           error: false,
         });
       } else {
-        const paymentResp = await createPayment(
+        result = await createPayment(
           user,
           token,
           selectedPackage.price
         );
+        if (result.error) {
+          return NextResponse.json(
+            { message: result.message, data: null, error: true },
+            { status: 500 }
+          );
+        }
+        const paymentResp = result.data;
         // Payment logic
         const payment = await paymentModel.create({
           userId: user._id,
           amount: selectedPackage.price,
-          status: "pending",
+          status: paymentResp.status,
+          result: paymentResp,
           currency: selectedPackage.currency,
         });
 
-        payment.orderId = paymentResp.result.payment_id;
+        payment.orderId = paymentResp.payment_id;
         await payment.save();
 
         user.paymentId = payment._id;
@@ -120,8 +158,7 @@ export async function POST(request) {
           message: "Payment created",
           data: {
             type: "payment",
-            payment_address: paymentResp.result.pay_address,
-            paymentResp,
+            result: paymentResp
           },
           error: false,
         });

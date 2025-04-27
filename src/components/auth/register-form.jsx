@@ -51,7 +51,7 @@ export function RegisterForm() {
       }
       
       toast.success('Registration successful!');
-      // router.push('/');
+      router.push('/dashboard');
     } catch (error) {
       console.log('error', error);
       toast.error('An error occurred during registration');

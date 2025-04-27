@@ -35,7 +35,7 @@ export function LoginForm() {
       }
       
       toast.success('Login successful!');
-      router.push('/');
+      router.push('/dashboard');
     } catch (error) {
       console.log('error', error);
       toast.error('An error occurred during login');

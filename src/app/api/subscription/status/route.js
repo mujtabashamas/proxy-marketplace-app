@@ -2,13 +2,24 @@ import { NextResponse } from "next/server";
 import { paymentModel } from "@/models/payment.model";
 import { transferModel } from "@/models/transfer.model";
 import { userModel } from "@/models/user.model";
-
-import { getCurrentUser } from "@/lib/nowpayment.service";
+import jwt from "jsonwebtoken";
+import mongoConnect from "@/lib/mongoConnect";
+import { cookies } from "next/headers";
 
 // Handle GET requests
 export async function GET(request) {
   try {
-    const decoded = await getCurrentUser(request);
+    const cookieStore = await cookies();
+    const auth_token = cookieStore.get("auth_token")?.value;
+    const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
+
+    if (!decoded) {
+      return NextResponse.json(
+        { message: "Unauthorized", data: null, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     await mongoConnect();
     const user = await userModel.findById(decoded.userId);
 
@@ -42,7 +53,7 @@ export async function GET(request) {
         message: "Pending payment found",
         data: {
           type: "payment",
-          details: payment,
+          result: payment.result,
         },
         error: false,
       });
@@ -67,7 +78,7 @@ export async function GET(request) {
         message: "Pending transfer found",
         data: {
           type: "transfer",
-          details: transfer,
+          result: transfer.result,
         },
         error: false,
       });

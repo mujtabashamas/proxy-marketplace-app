@@ -1,4 +1,3 @@
-"use server";
 import { privateAxios } from '@/lib/axios';
 
 // Fetch admin analytics (dashboard)
