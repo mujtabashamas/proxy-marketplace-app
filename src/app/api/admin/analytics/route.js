@@ -32,9 +32,9 @@ export async function GET(request) {
     const totalPayments = pendingPayments + finishedPayments;
 
     // Calculate total revenue from finished transfers
-    const revenueAggregation = await transferModel.aggregate([
+    const revenueAggregation = await paymentModel.aggregate([
       { $match: { status: "finished" } }, // Filter for finished transfers
-      { $group: { _id: null, totalRevenue: { $sum: "$amount" } } }, // Sum the 'amount' field
+      { $group: { _id: null, totalRevenue: { $sum: "$result.amount_received" } } }, // Sum the 'amount' field
     ]);
 
     // Extract the total revenue, default to 0 if no finished transfers
