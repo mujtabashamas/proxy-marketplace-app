@@ -177,3 +177,27 @@ export const createPayment = async (user, token, price) => {
     return null;
   }
 };
+
+// Write off funds from a user's account to master account
+export const writeOffFromSubPartner = async ({ sub_partner_id, amount, currency = "trx" }, token) => {
+  try {
+    const { data: writeOffResp } = await axios.post(
+      `${NOW_PAYMENTS_BASE_URL}/sub-partner/write-off`,
+      {
+        currency,
+        amount,
+        sub_partner_id,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    return writeOffResp;
+  } catch (error) {
+    console.log("Error writing off funds", error?.response?.data || error);
+    return null;
+  }
+};

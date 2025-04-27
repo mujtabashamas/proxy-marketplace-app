@@ -28,13 +28,14 @@ export function LoginForm() {
     try {
       const response = await login(formData.email, formData.password);
       console.log('response', response?.data);
-      if (response) {
-        toast.success('Login successful!');
-        router.push('/');
-        // router.push("/dashboard"); // Redirect to dashboard after successful login
-      } else {
-        toast.error('Invalid email or password');
+      
+      if(!response?.data){
+        toast.error(response?.error || 'Login failed. Please try again.');
+        return;
       }
+      
+      toast.success('Login successful!');
+      router.push('/');
     } catch (error) {
       console.log('error', error);
       toast.error('An error occurred during login');

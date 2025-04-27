@@ -44,13 +44,14 @@ export function RegisterForm() {
         formData.email,
         formData.password
       );
-      console.log('response', response?.data);
-      if (response) {
-        toast.success('Registration successful!');
-        router.push('/login'); // Redirect to login after successful registration
-      } else {
-        toast.error('Registration failed. Please try again.');
+      
+      if(!response?.data){
+        toast.error(response?.error || 'Registration failed. Please try again.');
+        return;
       }
+      
+      toast.success('Registration successful!');
+      // router.push('/');
     } catch (error) {
       console.log('error', error);
       toast.error('An error occurred during registration');

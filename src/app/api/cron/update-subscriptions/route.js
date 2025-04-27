@@ -1,9 +1,9 @@
 import { transferModel } from "@/models/transfer.model";
 
-import { getTransfer } from "@/lib/service";
+import { getTransfer } from "@/lib/nowpayment.service";
 import { mongoConnect } from "@/lib/mongoConnect";
 import { userModel } from "@/models/user.model";
-import { getNowPaymentsToken } from "@/lib/service";
+import { getNowPaymentsToken } from "@/lib/nowpayment.service";
 import { NextResponse } from "next/server";
 
 export async function GET(request) {

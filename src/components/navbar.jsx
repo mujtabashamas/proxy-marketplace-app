@@ -19,7 +19,7 @@ const navItems = [
 
 export function Navbar() {
   // Use the useAuth hook with fallback
-  const auth = useAuth() || {};
+  const auth = useAuth();
   const { user } = auth;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -29,8 +29,6 @@ export function Navbar() {
   useEffect(() => {
     if (user) {
       setLogin(true);
-    } else {
-      setLogin(false);
     }
   }, [user]);
 

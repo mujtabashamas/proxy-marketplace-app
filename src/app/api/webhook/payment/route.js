@@ -8,7 +8,7 @@ import {
   getNowPaymentsToken,
   getUserBalance,
   createTransfer,
-} from "@/lib/service";
+} from "@/lib/nowpayment.service";
 const NOWPAYMENTS_IPN_SECRET = process.env.NOWPAYMENTS_IPN_SECRET;
 
 export async function POST(request) {

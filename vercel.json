@@ -1,0 +1,12 @@
+{
+  "cron": [
+    {
+      "path": "/api/cron/check-subscription-expiry",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/update-subscriptions",
+      "schedule": "*/1 * * * *"
+    }
+  ]
+}

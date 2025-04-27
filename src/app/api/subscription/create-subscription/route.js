@@ -12,7 +12,7 @@ import {
   getUserBalance,
   createTransfer,
   createPayment,
-} from "@/lib/service";
+} from "@/lib/nowpayment.service";
 
 export async function POST(request) {
   try {

@@ -3,7 +3,7 @@ import { paymentModel } from "@/models/payment.model";
 import { transferModel } from "@/models/transfer.model";
 import { userModel } from "@/models/user.model";
 
-import { getCurrentUser } from "@/lib/service";
+import { getCurrentUser } from "@/lib/nowpayment.service";
 
 // Handle GET requests
 export async function GET(request) {

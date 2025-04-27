@@ -36,9 +36,10 @@ export async function POST(request) {
     // Set cookie directly on the response
     response.cookies.set({
       name: "auth_token",
+      domain: "localhost",
       value: token,
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: process.env.NEXT_PUBLIC_ENVIROMENT === "production",
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 7, // 7 days in seconds
