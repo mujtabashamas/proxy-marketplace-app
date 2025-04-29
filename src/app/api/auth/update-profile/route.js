@@ -11,7 +11,6 @@ export async function PATCH(request) {
   let userId; // Define userId here to be accessible in catch block if needed
 
   try {
-    // --- 1. Authentication ---
     const cookieStore = await cookies();
     const auth_token = cookieStore.get("auth_token")?.value;
 
@@ -48,12 +47,9 @@ export async function PATCH(request) {
 
     userId = decoded.userId; // Assign userId
 
-    // --- 2. Connect DB & Verify User ---
     await mongoConnect();
     const currentUser = await userModel.findById(userId); // Fetch current user data
     if (!currentUser) {
-      // This might indicate a stale token if user was deleted
-      // Optionally clear the cookie here
       return NextResponse.json(
         {
           message: "User associated with token not found",
@@ -63,10 +59,10 @@ export async function PATCH(request) {
       );
     }
 
-    // --- 3. Get Update Data ---
+    // --- Get Update Data ---
     const { fullName, avatarUrl, email } = await request.json();
 
-    // --- 4. Prepare & Validate Update Object ---
+    // --- Prepare & Validate Update Object ---
     const updateData = {};
 
     // Validate and add fullName
@@ -114,7 +110,6 @@ export async function PATCH(request) {
       }
     }
 
-    // Check if there's anything to update
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
         { message: "No fields provided for update or no changes detected" },
@@ -122,7 +117,6 @@ export async function PATCH(request) {
       );
     }
 
-    // --- 5. Update User in DB ---
     const updatedUser = await userModel
       .findByIdAndUpdate(
         userId,
@@ -133,15 +127,6 @@ export async function PATCH(request) {
         "fullName email avatarUrl isSubscribed subscriptionExpiryDate balance createdAt updatedAt" // Ensure email is selected
       );
 
-    if (!updatedUser) {
-      // Should be unlikely if we found currentUser earlier
-      return NextResponse.json(
-        { message: "User not found during update process" },
-        { status: 404 }
-      );
-    }
-
-    // --- 6. Return Response ---
     return NextResponse.json({
       message: "Profile updated successfully",
       data: updatedUser,
@@ -151,33 +136,7 @@ export async function PATCH(request) {
     console.error(
       `Error updating profile for user ID ${userId || "(unknown)"}:`,
       error
-    ); // Log userId if available
-
-    // Handle specific Mongoose/DB errors
-    if (error.name === "ValidationError") {
-      return NextResponse.json(
-        { message: "Validation Error", error: error.message },
-        { status: 400 }
-      );
-    }
-    // Handle potential duplicate key error during update (though pre-check should prevent it)
-    if (error.code === 11000 && error.keyPattern?.email) {
-      return NextResponse.json(
-        {
-          message: "Email address conflict during update",
-          error: "DUPLICATE_EMAIL",
-        },
-        { status: 409 }
-      );
-    }
-    // Handle JSON parsing errors
-    if (error instanceof SyntaxError && error.message.includes("JSON")) {
-      return NextResponse.json(
-        { message: "Bad Request: Invalid JSON format", error: error.message },
-        { status: 400 }
-      );
-    }
-
+    );
     // Generic internal error
     return NextResponse.json(
       {
