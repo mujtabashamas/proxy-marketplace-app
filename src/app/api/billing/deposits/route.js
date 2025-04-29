@@ -1,0 +1,90 @@
+import { NextResponse } from "next/server";
+import mongoConnect from "@/lib/mongoConnect";
+import { paymentModel } from "@/models/payment.model"; // Import payment model
+import { userModel } from "@/models/user.model"; // Needed for auth check
+import { cookies } from "next/headers";
+import jwt from "jsonwebtoken";
+
+export async function GET(request) {
+  let userId; // For logging in catch block
+
+  try {
+    // --- 1. Authentication ---
+    const cookieStore = await cookies();
+    const auth_token = cookieStore.get("auth_token")?.value;
+
+    if (!auth_token) {
+      return NextResponse.json(
+        { message: "Unauthorized: Missing token", error: "MISSING_TOKEN" },
+        { status: 401 }
+      );
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
+    } catch (jwtError) {
+      console.error("JWT Verification Error:", jwtError.message);
+      return NextResponse.json(
+        {
+          message: `Unauthorized: ${jwtError.message}`,
+          error: "INVALID_TOKEN",
+        },
+        { status: 401 }
+      );
+    }
+
+    if (!decoded || !decoded.userId) {
+      return NextResponse.json(
+        {
+          message: "Unauthorized: Invalid token payload",
+          error: "INVALID_PAYLOAD",
+        },
+        { status: 401 }
+      );
+    }
+
+    userId = decoded.userId;
+
+    // --- 2. Connect DB & Verify User Exists (Optional but good practice) ---
+    await mongoConnect();
+    // Optional: Check if user still exists in DB
+    const userExists = await userModel.exists({ _id: userId });
+    if (!userExists) {
+      return NextResponse.json(
+        { message: "User not found", error: "USER_NOT_FOUND" },
+        { status: 404 }
+      );
+    }
+
+    // --- 3. Fetch Finished Payments (Deposits) ---
+    const deposits = await paymentModel
+      .find({
+        userId: userId, // Filter by the authenticated user's ID
+        status: "finished", // Filter by status 'finished'
+      })
+      .sort({ createdAt: -1 }) // Sort by newest first
+      .select("-result -userId -amount -currency"); // Select fields to return, exclude sensitive/internal ones
+
+    // --- 4. Return Response ---
+    return NextResponse.json({
+      message: "Deposit history fetched successfully",
+      data: deposits, // Array of finished payment documents
+      error: false,
+    });
+  } catch (error) {
+    console.error(
+      `Error fetching deposits for user ID ${userId || "(unknown)"}:`,
+      error
+    );
+
+    // Generic internal error
+    return NextResponse.json(
+      {
+        message: "Internal Server Error",
+        error: error.message || "An unknown error occurred",
+      },
+      { status: 500 }
+    );
+  }
+}

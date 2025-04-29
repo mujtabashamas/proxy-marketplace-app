@@ -11,13 +11,10 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
 
 export const getNowPaymentsToken = async () => {
   try {
-    const resp = await axios.post(
-      `${NOW_PAYMENTS_BASE_URL}/auth`,
-      {
-        email: NOW_PAYMENTS_EMAIL,
-        password: NOW_PAYMENTS_PASSWORD,
-      }
-    );
+    const resp = await axios.post(`${NOW_PAYMENTS_BASE_URL}/auth`, {
+      email: NOW_PAYMENTS_EMAIL,
+      password: NOW_PAYMENTS_PASSWORD,
+    });
     const token = resp?.data?.token;
     if (!token) {
       return { data: null, message: "Token not returned", error: true };
@@ -50,7 +47,11 @@ export const createSubPartnerAccount = async (user, token) => {
     return { data: accountId, message: "Account created", error: false };
   } catch (error) {
     console.error(error?.response?.data || error?.message);
-    return { data: null, message: "Failed to create sub-partner account", error: true };
+    return {
+      data: null,
+      message: "Failed to create sub-partner account",
+      error: true,
+    };
   }
 };
 
@@ -155,7 +156,10 @@ export const createPayment = async (user, token, price) => {
   }
 };
 
-export const writeOffFromSubPartner = async ({ sub_partner_id, amount, currency = "usdtbsc" }, token) => {
+export const writeOffFromSubPartner = async (
+  { sub_partner_id, amount, currency = "usdtbsc" },
+  token
+) => {
   try {
     const resp = await axios.post(
       `${NOW_PAYMENTS_BASE_URL}/sub-partner/write-off`,
@@ -175,7 +179,11 @@ export const writeOffFromSubPartner = async ({ sub_partner_id, amount, currency 
     if (!writeOffResp) {
       return { data: null, message: "Write-off not successful", error: true };
     }
-    return { data: writeOffResp, message: "Write-off successful", error: false };
+    return {
+      data: writeOffResp,
+      message: "Write-off successful",
+      error: false,
+    };
   } catch (error) {
     console.error(error?.response?.data || error.message);
     return { data: null, message: "Failed to write off funds", error: true };
@@ -197,7 +205,11 @@ export const getPaymentStatus = async (paymentId) => {
     if (!paymentStatus) {
       return { data: null, message: "Payment status not found", error: true };
     }
-    return { data: paymentStatus, message: "Payment status fetched", error: false };
+    return {
+      data: paymentStatus,
+      message: "Payment status fetched",
+      error: false,
+    };
   } catch (error) {
     console.error(error?.response?.data || error.message);
     return { data: null, message: "Failed to get payment status", error: true };

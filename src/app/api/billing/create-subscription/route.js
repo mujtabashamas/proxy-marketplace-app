@@ -82,7 +82,7 @@ export async function POST(request) {
     // Check balance
     try {
       result = await getUserBalance(user.nowPaymentAccountId);
-      console.log('result', result);
+      console.log("result", result);
       if (result.error) {
         return NextResponse.json(
           { message: result.message, data: null, error: true },
@@ -90,11 +90,7 @@ export async function POST(request) {
         );
       }
       // Always create a payment (remove transfer logic)
-      result = await createPayment(
-        user,
-        token,
-        selectedPackage.price
-      );
+      result = await createPayment(user, token, selectedPackage.price);
       if (result.error) {
         return NextResponse.json(
           { message: result.message, data: null, error: true },
@@ -122,7 +118,7 @@ export async function POST(request) {
         message: "Payment created",
         data: {
           type: "payment",
-          result: paymentResp
+          result: paymentResp,
         },
         error: false,
       });

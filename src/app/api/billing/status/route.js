@@ -75,8 +75,10 @@ export async function GET(request) {
             );
           }
 
-          console.log('result', result);
-          user.balance = result?.data?.find((item) => item.currency === "usdtbsc")?.amount || user.balance;
+          console.log("result", result);
+          user.balance =
+            result?.data?.find((item) => item.currency === "usdtbsc")?.amount ||
+            user.balance;
           await user.save();
 
           return NextResponse.json({
@@ -122,8 +124,11 @@ export async function GET(request) {
       }
     }
 
-    let payments = await paymentModel.find({ userId: user._id, status: "finished" });
-    payments = payments.map(payment => payment.result);
+    let payments = await paymentModel.find({
+      userId: user._id,
+      status: "finished",
+    });
+    payments = payments.map((payment) => payment.result);
 
     // Return current subscription if no payment is pending
     return NextResponse.json({
@@ -133,7 +138,7 @@ export async function GET(request) {
         isSubscribed: user.isSubscribed,
         subscriptionExpiryDate: user.subscriptionExpiryDate,
         package: user.package,
-        payments
+        payments,
       },
       error: false,
     });

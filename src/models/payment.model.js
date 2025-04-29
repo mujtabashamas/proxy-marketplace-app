@@ -8,7 +8,6 @@ const paymentSchema = new mongoose.Schema({
     default: "pending",
   },
   currency: { type: String, required: true },
-  orderId: { type: String },
   result: { type: Object },
   transferDone: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
