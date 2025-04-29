@@ -104,7 +104,7 @@ export const createTransfer = async (user, token, price) => {
   }
 };
 
-export const getTransfer = async (transferId, token) => {
+export const getTransferStatus = async (transferId, token) => {
   try {
     const resp = await axios.get(
       `https://api.nowpayments.io/v1/sub-partner/transfer/${transferId}`,

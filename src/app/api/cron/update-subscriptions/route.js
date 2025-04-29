@@ -1,6 +1,6 @@
 import { transferModel } from "@/models/transfer.model";
 
-import { getTransfer } from "@/lib/nowpayment.service";
+import { getTransferStatus } from "@/lib/nowpayment.service";
 import mongoConnect from "@/lib/mongoConnect";
 import { userModel } from "@/models/user.model";
 import { getNowPaymentsToken } from "@/lib/nowpayment.service";
@@ -17,7 +17,7 @@ export async function GET(request) {
     });
 
     for (const transfer of transfers) {
-      const transferResp = await getTransfer(transfer.transferId, token);
+      const transferResp = await getTransferStatus(transfer.transferId, token);
 
       if (transferResp.status === "finished") {
         const user = await userModel.findById(transfer.userId);

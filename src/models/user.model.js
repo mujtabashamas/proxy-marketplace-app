@@ -19,6 +19,11 @@ const userSchema = new mongoose.Schema(
       ref: "Payment",
       default: null,
     },
+    transferId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Transfer",
+      default: null,
+    },
     isAdmin: { type: Boolean, default: false },
     digitalProductsIds: {
       type: [mongoose.Schema.Types.ObjectId],
