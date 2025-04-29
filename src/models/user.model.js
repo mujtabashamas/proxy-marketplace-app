@@ -20,6 +20,11 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
     isAdmin: { type: Boolean, default: false },
+    digitalProductsIds: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "DigitalProduct",
+      default: [],
+    },
   },
   { timestamps: true }
 );
