@@ -4,7 +4,7 @@ import { userModel } from "@/models/user.model";
 import jwt from "jsonwebtoken";
 import mongoConnect from "@/lib/mongoConnect";
 import { cookies } from "next/headers";
-import { getPaymentStatus } from "@/lib/nowpayment.service";
+import { getPaymentStatus, getUserBalance } from "@/lib/nowpayment.service";
 
 // Handle GET requests
 export async function GET(request) {
@@ -52,10 +52,10 @@ export async function GET(request) {
       console.log(paymentStatus.data);
       if (paymentStatus?.data) {
         if (paymentStatus?.data?.payment_status === "finished") {
-          user.isSubscribed = true;
-          user.subscriptionExpiryDate = new Date(
-            new Date().getTime() + user.package.durationDays * 24 * 60 * 60 * 1000
-          );
+          // user.isSubscribed = true;
+          // user.subscriptionExpiryDate = new Date(
+          //   new Date().getTime() + user.package.durationDays * 24 * 60 * 60 * 1000
+          // );
           user.paymentId = null;
           await user.save();
 
@@ -68,7 +68,16 @@ export async function GET(request) {
           await payment.save();
 
           let result = await getUserBalance(user.nowPaymentAccountId);
+          if (result.error) {
+            return NextResponse.json(
+              { message: result.message, data: null, error: true },
+              { status: 500 }
+            );
+          }
+
           console.log('result', result);
+          user.balance = result?.data?.find((item) => item.currency === "usdtbsc")?.amount || user.balance;
+          await user.save();
 
           return NextResponse.json({
             message: "Payment completed",
