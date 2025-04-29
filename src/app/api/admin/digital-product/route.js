@@ -12,33 +12,52 @@ async function authenticateAdmin(request) {
   const auth_token = cookieStore.get("auth_token")?.value;
 
   if (!auth_token) {
-    throw { status: 401, message: "Unauthorized: Missing token" };
+    return NextResponse.json(
+      { message: "Unauthorized: Missing token", data: null, error: true },
+      { status: 401 }
+    );
   }
 
   try {
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
-      throw { status: 401, message: "Invalid token payload" };
+      return NextResponse.json(
+        { message: "Invalid token payload", data: null, error: true },
+        { status: 401 }
+      );
     }
 
     await mongoConnect();
     const user = await userModel.findById(decoded.userId);
 
     if (!user) {
-      throw { status: 404, message: "User not found" };
+      return NextResponse.json(
+        { message: "User not found", data: null, error: true },
+        { status: 404 }
+      );
     }
 
     if (!user.isAdmin) {
-      throw {
-        status: 403,
-        message: "Access denied: Admin privileges required",
-      };
+      return NextResponse.json(
+        {
+          message: "Access denied: Admin privileges required",
+          data: null,
+          error: true,
+        },
+        { status: 403 }
+      );
     }
 
-    return decoded.userId;
+    return { userId: decoded.userId, isValid: true };
   } catch (error) {
-    if (error.status) throw error;
-    throw { status: 401, message: `Authentication failed: ${error.message}` };
+    return NextResponse.json(
+      {
+        message: `Authentication failed: ${error.message}`,
+        data: null,
+        error: true,
+      },
+      { status: 401 }
+    );
   }
 }
 
@@ -51,7 +70,7 @@ async function handleGetDigitalProducts(request) {
   if (productId) {
     if (!mongoose.Types.ObjectId.isValid(productId)) {
       return NextResponse.json(
-        { message: "Invalid product ID format", error: true },
+        { message: "Invalid product ID format", data: null, error: true },
         { status: 400 }
       );
     }
@@ -59,7 +78,7 @@ async function handleGetDigitalProducts(request) {
     const product = await digitalProductModel.findById(productId);
     if (!product) {
       return NextResponse.json(
-        { message: "Digital product not found", error: true },
+        { message: "Digital product not found", data: null, error: true },
         { status: 404 }
       );
     }
@@ -110,6 +129,7 @@ async function handleCreateDigitalProduct(request) {
     return NextResponse.json(
       {
         message: `Missing required fields: ${missingFields.join(", ")}`,
+        data: null,
         error: true,
       },
       { status: 400 }
@@ -122,6 +142,7 @@ async function handleCreateDigitalProduct(request) {
       {
         message:
           "Invalid proxyType. Must be one of: mobile, residential, datacenter",
+        data: null,
         error: true,
       },
       { status: 400 }
@@ -156,7 +177,7 @@ async function handleUpdateDigitalProduct(request) {
 
   if (!id) {
     return NextResponse.json(
-      { message: "Product ID is required for update", error: true },
+      { message: "Product ID is required for update", data: null, error: true },
       { status: 400 }
     );
   }
@@ -173,6 +194,7 @@ async function handleUpdateDigitalProduct(request) {
       {
         message:
           "Invalid proxyType. Must be one of: mobile, residential, datacenter",
+        data: null,
         error: true,
       },
       { status: 400 }
@@ -187,6 +209,7 @@ async function handleUpdateDigitalProduct(request) {
     return NextResponse.json(
       {
         message: "Invalid status. Must be one of: active, expired, suspended",
+        data: null,
         error: true,
       },
       { status: 400 }
@@ -201,7 +224,7 @@ async function handleUpdateDigitalProduct(request) {
 
   if (!updatedProduct) {
     return NextResponse.json(
-      { message: "Digital product not found", error: true },
+      { message: "Digital product not found", data: null, error: true },
       { status: 404 }
     );
   }
@@ -219,7 +242,11 @@ async function handleArchiveDigitalProduct(request) {
 
   if (!productId) {
     return NextResponse.json(
-      { message: "Product ID is required for archiving", error: true },
+      {
+        message: "Product ID is required for archiving",
+        data: null,
+        error: true,
+      },
       { status: 400 }
     );
   }
@@ -233,7 +260,7 @@ async function handleArchiveDigitalProduct(request) {
 
   if (!archivedProduct) {
     return NextResponse.json(
-      { message: "Digital product not found", error: true },
+      { message: "Digital product not found", data: null, error: true },
       { status: 404 }
     );
   }
@@ -248,15 +275,19 @@ async function handleArchiveDigitalProduct(request) {
 export async function GET(request) {
   try {
     await mongoConnect();
-    await authenticateAdmin(request);
+    const authResult = await authenticateAdmin(request);
+
+    if (!authResult.isValid) {
+      return authResult; // Return the error response
+    }
+
     return await handleGetDigitalProducts(request);
   } catch (error) {
     console.error("Error in digital product handler:", error);
-
-    // Generic server error
     return NextResponse.json(
       {
         message: "Internal Server Error",
+        data: null,
         error: error.message || "Unknown error occurred",
       },
       { status: 500 }
@@ -268,6 +299,10 @@ export async function POST(request) {
   try {
     await mongoConnect();
     await authenticateAdmin(request);
+    if (!authResult.isValid) {
+      return authResult; // Return the error response
+    }
+
     return await handleCreateDigitalProduct(request);
   } catch (error) {
     console.error("Error in digital product handler:", error);
@@ -276,6 +311,7 @@ export async function POST(request) {
     return NextResponse.json(
       {
         message: "Internal Server Error",
+        data: null,
         error: error.message || "Unknown error occurred",
       },
       { status: 500 }
@@ -287,6 +323,10 @@ export async function PUT(request) {
   try {
     await mongoConnect();
     await authenticateAdmin(request);
+    if (!authResult.isValid) {
+      return authResult; // Return the error response
+    }
+
     return await handleUpdateDigitalProduct(request);
   } catch (error) {
     console.error("Error in digital product handler:", error);
@@ -295,6 +335,7 @@ export async function PUT(request) {
     return NextResponse.json(
       {
         message: "Internal Server Error",
+        data: null,
         error: error.message || "Unknown error occurred",
       },
       { status: 500 }
@@ -306,6 +347,10 @@ export async function PATCH(request) {
   try {
     await mongoConnect();
     await authenticateAdmin(request);
+    if (!authResult.isValid) {
+      return authResult; // Return the error response
+    }
+
     return await handleArchiveDigitalProduct(request);
   } catch (error) {
     console.error("Error in digital product handler:", error);
@@ -314,6 +359,7 @@ export async function PATCH(request) {
     return NextResponse.json(
       {
         message: "Internal Server Error",
+        data: null,
         error: error.message || "Unknown error occurred",
       },
       { status: 500 }

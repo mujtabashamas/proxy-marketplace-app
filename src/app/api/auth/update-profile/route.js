@@ -16,7 +16,11 @@ export async function PATCH(request) {
 
     if (!auth_token) {
       return NextResponse.json(
-        { message: "Unauthorized: Missing token", error: "MISSING_TOKEN" },
+        {
+          message: "Unauthorized: Missing token",
+          data: null,
+          error: "MISSING_TOKEN",
+        },
         { status: 401 }
       );
     }
@@ -29,6 +33,7 @@ export async function PATCH(request) {
       return NextResponse.json(
         {
           message: `Unauthorized: ${jwtError.message}`,
+          data: null,
           error: "INVALID_TOKEN",
         },
         { status: 401 }
@@ -39,6 +44,7 @@ export async function PATCH(request) {
       return NextResponse.json(
         {
           message: "Unauthorized: Invalid token payload",
+          data: null,
           error: "INVALID_PAYLOAD",
         },
         { status: 401 }
@@ -53,6 +59,7 @@ export async function PATCH(request) {
       return NextResponse.json(
         {
           message: "User associated with token not found",
+          data: null,
           error: "USER_NOT_FOUND",
         },
         { status: 404 } // Or 401
@@ -69,7 +76,11 @@ export async function PATCH(request) {
     if (fullName !== undefined) {
       if (typeof fullName !== "string" || fullName.trim() === "") {
         return NextResponse.json(
-          { message: "Full name cannot be empty" },
+          {
+            message: "Full name cannot be empty",
+            data: null,
+            error: "FULL_NAME_EMPTY",
+          },
           { status: 400 }
         );
       }
@@ -81,7 +92,11 @@ export async function PATCH(request) {
       // Optional: Add more robust URL validation
       if (typeof avatarUrl !== "string") {
         return NextResponse.json(
-          { message: "Avatar URL must be a string" },
+          {
+            message: "Avatar URL must be a string",
+            data: null,
+            error: "AVATAR_URL_NOT_STRING",
+          },
           { status: 400 }
         );
       }
@@ -93,7 +108,11 @@ export async function PATCH(request) {
       const trimmedEmail = email.trim().toLowerCase(); // Normalize email
       if (!emailRegex.test(trimmedEmail)) {
         return NextResponse.json(
-          { message: "Invalid email format" },
+          {
+            message: "Invalid email format",
+            data: null,
+            error: "INVALID_EMAIL_FORMAT",
+          },
           { status: 400 }
         );
       }
@@ -102,7 +121,11 @@ export async function PATCH(request) {
         const existingUser = await userModel.findOne({ email: trimmedEmail });
         if (existingUser) {
           return NextResponse.json(
-            { message: "Email address is already in use" },
+            {
+              message: "Email address is already in use",
+              data: null,
+              error: "EMAIL_ALREADY_IN_USE",
+            },
             { status: 409 }
           ); // 409 Conflict
         }
@@ -112,7 +135,11 @@ export async function PATCH(request) {
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
-        { message: "No fields provided for update or no changes detected" },
+        {
+          message: "No fields provided for update or no changes detected",
+          data: null,
+          error: "NO_CHANGES_DETECTED",
+        },
         { status: 400 }
       );
     }
@@ -141,6 +168,7 @@ export async function PATCH(request) {
     return NextResponse.json(
       {
         message: "Internal Server Error",
+        data: null,
         error: error.message || "An unknown error occurred",
       },
       { status: 500 }

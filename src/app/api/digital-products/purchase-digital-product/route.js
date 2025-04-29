@@ -9,48 +9,42 @@ import { userModel } from "@/models/user.model";
 import { transferModel } from "@/models/transfer.model";
 import { getNowPaymentsToken, createTransfer } from "@/lib/nowpayment.service";
 
-// Authenticate user middleware
-async function authenticateUser(request) {
-  const cookieStore = await cookies();
-  const auth_token = cookieStore.get("auth_token")?.value;
-
-  if (!auth_token) {
-    throw { status: 401, message: "Unauthorized: Missing token" };
-  }
-
+export async function POST(request) {
   try {
+    const cookieStore = await cookies();
+    const auth_token = cookieStore.get("auth_token")?.value;
+
+    if (!auth_token) {
+      return NextResponse.json(
+        { message: "Unauthorized", data: null, error: true },
+        { status: 401 }
+      );
+    }
+
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
-      throw { status: 401, message: "Invalid token payload" };
+      return NextResponse.json(
+        { message: "Invalid token payload", data: null, error: true },
+        { status: 401 }
+      );
     }
 
     await mongoConnect();
     const user = await userModel.findById(decoded.userId);
 
     if (!user) {
-      throw { status: 404, message: "User not found" };
+      return NextResponse.json(
+        { message: "User not found", data: null, error: true },
+        { status: 404 }
+      );
     }
-
-    return user;
-  } catch (error) {
-    if (error.status) throw error;
-    throw { status: 401, message: `Authentication failed: ${error.message}` };
-  }
-}
-
-export async function POST(request) {
-  try {
-    await mongoConnect();
-
-    // Get user from authentication
-    const user = await authenticateUser(request);
 
     // Get product ID from request body
     const { productId } = await request.json();
 
     if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       return NextResponse.json(
-        { message: "Invalid product ID", error: true },
+        { message: "Invalid product ID", data: null, error: true },
         { status: 400 }
       );
     }
@@ -60,7 +54,7 @@ export async function POST(request) {
 
     if (!product) {
       return NextResponse.json(
-        { message: "Product not found", error: true },
+        { message: "Product not found", data: null, error: true },
         { status: 404 }
       );
     }
@@ -68,7 +62,7 @@ export async function POST(request) {
     // Check if product is already purchased by user
     if (user.digitalProductsIds.includes(productId)) {
       return NextResponse.json(
-        { message: "You already own this product", error: true },
+        { message: "You already own this product", data: null, error: true },
         { status: 400 }
       );
     }
@@ -76,7 +70,11 @@ export async function POST(request) {
     // Check if product is available (not assigned to another user)
     if (product.userId) {
       return NextResponse.json(
-        { message: "Product is not available for purchase", error: true },
+        {
+          message: "Product is not available for purchase",
+          data: null,
+          error: true,
+        },
         { status: 400 }
       );
     }
@@ -88,7 +86,7 @@ export async function POST(request) {
     // Check if user has enough balance
     if (balanceAmount < product.price) {
       return NextResponse.json(
-        { message: "Insufficient balance", error: true },
+        { message: "Insufficient balance", data: null, error: true },
         { status: 400 }
       );
     }
@@ -97,7 +95,7 @@ export async function POST(request) {
     const tokenResponse = await getNowPaymentsToken();
     if (tokenResponse.error) {
       return NextResponse.json(
-        { message: "Payment service unavailable", error: true },
+        { message: "Payment service unavailable", data: null, error: true },
         { status: 503 }
       );
     }
@@ -112,6 +110,7 @@ export async function POST(request) {
       return NextResponse.json(
         {
           message: "Transfer failed: " + transferResponse.message,
+          data: null,
           error: true,
         },
         { status: 500 }
@@ -155,6 +154,6 @@ export async function POST(request) {
     const status = error.status || 500;
     const message = error.message || "Unknown error occurred";
 
-    return NextResponse.json({ message, error: true }, { status });
+    return NextResponse.json({ message, data: null, error: true }, { status });
   }
 }

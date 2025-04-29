@@ -17,7 +17,7 @@ export async function GET(request) {
 
     if (!auth_token) {
       return NextResponse.json(
-        { message: "Unauthorized", error: true },
+        { message: "Unauthorized", data: null, error: true },
         { status: 401 }
       );
     }
@@ -25,7 +25,7 @@ export async function GET(request) {
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
       return NextResponse.json(
-        { message: "Invalid token payload", error: true },
+        { message: "Invalid token payload", data: null, error: true },
         { status: 401 }
       );
     }
@@ -35,7 +35,7 @@ export async function GET(request) {
 
     if (!user) {
       return NextResponse.json(
-        { message: "User not found", error: true },
+        { message: "User not found", data: null, error: true },
         { status: 404 }
       );
     }
@@ -44,7 +44,7 @@ export async function GET(request) {
 
     if (!transfer) {
       return NextResponse.json(
-        { message: "Transfer not found", error: true },
+        { message: "Transfer not found", data: null, error: true },
         { status: 404 }
       );
     }
@@ -56,7 +56,7 @@ export async function GET(request) {
     const token = await getNowPaymentsToken();
     if (token.error) {
       return NextResponse.json(
-        { message: "Payment service unavailable", error: true },
+        { message: "Payment service unavailable", data: null, error: true },
         { status: 503 }
       );
     }
@@ -92,6 +92,6 @@ export async function GET(request) {
     const status = error.status || 500;
     const message = error.message || "Unknown error occurred";
 
-    return NextResponse.json({ message, error: true }, { status });
+    return NextResponse.json({ message, data: null, error: true }, { status });
   }
 }

@@ -15,7 +15,11 @@ export async function GET(request) {
 
     if (!auth_token) {
       return NextResponse.json(
-        { message: "Unauthorized: Missing token", error: "MISSING_TOKEN" },
+        {
+          message: "Unauthorized: Missing token",
+          data: null,
+          error: "MISSING_TOKEN",
+        },
         { status: 401 }
       );
     }
@@ -28,6 +32,7 @@ export async function GET(request) {
       return NextResponse.json(
         {
           message: `Unauthorized: ${jwtError.message}`,
+          data: null,
           error: "INVALID_TOKEN",
         },
         { status: 401 }
@@ -38,6 +43,7 @@ export async function GET(request) {
       return NextResponse.json(
         {
           message: "Unauthorized: Invalid token payload",
+          data: null,
           error: "INVALID_PAYLOAD",
         },
         { status: 401 }
@@ -51,7 +57,7 @@ export async function GET(request) {
     const user = await userModel.findById(userId);
     if (!user) {
       return NextResponse.json(
-        { message: "User not found", error: "USER_NOT_FOUND" },
+        { message: "User not found", data: null, error: "USER_NOT_FOUND" },
         { status: 404 }
       );
     }
@@ -145,6 +151,7 @@ export async function GET(request) {
     return NextResponse.json(
       {
         message: "Internal Server Error",
+        data: null,
         error: error.message || "An unknown error occurred",
       },
       { status: 500 }

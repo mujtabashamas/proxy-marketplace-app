@@ -11,7 +11,6 @@ import {
   createPayment,
 } from "@/lib/nowpayment.service";
 import jwt from "jsonwebtoken";
-import { log } from "console";
 
 export async function POST(request) {
   try {

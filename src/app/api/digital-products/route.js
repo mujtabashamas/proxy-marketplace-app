@@ -5,39 +5,35 @@ import jwt from "jsonwebtoken";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { userModel } from "@/models/user.model";
 
-// Authentication middleware function
-async function authenticateUser(request) {
-  const cookieStore = await cookies();
-  const auth_token = cookieStore.get("auth_token")?.value;
-
-  if (!auth_token) {
-    throw { status: 401, message: "Unauthorized: Missing token" };
-  }
-
+export async function GET(request) {
   try {
+    const cookieStore = await cookies();
+    const auth_token = cookieStore.get("auth_token")?.value;
+
+    if (!auth_token) {
+      return NextResponse.json(
+        { message: "Unauthorized", data: null, error: true },
+        { status: 401 }
+      );
+    }
+
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
-      throw { status: 401, message: "Invalid token payload" };
+      return NextResponse.json(
+        { message: "Invalid token payload", data: null, error: true },
+        { status: 401 }
+      );
     }
 
     await mongoConnect();
     const user = await userModel.findById(decoded.userId);
 
     if (!user) {
-      throw { status: 404, message: "User not found" };
+      return NextResponse.json(
+        { message: "User not found", data: null, error: true },
+        { status: 404 }
+      );
     }
-
-    return user;
-  } catch (error) {
-    if (error.status) throw error;
-    throw { status: 401, message: `Authentication failed: ${error.message}` };
-  }
-}
-
-export async function GET(request) {
-  try {
-    await mongoConnect();
-    const user = await authenticateUser(request);
 
     const userProducts = await digitalProductModel
       .find({ _id: { $in: user.digitalProductsIds } })
@@ -58,6 +54,6 @@ export async function GET(request) {
     const status = error.status || 500;
     const message = error.message || "Unknown error occurred";
 
-    return NextResponse.json({ message, error: true }, { status });
+    return NextResponse.json({ message, data: null, error: true }, { status });
   }
 }
