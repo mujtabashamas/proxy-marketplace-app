@@ -40,7 +40,7 @@ export async function GET(request) {
       .sort({ createdAt: -1 });
 
     const allProducts = await digitalProductModel
-      .find({ archived: false })
+      .find({ userId: null, archived: false })
       .sort({ createdAt: -1 });
 
     return NextResponse.json({

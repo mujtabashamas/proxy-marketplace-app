@@ -25,11 +25,13 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
     isAdmin: { type: Boolean, default: false },
-    digitalProductsIds: {
-      type: [mongoose.Schema.Types.ObjectId],
-      ref: "DigitalProduct",
-      default: [],
-    },
+    digitalProducts: [
+      {
+        _id: { type: mongoose.Schema.Types.ObjectId, ref: "DigitalProduct" },
+        price: { type: Number },
+        tenure: { type: String, enum: ["day", "week", "month"] },
+      },
+    ],
   },
   { timestamps: true }
 );

@@ -16,10 +16,11 @@ const DigitalProductSchema = new Schema({
     enum: ["mobile", "residential", "datacenter"],
     required: true,
   }, // Type of proxy
-  price: {
-    type: Number,
-    required: true,
-  }, // Price in USD
+  prices: {
+    daily: { type: Number, default: 5 },
+    weekly: { type: Number, default: 30 },
+    monthly: { type: Number, default: 90 },
+  }, // Pricing options in USD
   rotationEnabled: { type: Boolean, default: false },
   rotationIntervalMinutes: { type: Number, default: 0 }, // minutes
   expirationDate: { type: Date, required: true },
