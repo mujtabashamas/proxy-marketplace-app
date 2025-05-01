@@ -1,5 +1,5 @@
 export const CONFIG = {
-  BASE_URL: "http://localhost:8080",
+  BASE_URL: "http://example.com:38080",
   USERNAME: "proxy",
   PASSWORD: "proxy",
 };

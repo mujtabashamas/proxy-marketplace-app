@@ -19,7 +19,8 @@ import ProxySDK from "./index.js";
     // console.log("\nReset IP Result:", JSON.stringify(reset, null, 2));
 
     // ✅ Reboot modem (by NICK)
-    const reboot = await ProxySDK.rebootModem({ imei: "351561166078960" });
+    const imei = "351561160393498";
+    const reboot = await ProxySDK.rebootModem(imei);
     console.log("\nReboot Result:", JSON.stringify(reboot, null, 2));
 
     // Bandwidth report
@@ -44,20 +45,20 @@ import ProxySDK from "./index.js";
 
     // Store port object
     const data = {
-      portID: "portbHDHBklk",
-      IMEI: "351561160393498",
+      portID: "porttest1234",
+      IMEI: "351561160393491",
       portName: "TestPort",
       http_port: 8222,
       socks_port: 5850,
       proxy_login: "demodev",
       proxy_password: "REDACTED",
     };
-    const storeRes = await ProxySDK.storePort(data);
+    // const storeRes = await ProxySDK.storePort(data);
 
-    const applyPort = await ProxySDK.applyPortSettings("portNewTest123");
-    console.log("\nApply Port Settings:", applyPort);
-    console.log("\nStore Port:", storeRes);
+    // const applyPort = await ProxySDK.applyPortSettings("porttest1234");
+    // console.log("\nApply Port Settings:", applyPort);
+    // console.log("\nStore Port:", storeRes);
   } catch (err) {
-    console.error("❌ Error:", err.response.data?.error);
+    console.error("❌ Error:", err);
   }
 })();

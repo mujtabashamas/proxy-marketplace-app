@@ -1,4 +1,5 @@
 import axios from "axios";
+import qs from "qs";
 
 const BASE_URL = "http://example.com:38080";
 const USERNAME = "proxy";
@@ -97,22 +98,50 @@ export async function resetIP({ imei, nick }) {
   }
 }
 
-export async function rebootModem({ imei, nick }) {
-  try {
-    const endpoint = imei
-      ? `${BASE_URL}/apix/reboot_modem_by_imei?IMEI=${encodeURIComponent(imei)}`
-      : `${BASE_URL}/apix/reboot_modem_by_nick?NICK=${encodeURIComponent(
-          nick
-        )}`;
-
-    const res = await axios.get(endpoint, { auth });
+export async function rebootModem(imei) {
+  if (!imei) {
     return {
-      message: "Modem rebooted successfully",
+      message: "IMEI is required",
+      data: null,
+      error: "Missing IMEI",
+    };
+  }
+
+  const username = "proxy";
+  const password = "proxy";
+  const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString(
+    "base64"
+  )}`;
+
+  try {
+    const url = `${BASE_URL}/modem/reboot?imei=${encodeURIComponent(imei)}`;
+
+    const res = await axios.get(url, {
+      headers: {
+        Authorization: authHeader,
+        Accept: "application/json",
+      },
+      maxRedirects: 0, // optional: don't follow redirects unless you want to
+    });
+
+    return {
+      message: "Modem reboot triggered",
       data: res.data,
       error: null,
     };
   } catch (error) {
-    console.error(`Error rebooting modem:`, error);
+    console.error("Error rebooting modem:", error.message);
+
+    // Special handling if it's a 302 redirect (job created)
+    if (error.response && error.response.status === 302) {
+      const jobUrl = error.response.headers.location;
+      return {
+        message: "Modem reboot started (redirected)",
+        data: { jobUrl },
+        error: null,
+      };
+    }
+
     return {
       message: "Failed to reboot modem",
       data: null,
@@ -121,7 +150,8 @@ export async function rebootModem({ imei, nick }) {
   }
 }
 
-// 1. Read bandwidth stats for a port
+// 1. Read bandwidth stats fconst reboot = await ProxySDK.rebootModem({ imei: "351561166078960" });
+// console.log("\nReboot Result:", JSON.stringify(reboot, null, 2));or a port
 export async function getPortBandwidth(portID, start = null, end = null) {
   try {
     let res;
@@ -248,11 +278,15 @@ export async function purgePort(portID) {
 // 6. Store a port in MongoDB
 export async function storePort(portData) {
   try {
-    const res = await axios.post(`${BASE_URL}/crud/store_port`, null, {
-      auth,
-      // headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      data: `data=${JSON.stringify(portData)}`,
-    });
+    const res = await axios.post(
+      `${BASE_URL}/crud/store_port`,
+      qs.stringify({ data: JSON.stringify(portData) }),
+      {
+        auth,
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      }
+    );
+
     return {
       message: "Port stored successfully",
       data: res.data,
