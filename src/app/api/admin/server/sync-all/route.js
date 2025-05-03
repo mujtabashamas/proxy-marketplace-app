@@ -133,11 +133,6 @@ export async function GET() {
               continue;
             }
 
-            // Save the raw ports data to the modem document
-            await modemModel.findByIdAndUpdate(modem._id, {
-              $set: { proxies: modemPorts },
-            });
-
             // Process each port and create/update digital products
             for (const port of modemPorts) {
               // Extract server domain from http_creds
@@ -162,6 +157,7 @@ export async function GET() {
                 status: "active",
                 modemId: modem._id,
                 serverId: server._id,
+                portName: port.portName,
               };
 
               // Check if this port already exists as a digital product
@@ -181,12 +177,22 @@ export async function GET() {
                     },
                   }
                 );
+
+                // Store digital product ID instead of complete proxy details
+                await modemModel.findByIdAndUpdate(modem._id, {
+                  $addToSet: { proxies: existingProduct._id },
+                });
                 summary.ports.updated++;
               } else {
                 // Create new digital product
-                await digitalProductModel.create({
+                const newProduct = await digitalProductModel.create({
                   ...portDetails,
                   createdAt: new Date(),
+                });
+
+                // Store digital product ID instead of complete proxy details
+                await modemModel.findByIdAndUpdate(modem._id, {
+                  $addToSet: { proxies: newProduct._id },
                 });
                 summary.ports.created++;
               }

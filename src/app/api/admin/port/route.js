@@ -6,6 +6,8 @@ import mongoose from "mongoose";
 import { modemModel } from "@/models/modem.model";
 import { userModel } from "@/models/user.model";
 import ProxySDK from "@/proxy-sdk";
+import { serverModel } from "@/models/server.model";
+import { digitalProductModel } from "@/models/digital.product.model";
 
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
@@ -211,143 +213,43 @@ export async function POST(request) {
     // Step 2: Apply settings to the port
     const applyResult = await ProxySDK.applyPortSettings(portData.portID);
 
-    // Update modem in database to include this port
+    // Instead of updating the modem document with proxies,
+    // find or create a digital product for this port
     const modem = await modemModel.findOne({ imei: portData.IMEI });
     if (modem) {
-      // Check if this port already exists in the proxies array
-      const portsResponse = await ProxySDK.listActivePorts();
-      const proxies = portsResponse.data[portData.IMEI];
+      // Extract domain from server URL or use default
+      const server = await serverModel.findById(modem.sourceServer);
+      const domain = server?.url || "example.com";
 
-      // Update modem with the latest details from modemStatus
-      await modemModel.findByIdAndUpdate(modem._id, {
-        $set: {
-          proxies,
-        },
+      // Check if a digital product already exists for this port
+      const existingProduct = await digitalProductModel.findOne({
+        portID: portData.portID,
       });
-    }
 
-    if (applyResult.error) {
-      return NextResponse.json({
-        message: "Port data stored but settings could not be applied",
-        data: {
-          store: storeResult.data,
-          apply: null,
-        },
-        error: applyResult.error,
-      });
-    }
+      // Prepare digital product data
+      const digitalProductData = {
+        carrier: modem.modem_details?.provider || "Unknown",
+        portID: portData.portID,
+        ipAddress: domain,
+        portHttp: parseInt(portData.http_port) || 0,
+        portSocks5: parseInt(portData.socks_port) || 0,
+        username: portData.proxy_login || "proxy",
+        password: portData.proxy_password || "proxy",
+        status: "active",
+        modemId: modem._id,
+        serverId: modem.sourceServer,
+        portName: portData.portName,
+      };
 
-    return NextResponse.json({
-      message: "Port created and settings applied successfully",
-      data: {
-        store: storeResult.data,
-        apply: applyResult.data,
-      },
-      error: false,
-    });
-  } catch (error) {
-    console.error("Error creating/updating port:", error);
-    return NextResponse.json(
-      {
-        message: "Internal Server Error",
-        data: null,
-        error: error.message || "Unknown error occurred",
-      },
-      { status: 500 }
-    );
-  }
-}
-
-// POST - Create new port or update settings
-export async function PUT(request) {
-  try {
-    await mongoConnect();
-    const authResult = await authenticateAdmin(request);
-
-    if (!authResult.isValid) {
-      return authResult; // Return the error response
-    }
-
-    const body = await request.json();
-    const {
-      portID,
-      IMEI,
-      portName,
-      http_port,
-      socks_port,
-      proxy_login,
-      proxy_password,
-    } = body;
-
-    const portData = {
-      portID,
-      IMEI,
-      portName,
-      http_port,
-      socks_port,
-      proxy_login,
-      proxy_password,
-    };
-
-    if (
-      !portData.IMEI &&
-      !portData.http_port &&
-      !portData.portID &&
-      portData.portName &&
-      portData.proxy_login &&
-      portData.proxy_password &&
-      portData.socks_port
-    ) {
-      return NextResponse.json(
-        {
-          message:
-            "portID, IMEI, portName, http_port, socks_port, proxy_login, proxy_password, is required",
-          data: null,
-          error: true,
-        },
-        { status: 400 }
-      );
-    }
-
-    // Step 1: Store the port data
-    const storeResult = await ProxySDK.storePort(portData);
-
-    if (storeResult.error) {
-      return NextResponse.json(
-        {
-          message: storeResult.message || "Failed to store port",
-          data: null,
-          error: storeResult.error,
-        },
-        { status: 500 }
-      );
-    }
-
-    // Step 2: Apply settings to the port
-    const applyResult = await ProxySDK.applyPortSettings(portData.portID);
-
-    // Update modem in database to include this port
-    const modem = await modemModel.findOne({ imei: portData.IMEI });
-    if (modem) {
-      // Check if this port already exists in the proxies array
-      const existingPortIndex = modem.proxies.findIndex(
-        (p) => p.portID === portData.portID
-      );
-
-      if (existingPortIndex >= 0) {
-        // Update existing port
-        modem.proxies[existingPortIndex] = {
-          ...modem.proxies[existingPortIndex],
-          ...portData,
-        };
+      if (existingProduct) {
+        // Update existing digital product
+        await digitalProductModel.findByIdAndUpdate(existingProduct._id, {
+          $set: digitalProductData,
+        });
+      } else {
+        // Create new digital product
+        await digitalProductModel.create(digitalProductData);
       }
-
-      // Update modem with the latest details from modemStatus
-      await modemModel.findByIdAndUpdate(modem._id, {
-        $set: {
-          proxies: modem.proxies,
-        },
-      });
     }
 
     if (applyResult.error) {
@@ -416,14 +318,22 @@ export async function DELETE(request) {
       );
     }
 
-    // Remove the port from the modem in the database
-    const modems = await modemModel.find({
-      "proxies.portID": portID,
+    const digitalProduct = await digitalProductModel.findOne({
+      portID,
     });
+
+    // Remove the port from the modem in the database
+    const modems = await modemModel.findById(digitalProduct.modemId);
+
+    if (digitalProduct) {
+      await digitalProductModel.findByIdAndDelete(digitalProduct._id);
+    }
 
     if (modems.length > 0) {
       const modem = modems[0];
-      const updatedProxies = modem.proxies.filter((p) => p.portID !== portID);
+      const updatedProxies = modem.proxies.filter(
+        (p) => p !== digitalProduct._id
+      );
 
       await modemModel.findByIdAndUpdate(modem._id, {
         $set: { proxies: updatedProxies },

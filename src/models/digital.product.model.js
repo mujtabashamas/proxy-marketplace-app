@@ -5,9 +5,10 @@ const DigitalProductSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: "User", default: null }, // null = unassigned
   modemId: { type: Schema.Types.ObjectId, ref: "Modem", default: null },
   serverId: { type: Schema.Types.ObjectId, ref: "Server", default: null },
-  country: { type: String, required: true }, // USA, UK, etc.
-  carrier: { type: String, required: true }, // T-Mobile, EE, etc.
-  region: { type: String, required: true }, // State or city
+  portName: { type: String },
+  country: { type: String, default: "USA" }, // USA, UK, etc.
+  carrier: { type: String }, // T-Mobile, EE, etc.
+  region: { type: String, default: "California" }, // State or city
   ipAddress: { type: String, required: true }, // IP or URL (e.g., example.com)
   portHttp: { type: Number, required: true }, // HTTP port (8xxx)
   portSocks5: { type: Number, required: true }, // SOCKS5 port (5xxx)
@@ -16,7 +17,6 @@ const DigitalProductSchema = new Schema({
   proxyType: {
     type: String,
     enum: ["mobile", "residential", "datacenter"],
-    required: true,
   }, // Type of proxy
   portID: { type: String },
   prices: {
@@ -26,7 +26,7 @@ const DigitalProductSchema = new Schema({
   }, // Pricing options in USD
   rotationEnabled: { type: Boolean, default: false },
   rotationIntervalMinutes: { type: Number, default: 0 }, // minutes
-  expirationDate: { type: Date, required: true },
+  expirationDate: { type: Date },
   bandwidthToday: { type: Number, default: 0 }, // MB
   bandwidthMonth: { type: Number, default: 0 }, // MB
   ipWhitelist: [{ type: String }], // list of whitelisted IPs
