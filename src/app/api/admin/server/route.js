@@ -7,7 +7,7 @@ import { serverModel } from "@/models/server.model";
 import { userModel } from "@/models/user.model";
 
 // Admin authentication middleware function
-async function authorize(request) {
+async function authenticateAdmin(request) {
   const cookieStore = await cookies();
   const auth_token = cookieStore.get("auth_token")?.value;
 
@@ -34,6 +34,17 @@ async function authorize(request) {
       return NextResponse.json(
         { message: "User not found", data: null, error: true },
         { status: 404 }
+      );
+    }
+
+    if (!user.isAdmin) {
+      return NextResponse.json(
+        {
+          message: "Unauthorized: User is not an admin",
+          data: null,
+          error: true,
+        },
+        { status: 401 }
       );
     }
 
@@ -258,7 +269,7 @@ async function handleDeleteServer(request) {
 export async function GET(request) {
   try {
     await mongoConnect();
-    const authResult = await authorize(request);
+    await authenticateAdmin(request);
 
     return await handleGetServers(request);
   } catch (error) {
@@ -277,7 +288,7 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     await mongoConnect();
-    const authResult = await authorize(request);
+    await authenticateAdmin(request);
 
     return await handleCreateServer(request);
   } catch (error) {
@@ -296,7 +307,7 @@ export async function POST(request) {
 export async function PUT(request) {
   try {
     await mongoConnect();
-    const authResult = await authorize(request);
+    await authenticateAdmin(request);
 
     return await handleUpdateServer(request);
   } catch (error) {
@@ -315,7 +326,7 @@ export async function PUT(request) {
 export async function DELETE(request) {
   try {
     await mongoConnect();
-    const authResult = await authorize(request);
+    await authenticateAdmin(request);
 
     return await handleDeleteServer(request);
   } catch (error) {

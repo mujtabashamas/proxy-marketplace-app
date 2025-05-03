@@ -11,17 +11,17 @@ import ProxySDK from "./index.js";
     // console.log("\nActive Ports:", JSON.stringify(ports, null, 2));
 
     // // ✅ Get modem status (by nickname)
-    // const status = await ProxySDK.getModemStatus("351561160393498");
-    // console.log("\nModem Status:", JSON.stringify(status, null, 2));
+    const status = await ProxySDK.getModemStatus("351561160393498");
+    console.log("\nModem Status:", JSON.stringify(status, null, 2));
 
     // // ✅ Reset modem IP (by IMEI or nickname)
     // const reset = await ProxySDK.resetIP({ imei: "351561160393498" });
     // console.log("\nReset IP Result:", JSON.stringify(reset, null, 2));
 
     // ✅ Reboot modem (by NICK)
-    const imei = "351561160393498";
-    const reboot = await ProxySDK.rebootModem(imei);
-    console.log("\nReboot Result:", JSON.stringify(reboot, null, 2));
+    // const imei = "351561160393498";
+    // const reboot = await ProxySDK.rebootModem(imei);
+    // console.log("\nReboot Result:", JSON.stringify(reboot, null, 2));
 
     // Bandwidth report
     // const bandwidth = await ProxySDK.getPortBandwidth("portbHDHBklk");
