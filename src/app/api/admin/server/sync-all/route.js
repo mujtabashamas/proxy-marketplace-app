@@ -151,6 +151,7 @@ export async function GET() {
                 carrier:
                   port.carrier || modem.modem_details?.provider || "Unknown",
                 region: port.region || "Florida", // Default region
+                portID: port.portID,
                 ipAddress: domain,
                 portHttp: parseInt(port.HTTP_PORT) || 0,
                 portSocks5: parseInt(port.SOCKS_PORT) || 0,

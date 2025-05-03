@@ -3,6 +3,8 @@ const { Schema } = mongoose;
 
 const DigitalProductSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: "User", default: null }, // null = unassigned
+  modemId: { type: Schema.Types.ObjectId, ref: "Modem", default: null },
+  serverId: { type: Schema.Types.ObjectId, ref: "Server", default: null },
   country: { type: String, required: true }, // USA, UK, etc.
   carrier: { type: String, required: true }, // T-Mobile, EE, etc.
   region: { type: String, required: true }, // State or city
@@ -16,6 +18,7 @@ const DigitalProductSchema = new Schema({
     enum: ["mobile", "residential", "datacenter"],
     required: true,
   }, // Type of proxy
+  portID: { type: String },
   prices: {
     daily: { type: Number, default: 5 },
     weekly: { type: Number, default: 30 },

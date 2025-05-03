@@ -301,3 +301,33 @@ export async function storePort(portData) {
     };
   }
 }
+
+// 7. Get top hosts from a port
+export async function getTopHosts(portID) {
+  try {
+    if (!portID) {
+      return {
+        message: "Port ID is required",
+        data: null,
+        error: "Missing Port ID",
+      };
+    }
+
+    const res = await axios.get(`${BASE_URL}/apix/top_hosts?arg=${portID}`, {
+      auth,
+    });
+
+    return {
+      message: "Top hosts fetched successfully",
+      data: res.data,
+      error: null,
+    };
+  } catch (error) {
+    console.error("Error getting top hosts:", error.message);
+    return {
+      message: "Failed to fetch top hosts",
+      data: null,
+      error: error.message,
+    };
+  }
+}

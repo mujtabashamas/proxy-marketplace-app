@@ -10,6 +10,7 @@ import {
   applyPortSettings,
   purgePort,
   storePort,
+  getTopHosts,
 } from "./modules/modem.js";
 
 const ProxySDK = {
@@ -24,6 +25,7 @@ const ProxySDK = {
   applyPortSettings,
   purgePort,
   storePort,
+  getTopHosts,
 };
 
 export default ProxySDK;
