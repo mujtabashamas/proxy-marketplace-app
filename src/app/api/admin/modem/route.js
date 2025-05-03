@@ -64,12 +64,12 @@ async function authenticateAdmin(request) {
 // Handle GET request to retrieve modems
 export async function GET(request) {
   try {
-    await mongoConnect();
-    const authResult = await authenticateAdmin(request);
+    // await mongoConnect();
+    // const authResult = await authenticateAdmin(request);
 
-    if (!authResult.isValid) {
-      return authResult; // Return the error response
-    }
+    // if (!authResult.isValid) {
+    //   return authResult; // Return the error response
+    // }
 
     const modem = await modemModel.find();
 

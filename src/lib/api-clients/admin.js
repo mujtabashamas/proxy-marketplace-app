@@ -72,3 +72,71 @@ export const deleteAdminUser = async (userId) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+// --- Servers ---
+export const getAdminServerSync = async () => {
+  try {
+    const response = await privateAxios.get(`/admin/server/sync-all`);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const getAdminServers = async () => {
+  try {
+    const response = await privateAxios.get(`/admin/server`);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+}
+
+export const createAdminServer = async (serverData) => {
+  try {
+    const response = await privateAxios.post('/admin/server', serverData);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+}
+
+export const updateAdminServer = async (updateData) => {
+  try {
+    const response = await privateAxios.put(`/admin/server`, updateData);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+}
+
+export const deleteAdminServer = async (serverId) => {
+  try {
+    const response = await privateAxios.delete(`/admin/server?id=${serverId}`);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+}
+
+export const getAdminModems = async () => {
+  try {
+    const response = await privateAxios.get(`/admin/modem`);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+}
+
+export const rebootAdminModem = async (modemData) => {
+  try {
+    const response = await privateAxios.post('/admin/modem/reboot', modemData);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+}
+
+
+
+
