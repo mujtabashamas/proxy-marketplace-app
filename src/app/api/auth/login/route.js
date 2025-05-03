@@ -28,7 +28,22 @@ export async function POST(request) {
     });
 
     const response = NextResponse.json({
-      data: "Login successful",
+      data: {
+        fullName: user.fullName,
+        email: user.email,
+        avatarUrl: user.avatarUrl,
+        resetCode: user.resetCode,
+        resetCodeExpiry: user.resetCodeExpiry,
+        nowPaymentAccountId: user.nowPaymentAccountId,
+        isSubscribed: user.isSubscribed,
+        subscriptionExpiryDate: user.subscriptionExpiryDate,
+        balance: user.balance,
+        package: user.package,
+        paymentId: user.paymentId,
+        transferId: user.transferId,
+        isAdmin: user.isAdmin,
+        digitalProducts: user.digitalProducts,
+      },
       message: "Login successful",
       error: null,
     });

@@ -3,46 +3,50 @@ import Link from "next/link";
 
 export default function AdminPaymentTable({ payments }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#23293a] bg-[#1e2233]">
-      <table className="min-w-full divide-y divide-[#23293a]">
+    <div className="overflow-x-auto rounded-2xl border border-[#23293a] bg-[#1e2233] shadow-lg p-6 my-6">
+      <table className="min-w-full divide-y divide-[#23293a] rounded-xl overflow-hidden text-base">
         <thead className="bg-[#23293a]">
           <tr>
-            <th className="px-4 py-3 text-left">Payment ID</th>
-            <th className="px-4 py-3 text-left">Date</th>
-            <th className="px-4 py-3 text-left">User</th>
-            <th className="px-4 py-3 text-left">Status</th>
-            <th className="px-4 py-3 text-left">Pay Amount</th>
-            <th className="px-4 py-3 text-left">Amount To Receive</th>
-            <th className="px-4 py-3 text-left">Amount Paid</th>
-            <th className="px-4 py-3 text-left">Currency</th>
-            <th className="px-4 py-3 text-left">Link</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Payment ID</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Date</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">User</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Status</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Pay Amount</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Amount To Receive</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Amount Paid</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Currency</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Link</th>
           </tr>
         </thead>
         <tbody>
           {payments?.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-4 py-6 text-center text-gray-400">
+              <td colSpan={9} className="px-7 py-12 text-center text-gray-400 text-xl">
                 No payments found.
               </td>
             </tr>
           )}
-          {payments?.map((p) => (
-            <tr key={p._id} className="hover:bg-[#23293a]/70 transition-colors">
-              <td className="px-4 py-2 whitespace-nowrap">{p.result.payment_id || '--'}</td>
-              <td className="px-4 py-2 whitespace-nowrap">{new Date(p.createdAt).toLocaleString()}</td>
-              <td className="px-4 py-2 whitespace-nowrap">{p.userId?.email || p.userId || '--'}</td>
-              <td className="px-4 py-2 whitespace-nowrap">
-                <span className={`px-2 py-1 rounded text-xs font-bold ${p.status === 'finished' ? 'bg-green-700 text-green-200' : p.status === 'pending' ? 'bg-yellow-700 text-yellow-200' : 'bg-red-700 text-red-200'}`}>{p.status}</span>
+          {payments?.map((p, idx) => (
+            <tr
+              key={p._id}
+              className={`transition-colors ${idx % 2 === 0 ? 'bg-[#23293a]/40' : 'bg-[#1e2233]'} hover:bg-[#23293a]/70`}
+            >
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">{p.result.payment_id || '--'}</td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">{new Date(p.createdAt).toLocaleString()}</td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">{p.userId?.email || p.userId || '--'}</td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                <span className={`px-2 py-1 rounded text-sm font-bold ${p.status === 'finished' ? 'bg-green-700 text-green-200' : p.status === 'pending' ? 'bg-yellow-700 text-yellow-200' : 'bg-red-700 text-red-200'}`}>{p.status}</span>
               </td>
-              <td className="px-4 py-2 whitespace-nowrap">{p.result.price_amount}</td>
-              <td className="px-4 py-2 whitespace-nowrap">{p.result.amount_received}</td>
-              <td className="px-4 py-2 whitespace-nowrap">{p.result.actually_paid}</td> 
-              <td className="px-4 py-2 whitespace-nowrap">{p.result.price_currency?.toUpperCase() || '--'}</td>
-              <td className="px-4 py-2 whitespace-nowrap">
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">{p.result.price_amount}</td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">{p.result.amount_received}</td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">{p.result.actually_paid}</td> 
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">{p.result.price_currency?.toUpperCase() || '--'}</td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 <Link 
                   href={`https://nowpayments.io/payment?iid=${p.result.invoice_id}&paymentId=${p.result.payment_id}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  className="text-blue-400 hover:underline font-semibold text-base px-4 py-2 rounded transition focus:outline-none focus:ring-2 focus:ring-blue-400"
                 >
                   View
                 </Link>

@@ -33,6 +33,11 @@ export function LoginForm() {
         toast.error(response?.error || 'Login failed. Please try again.');
         return;
       }
+
+      if(response?.data?.isAdmin){
+        router.push('/admin');
+        return;
+      }
       
       toast.success('Login successful!');
       router.push('/dashboard');

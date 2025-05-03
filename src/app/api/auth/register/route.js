@@ -34,7 +34,22 @@ export async function POST(request) {
     });
 
     const response = NextResponse.json({
-      data: "Registered successfully", // token returned in response
+      data: {
+        fullName: newUser.fullName,
+        email: newUser.email,
+        avatarUrl: newUser.avatarUrl,
+        resetCode: newUser.resetCode,
+        resetCodeExpiry: newUser.resetCodeExpiry,
+        nowPaymentAccountId: newUser.nowPaymentAccountId,
+        isSubscribed: newUser.isSubscribed,
+        subscriptionExpiryDate: newUser.subscriptionExpiryDate,
+        balance: newUser.balance,
+        package: newUser.package,
+        paymentId: newUser.paymentId,
+        transferId: newUser.transferId,
+        isAdmin: newUser.isAdmin,
+        digitalProducts: newUser.digitalProducts,
+      }, // token returned in response
       message: "Registered successfully",
       error: null,
     });

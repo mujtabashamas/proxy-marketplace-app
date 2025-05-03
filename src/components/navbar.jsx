@@ -111,12 +111,12 @@ export function Navbar() {
 
           {isLoggedin && (
           <div className='hidden lg:flex lg:flex-1 lg:justify-end lg:gap-x-4'>
-              <Link href="/dashboard">
+              <Link href={user?.isAdmin ? '/admin' : '/dashboard'}>
                 <Button
                   className='bg-[#bf3c1f] cursor-pointer text-[#f8fafc] hover:bg-[#1a1e2b] border-none transition-colors duration-200 px-4 py-2 rounded-md'
                   variant='secondary'
                 >
-                  Dashboard
+                  {user?.isAdmin ? 'Admin' : 'Dashboard'}
                 </Button>
               </Link>
               {/* <button

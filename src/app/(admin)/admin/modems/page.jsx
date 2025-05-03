@@ -6,9 +6,8 @@ import AdminModemForm from '@/components/admin/AdminModemForm';
 import Modal from '@/components/common/Modal';
 import {
   getAdminModems,
-  createAdminModem,
-  updateAdminModem,
-  deleteAdminModem,
+  // updateAdminModem,
+  // deleteAdminModem,
 } from '@/lib/api-clients/admin';
 
 export default function AdminUserPage() {
@@ -58,7 +57,7 @@ export default function AdminUserPage() {
     if (!window.confirm('Are you sure you want to delete this modem?')) return;
     setLoading(true);
     try {
-      await deleteAdminModem(modem._id);
+      // await deleteAdminModem(modem._id);
       fetchModems();
     } catch (e) {
       setError('Failed to delete modem');
@@ -70,11 +69,11 @@ export default function AdminUserPage() {
   const handleSave = async (form) => {
     setLoading(true);
     try {
-      if (editModem) {
-        await updateAdminModem({ id: editModem._id, ...form });
-      } else {
-        await createAdminModem(form);
-      }
+      // if (editModem) {
+      //   await updateAdminModem({ id: editModem._id, ...form });
+      // } else {
+      //   await createAdminModem(form);
+      // }
       setShowForm(false);
       fetchModems();
     } catch (e) {
@@ -111,13 +110,13 @@ export default function AdminUserPage() {
             >
               Search
             </button>
-            <button
+            {/* <button
               type='button'
               onClick={handleAdd}
               className='bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition ml-4'
             >
               Add Modem
-            </button>
+            </button> */}
           </form>
         </header>
         <section className='flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col'>

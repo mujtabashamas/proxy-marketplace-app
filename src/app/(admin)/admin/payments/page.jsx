@@ -84,7 +84,7 @@ export default function AdminPaymentPage() {
             </div>
           </section>
         )}
-        <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
+        <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-4 border border-[#23293a] min-h-[300px] flex flex-col">
           {error && <span className="text-red-400 text-lg mb-4">{error}</span>}
           {loading ? (
             <span className="text-gray-400 text-lg">Loading payments...</span>

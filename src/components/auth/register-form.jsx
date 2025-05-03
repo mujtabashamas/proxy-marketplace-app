@@ -49,6 +49,11 @@ export function RegisterForm() {
         toast.error(response?.error || 'Registration failed. Please try again.');
         return;
       }
+
+      if(response?.data?.isAdmin){
+        router.push('/admin');
+        return;
+      }
       
       toast.success('Registration successful!');
       router.push('/dashboard');
