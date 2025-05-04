@@ -1,12 +1,12 @@
 import mongoConnect from "@/lib/mongoConnect";
-import { User } from "@/models/user.model";
+import { userModel } from "@/models/user.model";
 
 export async function POST(request) {
   try {
     await mongoConnect();
     const { email } = await request.json();
 
-    const user = await User.findOne({ email });
+    const user = await userModel.findOne({ email });
     if (!user) {
       return Response.json(
         { message: "User not found", data: null, error: "User not found" },

@@ -1,5 +1,5 @@
 import mongoConnect from "@/lib/mongoConnect";
-import { User } from "@/models/user.model";
+import { userModel } from "@/models/user.model";
 import bcrypt from "bcryptjs";
 
 export async function POST(request) {
@@ -7,7 +7,7 @@ export async function POST(request) {
     await mongoConnect();
     const { resetCode, password, confirmPassword } = await request.json();
 
-    const user = await User.findOne({ resetCode });
+    const user = await userModel.findOne({ resetCode });
     if (!user) {
       return Response.json(
         { message: "User not found", data: null, error: "User not found" },
