@@ -1,0 +1,227 @@
+import ProxySDK from "@/proxy-sdk";
+import { serverModel } from "@/models/server.model";
+import { modemModel } from "@/models/modem.model";
+import { digitalProductModel } from "@/models/digital.product.model";
+import mongoConnect from "@/lib/mongoConnect";
+
+/**
+ * Synchronizes all modems for a given server
+ */
+export async function syncModemsForServer(server) {
+  await mongoConnect();
+  const modemResponse = await ProxySDK.listModems();
+  if (!modemResponse.data || !Array.isArray(modemResponse.data)) {
+    return [];
+  }
+  const modems = modemResponse.data;
+  const savedModems = [];
+  for (const modem of modems) {
+    try {
+      const imei = modem?.modem_details?.IMEI;
+      const nick = modem?.modem_details?.NICK;
+      if (!imei) continue;
+      const modemData = {
+        imei,
+        nick,
+        modem_details: modem.modem_details || {},
+        net_details: modem.net_details || {},
+        proxy_creds: modem.proxy_creds || {},
+        android: modem.android || {},
+        sourceServer: server._id,
+      };
+      let modemDoc = await modemModel.findOne({ imei });
+      if (modemDoc) {
+        await modemModel.findByIdAndUpdate(modemDoc._id, { $set: modemData });
+      } else {
+        modemDoc = await modemModel.create(modemData);
+        await serverModel.findByIdAndUpdate(server._id, {
+          $addToSet: { modems: modemDoc._id },
+        });
+      }
+      savedModems.push(modemDoc);
+    } catch (error) {
+      // Ignore errors, just continue
+    }
+  }
+  return await modemModel.find({ sourceServer: server._id }); // return all modems for this server
+}
+
+/**
+ * Synchronizes all ports for a given modem
+ */
+export async function syncPortsForModem(modem) {
+  await mongoConnect();
+  const portsResponse = await ProxySDK.listActivePorts();
+  if (!portsResponse.data) return;
+  const portsByImei = portsResponse.data;
+  const modemPorts = portsByImei[modem.imei] || [];
+  if (modemPorts.length === 0) return;
+  await modemModel.findByIdAndUpdate(modem._id, { $set: { proxies: modemPorts } });
+  for (const port of modemPorts) {
+    try {
+      const domain = port.http_creds
+        ? port.http_creds.split(":")[1].replace("//", "")
+        : "example.com";
+      const portDetails = {
+        country: port.country || "USA",
+        carrier: port.carrier || modem.provider || "Unknown",
+        region: port.region || "Florida",
+        ipAddress: domain,
+        portHttp: parseInt(port.HTTP_PORT) || 0,
+        portSocks5: parseInt(port.SOCKS_PORT) || 0,
+        username: port.LOGIN || "proxy",
+        password: port.PASSWORD || "proxy",
+        proxyType: "mobile",
+        expirationDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        status: "active",
+      };
+      const portId = port.portID || `${modem.imei}-${portDetails.portHttp}`;
+      const existingProduct = await digitalProductModel.findOne({
+        ipAddress: portDetails.ipAddress,
+        portHttp: portDetails.portHttp,
+      });
+      if (existingProduct) {
+        await digitalProductModel.findByIdAndUpdate(existingProduct._id, {
+          $set: {
+            ...portDetails,
+            modemId: modem._id,
+            lastUpdated: new Date(),
+          },
+        });
+      } else {
+        await digitalProductModel.create({
+          ...portDetails,
+          modemId: modem._id,
+          portId: portId,
+          lastUpdated: new Date(),
+        });
+      }
+    } catch (error) {
+      // Ignore errors, just continue
+      console.error(`Error processing port for modem ${modem.imei}:`, error);
+    }
+  }
+
+  return true;
+}
+
+// For a given server, sync all modems, and for each modem, sync its ports
+export async function syncServerAll(server) {
+  await mongoConnect();
+  console.log(`[syncServerAll] Start for server:`, server._id, server.name);
+  await serverModel.findByIdAndUpdate(server._id, { $set: { status: "Processing", failedReason: null } });
+
+  const modemResponse = await ProxySDK.listModems();
+  console.log(`[syncServerAll] ProxySDK.listModems() response:`, modemResponse.data);
+  if (!modemResponse.data || !Array.isArray(modemResponse.data)) {
+    console.warn(`[syncServerAll] No modems found for server:`, server._id);
+    await serverModel.findByIdAndUpdate(server._id, { $set: { status: "Failed", failedReason: "No modems found" } });
+    return;
+  }
+
+
+  const modems = modemResponse.data;
+  const portsResponse = await ProxySDK.listActivePorts();
+  console.log(`[syncServerAll] ProxySDK.listActivePorts() response:`, portsResponse.data);
+  const portsByImei = portsResponse.data || {};
+  
+  for (const modem of modems) {
+    try {
+      const imei = modem?.modem_details?.IMEI;
+      const nick = modem?.modem_details?.NICK;
+      if (!imei) {
+        console.warn(`[syncServerAll] Skipping modem with missing IMEI:`, modem);
+        await serverModel.findByIdAndUpdate(server._id, { $set: { status: "Failed", failedReason: "Missing IMEI" } });
+        continue;
+      }
+      const modemData = {
+        imei,
+        nick,
+        modem_details: modem.modem_details || {},
+        net_details: modem.net_details || {},
+        proxy_creds: modem.proxy_creds || {},
+        android: modem.android || {},
+        sourceServer: server._id,
+      };
+      let modemDoc = await modemModel.findOne({ imei });
+      if (modemDoc) {
+        console.log(`[syncServerAll] Updating modem:`, imei);
+        await modemModel.findByIdAndUpdate(modemDoc._id, { $set: modemData });
+      } else {
+        modemDoc = await modemModel.create(modemData);
+        console.log(`[syncServerAll] Created new modem:`, imei, modemDoc._id);
+        await serverModel.findByIdAndUpdate(server._id, {
+          $addToSet: { modems: modemDoc._id },
+        });
+      }
+      // Immediately fetch and save ports for this modem
+      const modemPorts = portsByImei[imei] || [];
+      console.log(`[syncServerAll] Found ${modemPorts.length} ports for modem:`, imei);
+      if (modemPorts.length > 0) {
+        for (const port of modemPorts) {
+          try {
+            const domain = port.http_creds
+              ? port.http_creds.split(":")[1].replace("//", "")
+              : "example.com";
+            const portDetails = {
+              country: port.country || "USA",
+              carrier: port.carrier || modem.provider || "Unknown",
+              region: port.region || "Florida",
+              ipAddress: domain,
+              portHttp: parseInt(port.HTTP_PORT) || 0,
+              portSocks5: parseInt(port.SOCKS_PORT) || 0,
+              username: port.LOGIN || "proxy",
+              password: port.PASSWORD || "proxy",
+              proxyType: "mobile",
+              expirationDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+              status: "active",
+            };
+            const portId = port.portID || `${imei}-${portDetails.portHttp}`;
+            const existingProduct = await digitalProductModel.findOne({
+              ipAddress: portDetails.ipAddress,
+              portHttp: portDetails.portHttp,
+            });
+            if (existingProduct) {
+              console.log(`[syncServerAll] Updating digital product for port:`, portId);
+              await digitalProductModel.findByIdAndUpdate(existingProduct._id, {
+                $set: {
+                  ...portDetails,
+                  modemId: modemDoc._id,
+                  lastUpdated: new Date(),
+                },
+              });
+            } else {
+              const createdProduct = await digitalProductModel.create({
+                ...portDetails,
+                modemId: modemDoc._id,
+                portId: portId,
+                lastUpdated: new Date(),
+              });
+
+              await modemModel.findByIdAndUpdate(modemDoc._id, {
+                $addToSet: { digitalProducts: createdProduct._id },
+              });
+
+              await serverModel.findByIdAndUpdate(server._id, {
+                $addToSet: { digitalProducts: createdProduct._id },
+              });
+
+              console.log(`[syncServerAll] Created digital product for port:`, portId, createdProduct._id);
+            }
+          } catch (error) {
+            // Ignore errors for ports
+            console.error(`[syncServerAll] Error processing port for modem ${modem.imei}:`, error);
+          }
+        }
+      }
+
+
+    } catch (error) {
+      // Ignore errors for modems
+      console.error(`[syncServerAll] Error processing modem ${modem.imei}:`, error);
+    }
+  }
+
+  await serverModel.findByIdAndUpdate(server._id, { $set: { status: "Completed", failedReason: null } });
+  console.log(`[syncServerAll] Finished for server:`, server._id, server.name);
+}

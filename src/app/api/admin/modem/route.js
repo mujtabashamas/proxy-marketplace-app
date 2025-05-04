@@ -71,7 +71,7 @@ export async function GET(request) {
     //   return authResult; // Return the error response
     // }
 
-    const modem = await modemModel.find();
+    const modem = await modemModel.find().sort({ createdAt: -1 }).populate('digitalProducts').populate('sourceServer');
 
     if (!modem) {
       return NextResponse.json(

@@ -8,8 +8,9 @@ const modemSchema = new mongoose.Schema(
     net_details: Object,
     proxy_creds: Object,
     android: Object,
+    result: Object,
     sourceServer: { type: mongoose.Schema.Types.ObjectId, ref: "Server" },
-    proxies: { type: Array, default: [] },
+    digitalProducts: { type: [mongoose.Schema.Types.ObjectId], ref: "DigitalProduct", default: [] },
   },
   { timestamps: true }
 );

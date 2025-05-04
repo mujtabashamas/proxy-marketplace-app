@@ -8,22 +8,29 @@ const serverSchema = new mongoose.Schema(
     password: { type: String, required: true },
     status: {
       type: String,
-      enum: ["online", "offline", "maintenance"],
-      default: "offline",
+      enum: ["Pending", "Processing", "Completed", "Failed"],
+      default: "Pending",
     },
+    failedReason: { type: String },
     ipAddress: { type: String },
     location: { type: String },
     provider: { type: String },
     capacity: { type: Number },
+    notes: { type: String },
+    lastPing: { type: Date },
+    result: { type: Object },
     modems: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Modem",
       },
     ],
-    notes: { type: String },
-    lastPing: { type: Date },
-    result: { type: String },
+    digitalProducts: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "DigitalProduct",
+      },
+    ],
   },
   { timestamps: true }
 );

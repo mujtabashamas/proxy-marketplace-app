@@ -11,7 +11,7 @@ const MONGODB_URI = process.env.MONGODB_URI;
 
 export default async function mongoConnect() {
   if (isConnected && global._mongoConnection.conn) {
-    console.log("✅ MongoDB already connected.");
+    // console.log("✅ MongoDB already connected.");
     return global._mongoConnection.conn;
   }
 
@@ -27,11 +27,11 @@ export default async function mongoConnect() {
   try {
     global._mongoConnection.conn = await global._mongoConnection.promise;
     isConnected = true;
-    console.log("✅ MongoDB connected.");
+    // console.log("✅ MongoDB connected.");
     return global._mongoConnection.conn;
   } catch (err) {
     global._mongoConnection.promise = null;
-    console.error("❌ MongoDB connection error:", err);
+    // console.error("❌ MongoDB connection error:", err);
     throw err;
   }
 }

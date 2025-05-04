@@ -4,6 +4,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminModemTable from '@/components/admin/AdminModemTable';
 import AdminModemForm from '@/components/admin/AdminModemForm';
 import Modal from '@/components/common/Modal';
+import ModemDetailsModal from '@/components/admin/ModemDetailsModal';
 import {
   getAdminModems,
   // updateAdminModem,
@@ -17,6 +18,7 @@ export default function AdminUserPage() {
   const [showForm, setShowForm] = useState(false);
   const [editModem, setEditModem] = useState(null);
   const [search, setSearch] = useState('');
+  const [viewDetails, setViewDetails] = useState(null);
 
   useEffect(() => {
     fetchModems();
@@ -30,7 +32,14 @@ export default function AdminUserPage() {
       const params = {};
       if (search) params.q = search;
       const data = await getAdminModems(params);
-      setModems(data?.data?.modem || []);
+      // Attach digitalProductsDetails for each modem (simulate population for modal)
+      const modemsArr = data?.data?.modem || [];
+      // This assumes digitalProducts are already populated, otherwise, you'll need to fetch them
+      setModems(modemsArr.map(m => ({
+        ...m,
+        digitalProductsDetails: (data?.data?.digitalProducts || []).filter(d => m.digitalProducts?.includes(d._id))
+      })));
+
     } catch (e) {
       setError('Failed to load modems');
     } finally {
@@ -126,7 +135,7 @@ export default function AdminUserPage() {
           ) : (
             <AdminModemTable
               modems={modems}
-              onEdit={handleEdit}
+              onViewDetails={setViewDetails}
               onDelete={handleDelete}
             />
           )}
@@ -138,6 +147,11 @@ export default function AdminUserPage() {
             onCancel={() => setShowForm(false)}
           />
         </Modal>
+        <ModemDetailsModal
+          modem={viewDetails}
+          open={!!viewDetails}
+          onClose={() => setViewDetails(null)}
+        />
       </main>
     </div>
   );

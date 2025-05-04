@@ -5,6 +5,9 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { serverModel } from "@/models/server.model";
 import { userModel } from "@/models/user.model";
+import { digitalProductModel } from "@/models/digital.product.model";
+import { modemModel } from "@/models/modem.model";
+import { syncServerAll } from "@/lib/server.service";
 
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
@@ -79,7 +82,9 @@ async function handleGetServers(request) {
         );
       }
 
-      const server = await serverModel.findById(serverId);
+      const server = await serverModel.findById(serverId)
+        .populate('modems')
+        .populate('digitalProducts');
       if (!server) {
         return NextResponse.json(
           { message: "Server not found", data: null, error: true },
@@ -87,22 +92,54 @@ async function handleGetServers(request) {
         );
       }
 
+      // Enrich server with counts
+      const enrichedServer = {
+        ...server.toObject(),
+        modemCount: server.modems ? server.modems.length : 0,
+        digitalProductCount: server.digitalProducts ? server.digitalProducts.length : 0,
+      };
+
       return NextResponse.json({
         message: "Server fetched successfully",
-        data: server,
+        data: enrichedServer,
         error: false,
       });
     }
 
     // Get all servers
-    const servers = await serverModel.find().sort({ createdAt: -1 });
+    const servers = await serverModel.find().sort({ createdAt: -1 }).populate('modems').populate('digitalProducts');
+
+    // Prepare summary
+    let totalServers = servers.length;
+    let totalModems = 0;
+    let totalDigitalProducts = 0;
+
+    const enrichedServers = servers.map(server => {
+      const modemCount = server.modems ? server.modems.length : 0;
+      const digitalProductCount = server.digitalProducts ? server.digitalProducts.length : 0;
+      totalModems += modemCount;
+      totalDigitalProducts += digitalProductCount;
+      return {
+        ...server.toObject(),
+        modemCount,
+        digitalProductCount,
+      };
+    });
+
+    const summary = {
+      totalServers,
+      totalModems,
+      totalDigitalProducts,
+    };
 
     return NextResponse.json({
       message: "Servers fetched successfully",
-      data: servers,
+      data: enrichedServers,
+      summary,
       error: false,
     });
   } catch (error) {
+    console.error("Error fetching servers:", error);
     return NextResponse.json(
       { message: "Unauthorized", data: null, error: true },
       { status: 401 }
@@ -131,30 +168,15 @@ async function handleCreateServer(request) {
       );
     }
 
-    // Validate status enum if provided
-    if (
-      body.status &&
-      !["online", "offline", "maintenance"].includes(body.status)
-    ) {
-      return NextResponse.json(
-        {
-          message:
-            "Invalid status. Must be one of: online, offline, maintenance",
-          data: null,
-          error: true,
-        },
-        { status: 400 }
-      );
-    }
-
     // Create the new server
     const newServer = new serverModel({
       ...body,
-      status: body.status || "offline", // Default to offline
       lastPing: new Date(),
     });
 
     await newServer.save();
+
+    syncServerAll(newServer);
 
     return NextResponse.json(
       {
@@ -165,6 +187,7 @@ async function handleCreateServer(request) {
       { status: 201 }
     );
   } catch (error) {
+    console.error("Error creating server:", error);
     return NextResponse.json(
       { message: "Unauthorized", data: null, error: true },
       { status: 401 }
@@ -175,6 +198,12 @@ async function handleCreateServer(request) {
 async function handleUpdateServer(request) {
   const body = await request.json();
   const { id, ...updates } = body;
+  // Only allow name, username, and password to be updated
+  const allowedFields = ["name", "username", "password"];
+  const filteredUpdates = {};
+  for (const key of allowedFields) {
+    if (updates[key] !== undefined) filteredUpdates[key] = updates[key];
+  }
   try {
     if (!id) {
       return NextResponse.json(
@@ -187,25 +216,9 @@ async function handleUpdateServer(request) {
       );
     }
 
-    // Validate status if it's being updated
-    if (
-      updates.status &&
-      !["online", "offline", "maintenance"].includes(updates.status)
-    ) {
-      return NextResponse.json(
-        {
-          message:
-            "Invalid status. Must be one of: online, offline, maintenance",
-          data: null,
-          error: true,
-        },
-        { status: 400 }
-      );
-    }
-
     const updatedServer = await serverModel.findByIdAndUpdate(
       id,
-      { $set: updates },
+      { $set: filteredUpdates },
       { new: true, runValidators: true }
     );
 
@@ -222,6 +235,7 @@ async function handleUpdateServer(request) {
       error: false,
     });
   } catch (error) {
+    console.error("Error updating server:", error);
     return NextResponse.json(
       { message: "Unauthorized", data: null, error: true },
       { status: 401 }
@@ -244,27 +258,41 @@ async function handleDeleteServer(request) {
       );
     }
 
-    const deletedServer = await serverModel.findByIdAndDelete(serverId);
-
-    if (!deletedServer) {
+    // Find the server and its associated modems/products
+    const server = await serverModel.findById(serverId);
+    if (!server) {
       return NextResponse.json(
         { message: "Server not found", data: null, error: true },
         { status: 404 }
       );
     }
 
+    // Delete all modems linked to this server
+    if (Array.isArray(server.modems) && server.modems.length > 0) {
+      await modemModel.deleteMany({ _id: { $in: server.modems } });
+    }
+    // Delete all digital products linked to this server
+    if (Array.isArray(server.digitalProducts) && server.digitalProducts.length > 0) {
+      await digitalProductModel.deleteMany({ _id: { $in: server.digitalProducts } });
+    }
+
+    // Finally, delete the server itself
+    await serverModel.findByIdAndDelete(serverId);
+
     return NextResponse.json({
-      message: "Server deleted successfully",
+      message: "Server and all associated modems and ports deleted successfully",
       data: { id: serverId },
       error: false,
     });
   } catch (error) {
+    console.error("Error in server handler:", error);
     return NextResponse.json(
       { message: "Unauthorized", data: null, error: true },
       { status: 401 }
     );
   }
 }
+
 
 export async function GET(request) {
   try {

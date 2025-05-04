@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminServerTable from '@/components/admin/AdminServerTable';
 import AdminServerForm from '@/components/admin/AdminServerForm';
+import ServerDetailsModal from '@/components/admin/ServerDetailsModal';
 import Modal from '@/components/common/Modal';
 import SyncStats from '@/components/admin/SyncStats';
 import {
@@ -10,7 +11,6 @@ import {
   createAdminServer,
   updateAdminServer,
   deleteAdminServer,
-  getAdminServerSync,
 } from '@/lib/api-clients/admin';
 
 export default function AdminUserPage() {
@@ -21,38 +21,33 @@ export default function AdminUserPage() {
   const [editServer, setEditServer] = useState(null);
   const [search, setSearch] = useState('');
   const [syncData, setSyncData] = useState(null);
+  const [summary, setSummary] = useState({});
+  const [buttonLoading, setButtonLoading] = useState(false);
+  const [viewDetails, setViewDetails] = useState(null);
 
+  // Auto-refresh every 5s unless modal open
   useEffect(() => {
-    fetchServers();
-    fetchSyncData();
-    // eslint-disable-next-line
-  }, []);
+    let interval;
+    if (!showForm) {
+      fetchServers(search, true);
+      interval = setInterval(() => fetchServers(search, false), 5000);
+    }
+    return () => interval && clearInterval(interval);
+  }, [showForm]);
 
-  async function fetchServers() {
-    setLoading(true);
+  async function fetchServers(search, loading = false) {
+    if(loading) setLoading(true);
     setError(null);
     try {
       const params = {};
       if (search) params.q = search;
       const data = await getAdminServers(params);
       setServers(data?.data || []);
+      setSummary(data?.summary || {});
     } catch (e) {
       setError('Failed to load servers');
     } finally {
-      setLoading(false);
-    }
-  }
-
-  async function fetchSyncData() {
-    setLoading(true);
-    try {
-      const data = await getAdminServerSync();
-      setSyncData(data?.data);
-      console.log(data?.data);
-    } catch (e) {
-      setError('Failed to sync servers');
-    } finally {
-      setLoading(false);
+    if(loading)  setLoading(false);
     }
   }
 
@@ -62,8 +57,17 @@ export default function AdminUserPage() {
   };
 
   const handleEdit = (server) => {
-    setEditServer(server);
+    setEditServer({
+      _id: server._id,
+      name: server.name,
+      username: server.username,
+      password: server.password,
+    });
     setShowForm(true);
+  };
+
+  const handleViewDetails = (server) => {
+    setViewDetails(server);
   };
 
   const handleDelete = async (server) => {
@@ -71,7 +75,7 @@ export default function AdminUserPage() {
     setLoading(true);
     try {
       await deleteAdminServer(server._id);
-      fetchServers();
+      fetchServers(search, true);
     } catch (e) {
       setError('Failed to delete server');
     } finally {
@@ -81,10 +85,11 @@ export default function AdminUserPage() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchServers(search.trim());
+    fetchServers(search.trim(), true);
   };
 
   const handleSave = async (form) => {
+    setButtonLoading(true);
     setLoading(true);
     try {
       if (editServer) {
@@ -93,13 +98,43 @@ export default function AdminUserPage() {
         await createAdminServer(form);
       }
       setShowForm(false);
-      fetchServers();
+      fetchServers(search, true);
     } catch (e) {
       setError('Failed to save server');
     } finally {
+      setButtonLoading(false);
       setLoading(false);
     }
   };
+
+  // Status color utility
+  const statusColor = (status) => {
+    switch ((status||'').toLowerCase()) {
+      case 'pending': return 'text-orange-400';
+      case 'processing': return 'text-yellow-400';
+      case 'completed': return 'text-green-400';
+      case 'failed': return 'text-red-400';
+      default: return 'text-gray-400';
+    }
+  };
+
+  // Analytics Card
+  const AnalyticsCard = () => (
+    <div className="flex gap-6 mb-6">
+      <div className="bg-[#23293a] rounded-xl p-4 flex flex-col items-center min-w-[140px]">
+        <span className="text-lg text-gray-400">Total Servers</span>
+        <span className="text-2xl font-bold text-white">{summary.totalServers ?? 0}</span>
+      </div>
+      <div className="bg-[#23293a] rounded-xl p-4 flex flex-col items-center min-w-[140px]">
+        <span className="text-lg text-gray-400">Total Modems</span>
+        <span className="text-2xl font-bold text-white">{summary.totalModems ?? 0}</span>
+      </div>
+      <div className="bg-[#23293a] rounded-xl p-4 flex flex-col items-center min-w-[140px]">
+        <span className="text-lg text-gray-400">Total Ports</span>
+        <span className="text-2xl font-bold text-white">{summary.totalDigitalProducts ?? 0}</span>
+      </div>
+    </div>
+  );
 
   return (
     <div className='flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden'>
@@ -144,12 +179,13 @@ export default function AdminUserPage() {
             <span className='text-gray-400 text-lg'>Loading servers...</span>
           ) : (
             <>
-              <SyncStats stats={syncData} />
-
+              <SyncStats stats={summary} />
               <AdminServerTable
-                servers={servers}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
+              servers={servers}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onViewDetails={handleViewDetails}
+              statusColor={statusColor}
               />
             </>
           )}
@@ -159,8 +195,15 @@ export default function AdminUserPage() {
             initial={editServer}
             onSave={handleSave}
             onCancel={() => setShowForm(false)}
+            onlyFields={["name", "username", "password"]}
+            loading={buttonLoading}
           />
         </Modal>
+        <ServerDetailsModal
+          server={viewDetails}
+          open={!!viewDetails}
+          onClose={() => setViewDetails(null)}
+        />
       </main>
     </div>
   );
