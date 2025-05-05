@@ -10,7 +10,7 @@ export async function POST(request) {
     const user = await userModel.findOne({ resetCode });
     if (!user) {
       return Response.json(
-        { message: "User not found", data: null, error: "User not found" },
+        { message: "Reset code not found", data: null, error: "Reset code not found" },
         { status: 404 }
       );
     }
@@ -30,7 +30,7 @@ export async function POST(request) {
       return Response.json(
         {
           message: "Passwords do not match",
-          data: null,
+          data: true,
           error: "Passwords do not match",
         },
         { status: 400 }
@@ -44,7 +44,7 @@ export async function POST(request) {
     await user.save();
 
     return Response.json(
-      { message: "Password updated successfully", data: null, error: null },
+      { message: "Password updated successfully", data: true, error: null },
       { status: 200 }
     );
   } catch (err) {
