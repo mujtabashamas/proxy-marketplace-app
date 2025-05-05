@@ -75,64 +75,139 @@ export async function GET(request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const portID = searchParams.get("portID");
+    const portID = searchParams.get("portId");
+    const serverId = searchParams.get("serverId");
+    const modemId = searchParams.get("modemId");
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
+    const searchQuery = searchParams.get("search");
 
-    if (!portID) {
+    // If a specific port is requested
+    if (portID) {
+      // Get all port information
+      const ipRotationLog = await ProxySDK.getIPRotationLog(portID);
+      let bandwidth;
+      if (!startDate || !endDate) {
+        bandwidth = await ProxySDK.getPortBandwidth(portID);
+      } else {
+        bandwidth = await ProxySDK.getPortBandwidth(portID, startDate, endDate);
+      }
+      const topHosts = await ProxySDK.getTopHosts(portID);
+
+      // Get basic port info - find which modem has this port
+      const modems = await modemModel.find({
+        "proxies.portID": portID,
+      });
+
+      if (modems.length === 0) {
+        return NextResponse.json(
+          { message: "Port not found", data: null, error: true },
+          { status: 404 }
+        );
+      }
+
+      // Find the port in the modem's proxies array
+      const modem = modems[0];
+      const portInfo = modem.proxies.find((p) => p === portID);
+
+      const result = {
+        message: "Port information retrieved successfully",
+        data: {
+          port: portInfo,
+          modem: {
+            _id: modem._id,
+            imei: modem.imei,
+            nick: modem.nick,
+          },
+          ipRotationLog: ipRotationLog.data,
+          bandwidth: bandwidth.data,
+          topHosts: topHosts.data,
+        },
+        error: null,
+      };
+
+      return NextResponse.json({
+        message: result.message,
+        data: result.data,
+        error: false,
+      });
+    }
+    // Search ports by modemID
+    else if (modemId) {
+      if (!mongoose.Types.ObjectId.isValid(modemId)) {
+        return NextResponse.json(
+          { message: "Invalid modem ID format", data: null, error: true },
+          { status: 400 }
+        );
+      }
+
+      // Find the digital products linked to this modem
+      const digitalProducts = await digitalProductModel.find({
+        modemId: modemId,
+      });
+
+      return NextResponse.json({
+        message: "Ports fetched successfully",
+        data: digitalProducts,
+        error: false,
+      });
+    }
+    // Search ports by serverID
+    else if (serverId) {
+      if (!mongoose.Types.ObjectId.isValid(serverId)) {
+        return NextResponse.json(
+          { message: "Invalid server ID format", data: null, error: true },
+          { status: 400 }
+        );
+      }
+
+      // Find the digital products linked to this server
+      const digitalProducts = await digitalProductModel.find({
+        serverId: serverId,
+      });
+
+      return NextResponse.json({
+        message: "Ports fetched successfully",
+        data: digitalProducts,
+        error: false,
+      });
+    }
+    // Search digital products by text query
+    else if (searchQuery) {
+      // Create a search query for multiple fields
+      const query = {
+        $or: [
+          { portName: { $regex: searchQuery, $options: "i" } },
+          { portID: { $regex: searchQuery, $options: "i" } },
+          { carrier: { $regex: searchQuery, $options: "i" } },
+          { country: { $regex: searchQuery, $options: "i" } },
+          { region: { $regex: searchQuery, $options: "i" } },
+          { ipAddress: { $regex: searchQuery, $options: "i" } },
+          { username: { $regex: searchQuery, $options: "i" } },
+        ],
+        archived: { $ne: true }, // Exclude archived products
+      };
+
+      const digitalProducts = await digitalProductModel.find(query);
+
+      return NextResponse.json({
+        message: "Digital products found",
+        data: digitalProducts,
+        error: false,
+      });
+    }
+    // No search parameter provided
+    else {
       return NextResponse.json(
-        { message: "Port ID is required", data: null, error: true },
+        {
+          message:
+            "At least one of portID, serverID, modemID, or search is required",
+          data: null,
+          error: true,
+        },
         { status: 400 }
       );
     }
-
-    // Get all port information
-    const ipRotationLog = await ProxySDK.getIPRotationLog(portID);
-    let bandwidth;
-    if (!startDate || !endDate) {
-      bandwidth = await ProxySDK.getPortBandwidth(portID);
-    } else {
-      bandwidth = await ProxySDK.getPortBandwidth(portID, startDate, endDate);
-    }
-    const topHosts = await ProxySDK.getTopHosts(portID);
-
-    // Get basic port info - find which modem has this port
-    const modems = await modemModel.find({
-      "proxies.portID": portID,
-    });
-
-    if (modems.length === 0) {
-      return NextResponse.json(
-        { message: "Port not found", data: null, error: true },
-        { status: 404 }
-      );
-    }
-
-    // Find the port in the modem's proxies array
-    const modem = modems[0];
-    const portInfo = modem.proxies.find((p) => p.portID === portID);
-
-    const result = {
-      message: "Port information retrieved successfully",
-      data: {
-        port: portInfo,
-        modem: {
-          _id: modem._id,
-          imei: modem.imei,
-          nick: modem.nick,
-        },
-        ipRotationLog: ipRotationLog.data,
-        bandwidth: bandwidth.data,
-        topHosts: topHosts.data,
-      },
-      error: null,
-    };
-
-    return NextResponse.json({
-      message: result.message,
-      data: result.data,
-      error: false,
-    });
   } catch (error) {
     console.error(`Error processing port request:`, error);
     return NextResponse.json(

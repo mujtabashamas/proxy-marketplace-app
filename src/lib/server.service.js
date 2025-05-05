@@ -56,7 +56,9 @@ export async function syncPortsForModem(modem) {
   const portsByImei = portsResponse.data;
   const modemPorts = portsByImei[modem.imei] || [];
   if (modemPorts.length === 0) return;
-  await modemModel.findByIdAndUpdate(modem._id, { $set: { proxies: modemPorts } });
+  await modemModel.findByIdAndUpdate(modem._id, {
+    $set: { proxies: modemPorts },
+  });
   for (const port of modemPorts) {
     try {
       const domain = port.http_creds
@@ -108,30 +110,35 @@ export async function syncPortsForModem(modem) {
 // For a given server, sync all modems, and for each modem, sync its ports
 export async function syncServerAll(server) {
   await mongoConnect();
-  console.log(`[syncServerAll] Start for server:`, server._id, server.name);
-  await serverModel.findByIdAndUpdate(server._id, { $set: { status: "Processing", failedReason: null } });
+  await serverModel.findByIdAndUpdate(server._id, {
+    $set: { status: "Processing", failedReason: null },
+  });
 
   const modemResponse = await ProxySDK.listModems();
-  console.log(`[syncServerAll] ProxySDK.listModems() response:`, modemResponse.data);
   if (!modemResponse.data || !Array.isArray(modemResponse.data)) {
     console.warn(`[syncServerAll] No modems found for server:`, server._id);
-    await serverModel.findByIdAndUpdate(server._id, { $set: { status: "Failed", failedReason: "No modems found" } });
+    await serverModel.findByIdAndUpdate(server._id, {
+      $set: { status: "Failed", failedReason: "No modems found" },
+    });
     return;
   }
 
-
   const modems = modemResponse.data;
   const portsResponse = await ProxySDK.listActivePorts();
-  console.log(`[syncServerAll] ProxySDK.listActivePorts() response:`, portsResponse.data);
   const portsByImei = portsResponse.data || {};
-  
+
   for (const modem of modems) {
     try {
       const imei = modem?.modem_details?.IMEI;
       const nick = modem?.modem_details?.NICK;
       if (!imei) {
-        console.warn(`[syncServerAll] Skipping modem with missing IMEI:`, modem);
-        await serverModel.findByIdAndUpdate(server._id, { $set: { status: "Failed", failedReason: "Missing IMEI" } });
+        console.warn(
+          `[syncServerAll] Skipping modem with missing IMEI:`,
+          modem
+        );
+        await serverModel.findByIdAndUpdate(server._id, {
+          $set: { status: "Failed", failedReason: "Missing IMEI" },
+        });
         continue;
       }
       const modemData = {
@@ -145,18 +152,15 @@ export async function syncServerAll(server) {
       };
       let modemDoc = await modemModel.findOne({ imei });
       if (modemDoc) {
-        console.log(`[syncServerAll] Updating modem:`, imei);
         await modemModel.findByIdAndUpdate(modemDoc._id, { $set: modemData });
       } else {
         modemDoc = await modemModel.create(modemData);
-        console.log(`[syncServerAll] Created new modem:`, imei, modemDoc._id);
         await serverModel.findByIdAndUpdate(server._id, {
           $addToSet: { modems: modemDoc._id },
         });
       }
       // Immediately fetch and save ports for this modem
       const modemPorts = portsByImei[imei] || [];
-      console.log(`[syncServerAll] Found ${modemPorts.length} ports for modem:`, imei);
       if (modemPorts.length > 0) {
         for (const port of modemPorts) {
           try {
@@ -175,6 +179,7 @@ export async function syncServerAll(server) {
               proxyType: "mobile",
               expirationDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
               status: "active",
+              result: port || {},
             };
             const portId = port.portID || `${imei}-${portDetails.portHttp}`;
             const existingProduct = await digitalProductModel.findOne({
@@ -182,18 +187,27 @@ export async function syncServerAll(server) {
               portHttp: portDetails.portHttp,
             });
             if (existingProduct) {
-              console.log(`[syncServerAll] Updating digital product for port:`, portId);
               await digitalProductModel.findByIdAndUpdate(existingProduct._id, {
                 $set: {
                   ...portDetails,
                   modemId: modemDoc._id,
+                  serverId: server._id,
                   lastUpdated: new Date(),
                 },
+              });
+
+              await modemModel.findByIdAndUpdate(modemDoc._id, {
+                $addToSet: { digitalProducts: existingProduct._id },
+              });
+
+              await serverModel.findByIdAndUpdate(server._id, {
+                $addToSet: { digitalProducts: existingProduct._id },
               });
             } else {
               const createdProduct = await digitalProductModel.create({
                 ...portDetails,
                 modemId: modemDoc._id,
+                serverId: server._id,
                 portId: portId,
                 lastUpdated: new Date(),
               });
@@ -205,23 +219,27 @@ export async function syncServerAll(server) {
               await serverModel.findByIdAndUpdate(server._id, {
                 $addToSet: { digitalProducts: createdProduct._id },
               });
-
-              console.log(`[syncServerAll] Created digital product for port:`, portId, createdProduct._id);
             }
           } catch (error) {
             // Ignore errors for ports
-            console.error(`[syncServerAll] Error processing port for modem ${modem.imei}:`, error);
+            console.error(
+              `[syncServerAll] Error processing port for modem ${modem.imei}:`,
+              error
+            );
           }
         }
       }
-
-
     } catch (error) {
       // Ignore errors for modems
-      console.error(`[syncServerAll] Error processing modem ${modem.imei}:`, error);
+      console.error(
+        `[syncServerAll] Error processing modem ${modem.imei}:`,
+        error
+      );
     }
   }
 
-  await serverModel.findByIdAndUpdate(server._id, { $set: { status: "Completed", failedReason: null } });
+  await serverModel.findByIdAndUpdate(server._id, {
+    $set: { status: "Completed", failedReason: null },
+  });
   console.log(`[syncServerAll] Finished for server:`, server._id, server.name);
 }
