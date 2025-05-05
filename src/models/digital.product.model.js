@@ -35,6 +35,10 @@ const DigitalProductSchema = new Schema({
     enum: ["active", "expired", "suspended"],
     default: "active",
   },
+  result: {
+    type: Object,
+    default: {},
+  },
   archived: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
 });

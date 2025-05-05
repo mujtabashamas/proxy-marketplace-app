@@ -72,6 +72,7 @@ async function authenticateAdmin(request) {
 async function handleGetServers(request) {
   const { searchParams } = new URL(request.url);
   const serverId = searchParams.get("id");
+  const searchQuery = searchParams.get("search");
   try {
     // If ID is provided, get a single server
     if (serverId) {
@@ -82,9 +83,10 @@ async function handleGetServers(request) {
         );
       }
 
-      const server = await serverModel.findById(serverId)
-        .populate('modems')
-        .populate('digitalProducts');
+      const server = await serverModel
+        .findById(serverId)
+        .populate("modems")
+        .populate("digitalProducts");
       if (!server) {
         return NextResponse.json(
           { message: "Server not found", data: null, error: true },
@@ -96,7 +98,9 @@ async function handleGetServers(request) {
       const enrichedServer = {
         ...server.toObject(),
         modemCount: server.modems ? server.modems.length : 0,
-        digitalProductCount: server.digitalProducts ? server.digitalProducts.length : 0,
+        digitalProductCount: server.digitalProducts
+          ? server.digitalProducts.length
+          : 0,
       };
 
       return NextResponse.json({
@@ -106,17 +110,35 @@ async function handleGetServers(request) {
       });
     }
 
-    // Get all servers
-    const servers = await serverModel.find().sort({ createdAt: -1 }).populate('modems').populate('digitalProducts');
+    // Build query for searching
+    let query = {};
+    if (searchQuery) {
+      query = {
+        $or: [
+          { name: { $regex: searchQuery, $options: "i" } },
+          { url: { $regex: searchQuery, $options: "i" } },
+          { username: { $regex: searchQuery, $options: "i" } },
+        ],
+      };
+    }
+
+    // Get servers with optional search filter
+    const servers = await serverModel
+      .find(query)
+      .sort({ createdAt: -1 })
+      .populate("modems")
+      .populate("digitalProducts");
 
     // Prepare summary
     let totalServers = servers.length;
     let totalModems = 0;
     let totalDigitalProducts = 0;
 
-    const enrichedServers = servers.map(server => {
+    const enrichedServers = servers.map((server) => {
       const modemCount = server.modems ? server.modems.length : 0;
-      const digitalProductCount = server.digitalProducts ? server.digitalProducts.length : 0;
+      const digitalProductCount = server.digitalProducts
+        ? server.digitalProducts.length
+        : 0;
       totalModems += modemCount;
       totalDigitalProducts += digitalProductCount;
       return {
@@ -272,15 +294,21 @@ async function handleDeleteServer(request) {
       await modemModel.deleteMany({ _id: { $in: server.modems } });
     }
     // Delete all digital products linked to this server
-    if (Array.isArray(server.digitalProducts) && server.digitalProducts.length > 0) {
-      await digitalProductModel.deleteMany({ _id: { $in: server.digitalProducts } });
+    if (
+      Array.isArray(server.digitalProducts) &&
+      server.digitalProducts.length > 0
+    ) {
+      await digitalProductModel.deleteMany({
+        _id: { $in: server.digitalProducts },
+      });
     }
 
     // Finally, delete the server itself
     await serverModel.findByIdAndDelete(serverId);
 
     return NextResponse.json({
-      message: "Server and all associated modems and ports deleted successfully",
+      message:
+        "Server and all associated modems and ports deleted successfully",
       data: { id: serverId },
       error: false,
     });
@@ -292,7 +320,6 @@ async function handleDeleteServer(request) {
     );
   }
 }
-
 
 export async function GET(request) {
   try {
