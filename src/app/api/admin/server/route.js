@@ -72,7 +72,7 @@ async function authenticateAdmin(request) {
 async function handleGetServers(request) {
   const { searchParams } = new URL(request.url);
   const serverId = searchParams.get("id");
-  const searchQuery = searchParams.get("search");
+  const searchQuery = searchParams.get("query");
   try {
     // If ID is provided, get a single server
     if (serverId) {

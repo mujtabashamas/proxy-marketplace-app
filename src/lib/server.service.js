@@ -172,6 +172,8 @@ export async function syncServerAll(server) {
               carrier: port.carrier || modem.provider || "Unknown",
               region: port.region || "Florida",
               ipAddress: domain,
+              portID: port.portID,
+              portName: port.portName || "Unknown",
               portHttp: parseInt(port.HTTP_PORT) || 0,
               portSocks5: parseInt(port.SOCKS_PORT) || 0,
               username: port.LOGIN || "proxy",
@@ -181,7 +183,6 @@ export async function syncServerAll(server) {
               status: "active",
               result: port || {},
             };
-            const portId = port.portID || `${imei}-${portDetails.portHttp}`;
             const existingProduct = await digitalProductModel.findOne({
               ipAddress: portDetails.ipAddress,
               portHttp: portDetails.portHttp,
@@ -208,7 +209,6 @@ export async function syncServerAll(server) {
                 ...portDetails,
                 modemId: modemDoc._id,
                 serverId: server._id,
-                portId: portId,
                 lastUpdated: new Date(),
               });
 

@@ -1,22 +1,32 @@
-import React from 'react';
+import React from "react";
 
-export default function AdminModemTable({ modems, onViewDetails, onDelete }) {
+export default function AdminModemTable({
+  modems,
+  onViewDetails,
+  onDelete,
+  onReboot,
+}) {
   return (
-    <div className='overflow-x-auto rounded-2xl border border-[#23293a] bg-[#1e2233] shadow-lg p-6 my-6'>
-      <table className='min-w-full divide-y divide-[#23293a] rounded-xl overflow-hidden text-base'>
-        <thead className='bg-[#23293a]'>
+    <div className="overflow-x-auto rounded-2xl border border-[#23293a] bg-[#1e2233] shadow-lg p-6 my-6">
+      <table className="min-w-full divide-y divide-[#23293a] rounded-xl overflow-hidden text-base">
+        <thead className="bg-[#23293a]">
           <tr>
-            <th className='px-7 py-5 text-left font-semibold text-lg'>IMEI</th>
-            <th className='px-7 py-5 text-left font-semibold text-lg'>Nick</th>
-            <th className='px-7 py-5 text-left font-semibold text-lg'>Model</th>
-            <th className='px-7 py-5 text-left font-semibold text-lg'>Proxies</th>
-            <th className='px-7 py-5 text-left font-semibold text-lg'>Actions</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">IMEI</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Nick</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Model</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">Ports</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">
+              Actions
+            </th>
           </tr>
         </thead>
         <tbody>
           {modems?.length === 0 && (
             <tr>
-              <td colSpan={5} className='px-7 py-12 text-center text-gray-400 text-xl'>
+              <td
+                colSpan={5}
+                className="px-7 py-12 text-center text-gray-400 text-xl"
+              >
                 No modems found.
               </td>
             </tr>
@@ -24,15 +34,27 @@ export default function AdminModemTable({ modems, onViewDetails, onDelete }) {
           {modems?.map((modem, idx) => (
             <tr
               key={modem._id}
-              className={`transition-colors ${idx % 2 === 0 ? 'bg-[#23293a]/40' : 'bg-[#1e2233]'} hover:bg-[#23293a]/70`}
+              className={`transition-colors ${
+                idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
+              } hover:bg-[#23293a]/70`}
             >
-              <td className='px-7 py-4 whitespace-nowrap align-middle text-base'>{modem.imei}</td>
-              <td className='px-7 py-4 whitespace-nowrap align-middle text-base'>{modem.nick}</td>
-              <td className='px-7 py-4 whitespace-nowrap align-middle text-base'>{modem.modem_details?.MODEL_SHOWN || modem.modem_details?.MODEL || '-'}</td>
-              <td className='px-7 py-4 whitespace-nowrap align-middle text-base'>
-                <span className="text-white font-bold">{modem.digitalProducts?.length || 0}</span>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                {modem.imei}
+              </td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                {modem.nick}
+              </td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                {modem.modem_details?.MODEL_SHOWN ||
+                  modem.modem_details?.MODEL ||
+                  "-"}
+              </td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                <span className="text-white font-bold">
+                  {modem.digitalProducts?.length || 0}
+                </span>
                 <a
-                  href={`/admin/digital-products?modemId=${modem._id}`}
+                  href={`/admin/ports?modemId=${modem._id}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="ml-2 text-orange-400 font-semibold underline cursor-pointer"
@@ -41,31 +63,31 @@ export default function AdminModemTable({ modems, onViewDetails, onDelete }) {
                   Open
                 </a>
               </td>
-              <td className='px-7 py-4 whitespace-nowrap align-middle text-base'>
-                <div className='flex gap-2 justify-center'>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                <div className="flex gap-2 justify-center">
                   <button
                     onClick={() => onViewDetails && onViewDetails(modem)}
-                    className='bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer'
+                    className="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer"
                   >
                     View
                   </button>
                   <button
-                    disabled
-                    className='bg-yellow-600 text-white px-3 py-2 rounded-md text-sm font-semibold opacity-50 cursor-not-allowed'
+                    className="bg-yellow-600 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-yellow-700"
                     title="Reboot (coming soon)"
+                    onClick={() => onReboot(modem)}
                   >
                     Reboot
                   </button>
                   <button
                     disabled
-                    className='bg-blue-600 text-white px-3 py-2 rounded-md text-sm font-semibold opacity-50 cursor-not-allowed'
+                    className="bg-blue-600 text-white px-3 py-2 rounded-md text-sm font-semibold opacity-50 cursor-not-allowed"
                     title="Settings (coming soon)"
                   >
                     Settings
                   </button>
                   <button
                     // onClick={() => onDelete(modem)}
-                    className='bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer'
+                    className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer"
                   >
                     Delete
                   </button>

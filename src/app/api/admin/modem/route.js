@@ -74,7 +74,7 @@ export async function GET(request) {
     // Parse query parameters
     const { searchParams } = new URL(request.url);
     const serverId = searchParams.get("serverId");
-    const search = searchParams.get("search");
+    const search = searchParams.get("query");
 
     // Build query filter
     let filter = {};
@@ -90,6 +90,7 @@ export async function GET(request) {
       filter.$or = [
         { imei: { $regex: search, $options: "i" } },
         { nick: { $regex: search, $options: "i" } },
+        { "modem_details.MODEL": { $regex: search, $options: "i" } },
       ];
     }
 

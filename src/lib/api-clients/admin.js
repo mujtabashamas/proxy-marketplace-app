@@ -1,9 +1,9 @@
-import { privateAxios } from '@/lib/axios';
+import { privateAxios } from "@/lib/axios";
 
 // --- Analytics ---
 export const getAdminAnalytics = async () => {
   try {
-    const response = await privateAxios.get('/admin/analytics');
+    const response = await privateAxios.get("/admin/analytics");
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
@@ -14,7 +14,7 @@ export const getAdminAnalytics = async () => {
 export const getAdminPayments = async (params = {}) => {
   try {
     const query = new URLSearchParams(params).toString();
-    const url = query ? `/admin/payment?${query}` : '/admin/payment';
+    const url = query ? `/admin/payment?${query}` : "/admin/payment";
     const response = await privateAxios.get(url);
     return response.data;
   } catch (error) {
@@ -26,7 +26,7 @@ export const getAdminPayments = async (params = {}) => {
 export const getAdminTransfers = async (params = {}) => {
   try {
     const query = new URLSearchParams(params).toString();
-    const url = query ? `/admin/transfer?${query}` : '/admin/transfer';
+    const url = query ? `/admin/transfer?${query}` : "/admin/transfer";
     const response = await privateAxios.get(url);
     return response.data;
   } catch (error) {
@@ -38,7 +38,7 @@ export const getAdminTransfers = async (params = {}) => {
 export const getAdminUsers = async (params = {}) => {
   try {
     const query = new URLSearchParams(params).toString();
-    const url = query ? `/admin/user?${query}` : '/admin/user';
+    const url = query ? `/admin/user?${query}` : "/admin/user";
     const response = await privateAxios.get(url);
     return response.data;
   } catch (error) {
@@ -48,7 +48,7 @@ export const getAdminUsers = async (params = {}) => {
 
 export const createAdminUser = async (userData) => {
   try {
-    const response = await privateAxios.post('/admin/user', userData);
+    const response = await privateAxios.post("/admin/user", userData);
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
@@ -57,7 +57,10 @@ export const createAdminUser = async (userData) => {
 
 export const updateAdminUser = async (userId, updateData) => {
   try {
-    const response = await privateAxios.put(`/admin/user?userId=${userId}`, updateData);
+    const response = await privateAxios.put(
+      `/admin/user?userId=${userId}`,
+      updateData
+    );
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
@@ -83,23 +86,25 @@ export const getAdminServerSync = async () => {
   }
 };
 
-export const getAdminServers = async () => {
+export const getAdminServers = async (params = {}) => {
   try {
-    const response = await privateAxios.get(`/admin/server`);
+    const query = new URLSearchParams(params).toString();
+    const url = query ? `/admin/server?${query}` : "/admin/server";
+    const response = await privateAxios.get(url);
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
   }
-}
+};
 
 export const createAdminServer = async (serverData) => {
   try {
-    const response = await privateAxios.post('/admin/server', serverData);
+    const response = await privateAxios.post("/admin/server", serverData);
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
   }
-}
+};
 
 export const updateAdminServer = async (updateData) => {
   try {
@@ -108,7 +113,7 @@ export const updateAdminServer = async (updateData) => {
   } catch (error) {
     return error?.response?.data || "Something went wrong";
   }
-}
+};
 
 export const deleteAdminServer = async (serverId) => {
   try {
@@ -117,26 +122,53 @@ export const deleteAdminServer = async (serverId) => {
   } catch (error) {
     return error?.response?.data || "Something went wrong";
   }
-}
+};
 
-export const getAdminModems = async () => {
+export const getAdminModems = async (params = {}) => {
   try {
-    const response = await privateAxios.get(`/admin/modem`);
+    const query = new URLSearchParams(params).toString();
+    const url = query ? `/admin/modem?${query}` : "/admin/modem";
+    const response = await privateAxios.get(url);
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
   }
-}
+};
 
 export const rebootAdminModem = async (modemData) => {
   try {
-    const response = await privateAxios.post('/admin/modem/reboot', modemData);
+    const response = await privateAxios.post("/admin/modem/reboot", modemData);
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
   }
-}
+};
 
+export const getAdminPorts = async (params = {}) => {
+  try {
+    const query = new URLSearchParams(params).toString();
+    const url = query ? `/admin/port?${query}` : "/admin/port";
+    const response = await privateAxios.get(url);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
 
+export const updateAdminPort = async (portData) => {
+  try {
+    const response = await privateAxios.post(`/admin/port`, portData);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
 
-
+export const deleteAdminPort = async (portID) => {
+  try {
+    const response = await privateAxios.delete(`/admin/port?portID=${portID}`);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

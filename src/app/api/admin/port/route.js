@@ -80,7 +80,7 @@ export async function GET(request) {
     const modemId = searchParams.get("modemId");
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
-    const searchQuery = searchParams.get("search");
+    const searchQuery = searchParams.get("query");
 
     // If a specific port is requested
     if (portID) {
@@ -95,30 +95,21 @@ export async function GET(request) {
       const topHosts = await ProxySDK.getTopHosts(portID);
 
       // Get basic port info - find which modem has this port
-      const modems = await modemModel.find({
-        "proxies.portID": portID,
+      const port = await digitalProductModel.findOne({
+        portID: portID,
       });
 
-      if (modems.length === 0) {
+      if (!port) {
         return NextResponse.json(
           { message: "Port not found", data: null, error: true },
           { status: 404 }
         );
       }
 
-      // Find the port in the modem's proxies array
-      const modem = modems[0];
-      const portInfo = modem.proxies.find((p) => p === portID);
-
       const result = {
         message: "Port information retrieved successfully",
         data: {
-          port: portInfo,
-          modem: {
-            _id: modem._id,
-            imei: modem.imei,
-            nick: modem.nick,
-          },
+          port: port,
           ipRotationLog: ipRotationLog.data,
           bandwidth: bandwidth.data,
           topHosts: topHosts.data,
@@ -141,14 +132,27 @@ export async function GET(request) {
         );
       }
 
+      const modem = await modemModel.findById(modemId);
+
+      if (!modem) {
+        return NextResponse.json(
+          { message: "Modem not found", data: null, error: true },
+          { status: 404 }
+        );
+      }
+
       // Find the digital products linked to this modem
       const digitalProducts = await digitalProductModel.find({
         modemId: modemId,
+        archived: { $ne: true },
       });
 
       return NextResponse.json({
         message: "Ports fetched successfully",
-        data: digitalProducts,
+        data: {
+          ports: digitalProducts,
+          modem: modem,
+        },
         error: false,
       });
     }
@@ -164,11 +168,19 @@ export async function GET(request) {
       // Find the digital products linked to this server
       const digitalProducts = await digitalProductModel.find({
         serverId: serverId,
+        archived: { $ne: true },
+      });
+
+      const modems = await modemModel.find({
+        sourceServer: serverId,
       });
 
       return NextResponse.json({
         message: "Ports fetched successfully",
-        data: digitalProducts,
+        data: {
+          ports: digitalProducts,
+          modems: modems,
+        },
         error: false,
       });
     }
@@ -178,7 +190,6 @@ export async function GET(request) {
       const query = {
         $or: [
           { portName: { $regex: searchQuery, $options: "i" } },
-          { portID: { $regex: searchQuery, $options: "i" } },
           { carrier: { $regex: searchQuery, $options: "i" } },
           { country: { $regex: searchQuery, $options: "i" } },
           { region: { $regex: searchQuery, $options: "i" } },
@@ -188,25 +199,44 @@ export async function GET(request) {
         archived: { $ne: true }, // Exclude archived products
       };
 
-      const digitalProducts = await digitalProductModel.find(query);
+      const digitalProducts = await digitalProductModel.find({
+        ...query,
+        archived: { $ne: true },
+      });
+      const modems = await modemModel.find({
+        sourceServer: {
+          $in: digitalProducts.map((product) => product.serverId),
+        },
+      });
 
       return NextResponse.json({
         message: "Digital products found",
-        data: digitalProducts,
+        data: {
+          ports: digitalProducts,
+          modems: modems,
+        },
         error: false,
       });
     }
     // No search parameter provided
     else {
-      return NextResponse.json(
-        {
-          message:
-            "At least one of portID, serverID, modemID, or search is required",
-          data: null,
-          error: true,
+      const ports = await digitalProductModel.find({
+        archived: { $ne: true },
+      });
+      const modems = await modemModel.find({
+        sourceServer: {
+          $in: ports.map((product) => product.serverId),
         },
-        { status: 400 }
-      );
+      });
+
+      return NextResponse.json({
+        message: "Ports fetched successfully",
+        data: {
+          ports: ports,
+          modems: modems,
+        },
+        error: false,
+      });
     }
   } catch (error) {
     console.error(`Error processing port request:`, error);
@@ -250,6 +280,17 @@ export async function POST(request) {
       proxy_login,
       proxy_password,
     };
+
+    console.log(
+      "portData",
+      portID,
+      IMEI,
+      portName,
+      http_port,
+      socks_port,
+      proxy_login,
+      proxy_password
+    );
 
     if (
       !portData.IMEI &&
@@ -323,7 +364,15 @@ export async function POST(request) {
         });
       } else {
         // Create new digital product
-        await digitalProductModel.create(digitalProductData);
+        const newDigitalProduct = await digitalProductModel.create(
+          digitalProductData
+        );
+        await modemModel.findByIdAndUpdate(modem._id, {
+          $push: { digitalProducts: newDigitalProduct._id },
+        });
+        await serverModel.findByIdAndUpdate(modem.sourceServer, {
+          $push: { digitalProducts: newDigitalProduct._id },
+        });
       }
     }
 
@@ -401,19 +450,19 @@ export async function DELETE(request) {
     const modems = await modemModel.findById(digitalProduct.modemId);
 
     if (digitalProduct) {
-      await digitalProductModel.findByIdAndDelete(digitalProduct._id);
-    }
-
-    if (modems.length > 0) {
-      const modem = modems[0];
-      const updatedProxies = modem.proxies.filter(
-        (p) => p !== digitalProduct._id
-      );
-
-      await modemModel.findByIdAndUpdate(modem._id, {
-        $set: { proxies: updatedProxies },
+      await digitalProductModel.findByIdAndUpdate(digitalProduct._id, {
+        $set: { archived: true },
       });
     }
+
+    const updatedProxies = modems.digitalProducts.filter(
+      (p) => p !== digitalProduct._id
+    );
+    console.log("updatedProxies", updatedProxies);
+
+    await modemModel.findByIdAndUpdate(modems._id, {
+      $pull: { digitalProducts: digitalProduct._id },
+    });
 
     return NextResponse.json({
       message: "Port deleted successfully",
