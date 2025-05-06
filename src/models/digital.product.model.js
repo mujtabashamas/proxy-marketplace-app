@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const { Schema } = mongoose;
 
 const DigitalProductSchema = new Schema({
+  productId: { type: String, required: true },
   userId: { type: Schema.Types.ObjectId, ref: "User", default: null }, // null = unassigned
   modemId: { type: Schema.Types.ObjectId, ref: "Modem", default: null },
   serverId: { type: Schema.Types.ObjectId, ref: "Server", default: null },
@@ -27,8 +28,9 @@ const DigitalProductSchema = new Schema({
   rotationEnabled: { type: Boolean, default: false },
   rotationIntervalMinutes: { type: Number, default: 0 }, // minutes
   expirationDate: { type: Date },
-  bandwidthToday: { type: Number, default: 0 }, // MB
-  bandwidthMonth: { type: Number, default: 0 }, // MB
+  bandwidthlimin: { type: Number, default: 0 }, // MB
+  bandwidthlimout: { type: Number, default: 0 }, // MB
+  bw_quota: { type: Number, default: 0 }, // MB
   ipWhitelist: [{ type: String }], // list of whitelisted IPs
   status: {
     type: String,

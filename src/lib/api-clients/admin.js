@@ -172,3 +172,12 @@ export const deleteAdminPort = async (portID) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const resetAdminPortIP = async (imei) => {
+  try {
+    const response = await privateAxios.post(`/admin/port/reset-ip`, imei);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

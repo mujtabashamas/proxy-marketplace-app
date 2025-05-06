@@ -19,8 +19,6 @@ export async function GET() {
       errors: [],
     };
 
-    console.log(modems);
-
     // Step 2: Fetch all active ports once
     const portsResponse = await ProxySDK.listActivePorts();
 

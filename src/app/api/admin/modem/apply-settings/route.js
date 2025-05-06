@@ -6,7 +6,7 @@ import mongoose from "mongoose";
 import { modemModel } from "@/models/modem.model";
 import { userModel } from "@/models/user.model";
 import ProxySDK from "@/proxy-sdk";
-
+import { serverModel } from "@/models/server.model";
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
   const cookieStore = await cookies();
@@ -90,8 +90,24 @@ export async function POST(request) {
       );
     }
 
+    const modem = await modemModel.findOne({ imei: targetImei });
+    if (!modem) {
+      return NextResponse.json(
+        { message: "Modem not found", data: null, error: true },
+        { status: 404 }
+      );
+    }
+
+    const server = await serverModel.findById(modem.sourceServer);
+
+    const auth = {
+      username: server.username,
+      password: server.password,
+      baseURL: server.url,
+    };
+
     // Call the SDK function to apply settings to the modem
-    const result = await ProxySDK.applyModemSettings(targetImei);
+    const result = await ProxySDK.applyModemSettings(auth, targetImei);
 
     // Return appropriate response based on the SDK result
     if (result.error) {
@@ -106,7 +122,7 @@ export async function POST(request) {
     }
 
     // Fetch the latest modem status after applying settings
-    const modemStatusResult = await ProxySDK.getModemStatus(targetImei);
+    const modemStatusResult = await ProxySDK.getModemStatus(auth, targetImei);
 
     if (!modemStatusResult.error && modemStatusResult.data) {
       // Update the modem in the database with all the latest data

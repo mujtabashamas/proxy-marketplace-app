@@ -85,19 +85,28 @@ export async function GET(request) {
     // If a specific port is requested
     if (portID) {
       // Get all port information
-      const ipRotationLog = await ProxySDK.getIPRotationLog(portID);
-      let bandwidth;
-      if (!startDate || !endDate) {
-        bandwidth = await ProxySDK.getPortBandwidth(portID);
-      } else {
-        bandwidth = await ProxySDK.getPortBandwidth(portID, startDate, endDate);
-      }
-      const topHosts = await ProxySDK.getTopHosts(portID);
-
-      // Get basic port info - find which modem has this port
       const port = await digitalProductModel.findOne({
         portID: portID,
       });
+      const server = await serverModel.findById(port.serverId);
+      const auth = {
+        username: server.username,
+        password: server.password,
+        baseURL: server.url,
+      };
+      const ipRotationLog = await ProxySDK.getIPRotationLog(auth, portID);
+      let bandwidth;
+      if (!startDate || !endDate) {
+        bandwidth = await ProxySDK.getPortBandwidth(auth, portID);
+      } else {
+        bandwidth = await ProxySDK.getPortBandwidth(
+          auth,
+          portID,
+          startDate,
+          endDate
+        );
+      }
+      const topHosts = await ProxySDK.getTopHosts(auth, portID);
 
       if (!port) {
         return NextResponse.json(
@@ -279,18 +288,14 @@ export async function POST(request) {
       socks_port,
       proxy_login,
       proxy_password,
+      PROXY_VALID_BEFORE: body?.PROXY_VALID_BEFORE || null,
+      bandlimin: body?.bandlimin || 0,
+      bandlimout: body?.bandlimout || 0,
+      bw_quota: body?.bw_quota || 0,
+      white_list: body?.white_list || [],
     };
 
-    console.log(
-      "portData",
-      portID,
-      IMEI,
-      portName,
-      http_port,
-      socks_port,
-      proxy_login,
-      proxy_password
-    );
+    console.log(body);
 
     if (
       !portData.IMEI &&
@@ -312,8 +317,24 @@ export async function POST(request) {
       );
     }
 
+    const modem = await modemModel.findOne({ imei: portData.IMEI });
+
+    if (!modem) {
+      return NextResponse.json(
+        { message: "Modem not found", data: null, error: true },
+        { status: 404 }
+      );
+    }
+    const server = await serverModel.findById(modem.sourceServer);
+
+    const auth = {
+      username: server.username,
+      password: server.password,
+      baseURL: server.url,
+    };
+
     // Step 1: Store the port data
-    const storeResult = await ProxySDK.storePort(portData);
+    const storeResult = await ProxySDK.storePort(auth, portData);
 
     if (storeResult.error) {
       return NextResponse.json(
@@ -327,14 +348,12 @@ export async function POST(request) {
     }
 
     // Step 2: Apply settings to the port
-    const applyResult = await ProxySDK.applyPortSettings(portData.portID);
+    const applyResult = await ProxySDK.applyPortSettings(auth, portData.portID);
 
     // Instead of updating the modem document with proxies,
     // find or create a digital product for this port
-    const modem = await modemModel.findOne({ imei: portData.IMEI });
     if (modem) {
       // Extract domain from server URL or use default
-      const server = await serverModel.findById(modem.sourceServer);
       const domain = server?.url || "example.com";
 
       // Check if a digital product already exists for this port
@@ -355,6 +374,11 @@ export async function POST(request) {
         modemId: modem._id,
         serverId: modem.sourceServer,
         portName: portData.portName,
+        expirationDate: portData?.PROXY_VALID_BEFORE || null,
+        bandwidthlimin: portData?.bandlimin || 0,
+        bandwidthlimout: portData?.bandlimout || 0,
+        bw_quota: portData?.bw_quota || 0,
+        ipWhitelist: portData?.white_list || [],
       };
 
       if (existingProduct) {
@@ -365,7 +389,8 @@ export async function POST(request) {
       } else {
         // Create new digital product
         const newDigitalProduct = await digitalProductModel.create(
-          digitalProductData
+          ...digitalProductData,
+          { productId: `XenPort_${portData.portID}` }
         );
         await modemModel.findByIdAndUpdate(modem._id, {
           $push: { digitalProducts: newDigitalProduct._id },
@@ -428,8 +453,20 @@ export async function DELETE(request) {
       );
     }
 
+    const port = await digitalProductModel.findOne({
+      portID: portID,
+    });
+
+    const server = await serverModel.findById(port.serverId);
+
+    const auth = {
+      username: server.username,
+      password: server.password,
+      baseURL: server.url,
+    };
+
     // Purge the port
-    const purgeResult = await ProxySDK.purgePort(portID);
+    const purgeResult = await ProxySDK.purgePort(auth, portID);
 
     if (purgeResult.error) {
       return NextResponse.json(
@@ -442,26 +479,19 @@ export async function DELETE(request) {
       );
     }
 
-    const digitalProduct = await digitalProductModel.findOne({
-      portID,
-    });
-
     // Remove the port from the modem in the database
-    const modems = await modemModel.findById(digitalProduct.modemId);
+    const modems = await modemModel.findById(port.modemId);
 
-    if (digitalProduct) {
-      await digitalProductModel.findByIdAndUpdate(digitalProduct._id, {
-        $set: { archived: true },
-      });
+    if (port) {
+      await digitalProductModel.findByIdAndDelete(port._id);
     }
 
-    const updatedProxies = modems.digitalProducts.filter(
-      (p) => p !== digitalProduct._id
-    );
-    console.log("updatedProxies", updatedProxies);
-
     await modemModel.findByIdAndUpdate(modems._id, {
-      $pull: { digitalProducts: digitalProduct._id },
+      $pull: { digitalProducts: port._id },
+    });
+
+    await serverModel.findByIdAndUpdate(modems.sourceServer, {
+      $pull: { digitalProducts: port._id },
     });
 
     return NextResponse.json({

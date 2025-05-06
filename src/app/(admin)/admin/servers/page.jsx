@@ -6,11 +6,13 @@ import AdminServerForm from "@/components/admin/AdminServerForm";
 import ServerDetailsModal from "@/components/admin/ServerDetailsModal";
 import Modal from "@/components/common/Modal";
 import SyncStats from "@/components/admin/SyncStats";
+import { FiRefreshCw } from "react-icons/fi";
 import {
   getAdminServers,
   createAdminServer,
   updateAdminServer,
   deleteAdminServer,
+  getAdminServerSync,
 } from "@/lib/api-clients/admin";
 
 export default function AdminUserPage() {
@@ -24,24 +26,44 @@ export default function AdminUserPage() {
   const [summary, setSummary] = useState({});
   const [buttonLoading, setButtonLoading] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [syncLoading, setSyncLoading] = useState(false);
+  const [syncSuccess, setSyncSuccess] = useState(false);
 
   // Auto-refresh every 5s unless modal open
   useEffect(() => {
     let interval;
-    if (!showForm) {
+    if (!showForm && !deleteConfirmation) {
       fetchServers(search, true);
       interval = setInterval(() => fetchServers(search, false), 5000);
     }
     return () => interval && clearInterval(interval);
-  }, [showForm]);
+  }, [showForm, deleteConfirmation]);
+
+  // Reset sync success message after 3 seconds
+  useEffect(() => {
+    let timeout;
+    if (syncSuccess) {
+      timeout = setTimeout(() => {
+        setSyncSuccess(false);
+      }, 3000);
+    }
+    return () => clearTimeout(timeout);
+  }, [syncSuccess]);
 
   async function fetchServers(search, loading = false) {
     if (loading) setLoading(true);
     setError(null);
     try {
-      const params = {};
-      if (search) params.q = search;
-      const data = await getAdminServers(params);
+      const params = `?query=${window.location.search.split("=")[1]}`;
+      let data;
+      if (window.location.search.split("=")[1] !== undefined) {
+        data = await getAdminServers(params);
+      } else {
+        data = await getAdminServers();
+      }
       setServers(data?.data || []);
       setSummary(data?.summary || {});
     } catch (e) {
@@ -50,6 +72,24 @@ export default function AdminUserPage() {
       if (loading) setLoading(false);
     }
   }
+
+  const handleSyncAll = async () => {
+    setSyncLoading(true);
+    setSyncSuccess(false);
+    try {
+      const response = await getAdminServerSync();
+      if (response && !response.error) {
+        setSyncSuccess(true);
+        fetchServers(search, true); // Refresh servers after sync
+      } else {
+        setError("Sync failed: " + (response.message || "Unknown error"));
+      }
+    } catch (e) {
+      setError("Failed to sync servers");
+    } finally {
+      setSyncLoading(false);
+    }
+  };
 
   const handleAdd = () => {
     setEditServer(null);
@@ -70,22 +110,46 @@ export default function AdminUserPage() {
     setViewDetails(server);
   };
 
-  const handleDelete = async (server) => {
-    if (!window.confirm("Are you sure you want to delete this server?")) return;
-    setLoading(true);
+  const handleDelete = (server) => {
+    setDeleteConfirmation(server);
+    setAdminPassword("");
+    setDeleteError("");
+  };
+
+  const confirmDelete = async (server) => {
+    if (!adminPassword.trim()) {
+      setDeleteError("Password is required");
+      console.log(server);
+      return;
+    }
+
+    if (server.password !== adminPassword) {
+      setDeleteError("Incorrect password");
+      return;
+    }
+
+    setButtonLoading(true);
     try {
-      await deleteAdminServer(server._id);
+      await deleteAdminServer(deleteConfirmation._id);
+      setDeleteConfirmation(null);
       fetchServers(search, true);
     } catch (e) {
-      setError("Failed to delete server");
+      setDeleteError(
+        "Failed to delete server. Please check your password and try again."
+      );
     } finally {
-      setLoading(false);
+      setButtonLoading(false);
     }
   };
 
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchServers(search.trim(), true);
+    if (search.trim() === "") {
+      fetchServers("", true);
+      window.location.href = `/admin/servers`;
+    } else {
+      window.location.href = `/admin/servers?query=${search.trim()}`;
+    }
   };
 
   const handleSave = async (form) => {
@@ -160,32 +224,53 @@ export default function AdminUserPage() {
               Admin view and management of servers
             </p>
           </div>
-          <form className="flex gap-3" onSubmit={handleSearch}>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name or email..."
-              className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
-            />
-            <button
-              type="submit"
-              className="bg-[#ff7043] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#ff5722] transition"
-            >
-              Search
-            </button>
+          <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={handleAdd}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition ml-4"
+              onClick={handleSyncAll}
+              disabled={syncLoading}
+              className={`flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold transition ${
+                syncLoading ? "opacity-70" : "hover:bg-blue-700"
+              }`}
             >
-              Add Server
+              <FiRefreshCw
+                className={`text-lg ${syncLoading ? "animate-spin" : ""}`}
+              />
+              {syncLoading ? "Syncing..." : "Sync Now"}
             </button>
-          </form>
+
+            <form className="flex gap-3" onSubmit={handleSearch}>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name or email..."
+                className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
+              />
+              <button
+                type="submit"
+                className="bg-[#ff7043] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#ff5722] transition"
+              >
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={handleAdd}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition ml-4"
+              >
+                Add Server
+              </button>
+            </form>
+          </div>
         </header>
 
         <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
           {error && <span className="text-red-400 text-lg mb-4">{error}</span>}
+          {syncSuccess && (
+            <div className="bg-green-900/30 border border-green-700 text-green-100 p-4 rounded-lg mb-4">
+              ✅ Successfully synced all servers, modems, and ports!
+            </div>
+          )}
           {loading ? (
             <span className="text-gray-400 text-lg">Loading servers...</span>
           ) : (
@@ -215,6 +300,74 @@ export default function AdminUserPage() {
           open={!!viewDetails}
           onClose={() => setViewDetails(null)}
         />
+
+        <Modal
+          open={!!deleteConfirmation}
+          onClose={() => setDeleteConfirmation(null)}
+        >
+          <div className="p-2">
+            <h3 className="text-xl font-bold text-red-400 mb-4">
+              ⚠️ Confirm Server Deletion
+            </h3>
+
+            <div className="bg-red-900/30 border border-red-700 text-red-100 p-4 rounded-lg mb-6">
+              <p className="font-medium">
+                Warning: This action cannot be undone!
+              </p>
+              <p className="mt-2">
+                Deleting server{" "}
+                <span className="font-bold">{deleteConfirmation?.name}</span>{" "}
+                will remove:
+              </p>
+              <ul className="list-disc ml-6 mt-2 space-y-1">
+                <li>The server configuration</li>
+                <li>All modems connected to this server</li>
+                <li>All customer ports under this server</li>
+              </ul>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                confirmDelete(deleteConfirmation);
+              }}
+            >
+              <div className="mb-4">
+                <label className="block text-gray-400 mb-1">
+                  Enter your server password to confirm:
+                </label>
+                <input
+                  type="password"
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-2 text-white"
+                  placeholder="Your Server Password"
+                  autoFocus
+                />
+                {deleteError && (
+                  <p className="text-red-400 text-sm mt-1">{deleteError}</p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmation(null)}
+                  className="bg-gray-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-gray-700 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition"
+                  disabled={buttonLoading}
+                >
+                  {buttonLoading ? "Deleting..." : "Delete Server"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </Modal>
       </main>
     </div>
   );

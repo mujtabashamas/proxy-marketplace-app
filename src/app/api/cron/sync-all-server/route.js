@@ -11,7 +11,12 @@ export async function GET() {
   const servers = await serverModel.find({});
 
   for (const server of servers) {
-    const modemResponse = await ProxySDK.listModems();
+    const auth = {
+      username: server.username,
+      password: server.password,
+      baseURL: server.url,
+    };
+    const modemResponse = await ProxySDK.listModems(auth);
     if (!modemResponse.data || !Array.isArray(modemResponse.data)) {
       await serverModel.findByIdAndUpdate(server._id, {
         $set: { status: "Failed", failedReason: "No modems found" },
@@ -27,7 +32,7 @@ export async function GET() {
     }
 
     const modems = modemResponse.data;
-    const portsResponse = await ProxySDK.listActivePorts();
+    const portsResponse = await ProxySDK.listActivePorts(auth);
     const portsByImei = portsResponse.data || {};
 
     for (const modem of modems) {

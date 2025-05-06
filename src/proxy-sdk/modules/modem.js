@@ -1,21 +1,18 @@
 import axios from "axios";
 import qs from "qs";
 
-const BASE_URL = "http://example.com:38080";
-const USERNAME = "proxy";
-const PASSWORD = "proxy";
-// Auth config
-const auth = {
-  username: USERNAME,
-  password: PASSWORD,
-};
+// Helper function to normalize baseURL by removing trailing slashes
+function normalizeBaseUrl(url) {
+  return url ? url.replace(/\/+$/, "") : url;
+}
 
-export async function listModems() {
+export async function listModems(auth) {
   try {
-    const response = await axios.get(`${BASE_URL}/apix/show_status_json`, {
+    const baseURL = normalizeBaseUrl(auth.baseURL);
+    const response = await axios.get(`${baseURL}/apix/show_status_json`, {
       auth: {
-        username: USERNAME,
-        password: PASSWORD,
+        username: auth.username,
+        password: auth.password,
       },
     });
 
@@ -34,10 +31,14 @@ export async function listModems() {
   }
 }
 
-export async function listActivePorts() {
+export async function listActivePorts(auth) {
   try {
-    const res = await axios.get(`${BASE_URL}/apix/list_ports_json`, {
-      auth,
+    const baseURL = normalizeBaseUrl(auth.baseURL);
+    const res = await axios.get(`${baseURL}/apix/list_ports_json`, {
+      auth: {
+        username: auth.username,
+        password: auth.password,
+      },
     });
     return {
       message: "Active ports fetched successfully",
@@ -54,12 +55,16 @@ export async function listActivePorts() {
   }
 }
 
-export async function getModemStatus(arg) {
+export async function getModemStatus(auth, arg) {
   try {
+    const baseURL = normalizeBaseUrl(auth.baseURL);
     const res = await axios.get(
-      `${BASE_URL}/apix/show_single_status_json?arg=${arg}`,
+      `${baseURL}/apix/show_single_status_json?arg=${arg}`,
       {
-        auth,
+        auth: {
+          username: auth.username,
+          password: auth.password,
+        },
       }
     );
     return {
@@ -77,12 +82,18 @@ export async function getModemStatus(arg) {
   }
 }
 
-export async function resetIP({ imei, nick }) {
+export async function resetIP(auth, imei) {
   try {
-    const endpoint = imei
-      ? `${BASE_URL}/apix/reset_modem_by_imei?IMEI=${imei}`
-      : `${BASE_URL}/apix/reset_modem_by_nick?NICK=${nick}`;
-    const res = await axios.get(endpoint, { auth });
+    const baseURL = normalizeBaseUrl(auth.baseURL);
+    const endpoint = `${baseURL}/apix/reset_modem_by_imei?IMEI=${imei}`;
+    const res = await axios.get(endpoint, {
+      auth: {
+        username: auth.username,
+        password: auth.password,
+      },
+    });
+
+    console.log(res.data);
     return {
       message: "IP reset successfully",
       data: res.data,
@@ -98,7 +109,8 @@ export async function resetIP({ imei, nick }) {
   }
 }
 
-export async function rebootModem(imei) {
+export async function rebootModem(auth, imei) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
   if (!imei) {
     return {
       message: "IMEI is required",
@@ -107,21 +119,14 @@ export async function rebootModem(imei) {
     };
   }
 
-  const username = "proxy";
-  const password = "proxy";
-  const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString(
-    "base64"
-  )}`;
-
   try {
-    const url = `${BASE_URL}/modem/reboot?imei=${encodeURIComponent(imei)}`;
+    const url = `${baseURL}/modem/reboot?imei=${encodeURIComponent(imei)}`;
 
     const res = await axios.get(url, {
-      headers: {
-        Authorization: authHeader,
-        Accept: "application/json",
+      auth: {
+        username: auth.username,
+        password: auth.password,
       },
-      maxRedirects: 0, // optional: don't follow redirects unless you want to
     });
 
     return {
@@ -150,20 +155,29 @@ export async function rebootModem(imei) {
   }
 }
 
-// 1. Read bandwidth stats fconst reboot = await ProxySDK.rebootModem({ imei: "351561166078960" });
-// console.log("\nReboot Result:", JSON.stringify(reboot, null, 2));or a port
-export async function getPortBandwidth(portID, start = null, end = null) {
+export async function getPortBandwidth(auth, portID, start = null, end = null) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
   try {
     let res;
     if (start && end) {
       res = await axios.get(
-        `${BASE_URL}/apix/get_counters_port?PORTID=${portID}&START=${start}&END=${end}`,
-        { auth }
+        `${baseURL}/apix/get_counters_port?PORTID=${portID}&START=${start}&END=${end}`,
+        {
+          auth: {
+            username: auth.username,
+            password: auth.password,
+          },
+        }
       );
     } else {
       res = await axios.get(
-        `${BASE_URL}/apix/bandwidth_report_json?arg=${portID}`,
-        { auth }
+        `${baseURL}/apix/bandwidth_report_json?arg=${portID}`,
+        {
+          auth: {
+            username: auth.username,
+            password: auth.password,
+          },
+        }
       );
     }
     return {
@@ -181,15 +195,15 @@ export async function getPortBandwidth(portID, start = null, end = null) {
   }
 }
 
-// 2. Get IP rotation log
-export async function getIPRotationLog(arg) {
+export async function getIPRotationLog(auth, arg) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
   try {
-    const res = await axios.get(
-      `${BASE_URL}/apix/get_rotation_log?arg=${arg}`,
-      {
-        auth,
-      }
-    );
+    const res = await axios.get(`${baseURL}/apix/get_rotation_log?arg=${arg}`, {
+      auth: {
+        username: auth.username,
+        password: auth.password,
+      },
+    });
     return {
       message: "IP rotation log fetched successfully",
       data: res.data,
@@ -205,14 +219,17 @@ export async function getIPRotationLog(arg) {
   }
 }
 
-// 3. Apply settings to modem
-export async function applyModemSettings(imei) {
+export async function applyModemSettings(auth, imei) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
   try {
     const res = await axios.post(
-      `${BASE_URL}/modem/settings`,
+      `${baseURL}/modem/settings`,
       `imei=${encodeURIComponent(imei)}`, // Send as form data
       {
-        auth,
+        auth: {
+          username: auth.username,
+          password: auth.password,
+        },
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
@@ -233,11 +250,13 @@ export async function applyModemSettings(imei) {
   }
 }
 
-// 4. Apply settings to a port
-export async function applyPortSettings(portID) {
+export async function applyPortSettings(auth, portID) {
   try {
-    const res = await axios.get(`${BASE_URL}/apix/apply_port?arg=${portID}`, {
-      auth,
+    const res = await axios.get(`${baseURL}/apix/apply_port?arg=${portID}`, {
+      auth: {
+        username: auth.username,
+        password: auth.password,
+      },
     });
     return {
       message: "Port settings applied successfully",
@@ -254,11 +273,14 @@ export async function applyPortSettings(portID) {
   }
 }
 
-// 5. Purge a port
-export async function purgePort(portID) {
+export async function purgePort(auth, portID) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
   try {
-    const res = await axios.get(`${BASE_URL}/apix/purge_port?arg=${portID}`, {
-      auth,
+    const res = await axios.get(`${baseURL}/apix/purge_port?arg=${portID}`, {
+      auth: {
+        username: auth.username,
+        password: auth.password,
+      },
     });
     return {
       message: "Port purged successfully",
@@ -275,14 +297,17 @@ export async function purgePort(portID) {
   }
 }
 
-// 6. Store a port in MongoDB
-export async function storePort(portData) {
+export async function storePort(auth, portData) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
   try {
     const res = await axios.post(
-      `${BASE_URL}/crud/store_port`,
+      `${baseURL}/crud/store_port`,
       qs.stringify({ data: JSON.stringify(portData) }),
       {
-        auth,
+        auth: {
+          username: auth.username,
+          password: auth.password,
+        },
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
       }
     );
@@ -302,8 +327,8 @@ export async function storePort(portData) {
   }
 }
 
-// 7. Get top hosts from a port
-export async function getTopHosts(portID) {
+export async function getTopHosts(auth, portID) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
   try {
     if (!portID) {
       return {
@@ -313,8 +338,11 @@ export async function getTopHosts(portID) {
       };
     }
 
-    const res = await axios.get(`${BASE_URL}/apix/top_hosts?arg=${portID}`, {
-      auth,
+    const res = await axios.get(`${baseURL}/apix/top_hosts?arg=${portID}`, {
+      auth: {
+        username: auth.username,
+        password: auth.password,
+      },
     });
 
     return {
@@ -326,6 +354,42 @@ export async function getTopHosts(portID) {
     console.error("Error getting top hosts:", error.message);
     return {
       message: "Failed to fetch top hosts",
+      data: null,
+      error: error.message,
+    };
+  }
+}
+
+export async function resetPortBandwidth(auth, portID) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
+  try {
+    if (!portID) {
+      return {
+        message: "Port ID is required",
+        data: null,
+        error: "Missing Port ID",
+      };
+    }
+
+    const res = await axios.get(
+      `${baseURL}/apix/bandwidth_reset_counter?arg=${portID}`,
+      {
+        auth: {
+          username: auth.username,
+          password: auth.password,
+        },
+      }
+    );
+
+    return {
+      message: "Bandwidth stats reset successfully",
+      data: res.data,
+      error: null,
+    };
+  } catch (error) {
+    console.error("Error resetting bandwidth stats:", error.message);
+    return {
+      message: "Failed to reset bandwidth stats",
       data: null,
       error: error.message,
     };

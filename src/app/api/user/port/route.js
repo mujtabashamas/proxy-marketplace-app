@@ -3,6 +3,7 @@ import mongoConnect from "@/lib/mongoConnect";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import { modemModel } from "@/models/modem.model";
+import { serverModel } from "@/models/server.model";
 import { userModel } from "@/models/user.model";
 import { digitalProductModel } from "@/models/digital.product.model";
 import ProxySDK from "@/proxy-sdk";
@@ -82,16 +83,27 @@ export async function GET(request) {
         { status: 400 }
       );
     }
+    const server = await serverModel.findById(digitalProduct.serverId);
+    const auth = {
+      username: server.username,
+      password: server.password,
+      baseURL: server.url,
+    };
 
     // Get all port information
-    const ipRotationLog = await ProxySDK.getIPRotationLog(portID);
+    const ipRotationLog = await ProxySDK.getIPRotationLog(auth, portID);
     let bandwidth;
     if (!startDate || !endDate) {
-      bandwidth = await ProxySDK.getPortBandwidth(portID);
+      bandwidth = await ProxySDK.getPortBandwidth(auth, portID);
     } else {
-      bandwidth = await ProxySDK.getPortBandwidth(portID, startDate, endDate);
+      bandwidth = await ProxySDK.getPortBandwidth(
+        auth,
+        portID,
+        startDate,
+        endDate
+      );
     }
-    const topHosts = await ProxySDK.getTopHosts(portID);
+    const topHosts = await ProxySDK.getTopHosts(auth, portID);
 
     // Get basic port info - find which modem has this port
     const modems = await modemModel.find({
@@ -193,8 +205,16 @@ export async function POST(request) {
       );
     }
 
+    const modem = await modemModel.findOne({ imei: portData.IMEI });
+    const server = await serverModel.findById(modem.sourceServer);
+    const auth = {
+      username: server.username,
+      password: server.password,
+      baseURL: server.url,
+    };
+
     // Step 1: Store the port data
-    const storeResult = await ProxySDK.storePort(portData);
+    const storeResult = await ProxySDK.storePort(auth, portData);
 
     if (storeResult.error) {
       return NextResponse.json(
@@ -208,11 +228,11 @@ export async function POST(request) {
     }
 
     // Step 2: Apply settings to the port
-    const applyResult = await ProxySDK.applyPortSettings(portData.portID);
+    const applyResult = await ProxySDK.applyPortSettings(auth, portData.portID);
 
     // Instead of updating the modem document with proxies,
     // find or create a digital product for this port
-    const modem = await modemModel.findOne({ imei: portData.IMEI });
+
     if (modem) {
       // Extract domain from server URL or use default
       const server = await serverModel.findById(modem.sourceServer);

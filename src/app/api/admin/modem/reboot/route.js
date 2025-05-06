@@ -79,6 +79,13 @@ export async function POST(request) {
     let targetImei = imei;
     if (targetImei) {
       const modem = await modemModel.findOne({ imei: targetImei });
+      const server = await serverModel.findById(modem.sourceServer);
+
+      const auth = {
+        username: server.username,
+        password: server.password,
+        baseURL: server.url,
+      };
       if (!modem) {
         return NextResponse.json(
           { message: "Modem not found", data: null, error: true },
@@ -99,7 +106,7 @@ export async function POST(request) {
       }
 
       // Call the SDK function to reboot the modem
-      const rebootResult = await ProxySDK.rebootModem(targetImei);
+      const rebootResult = await ProxySDK.rebootModem(auth, targetImei);
 
       // Update the modem in the database with the last reboot time
       if (!rebootResult.error) {

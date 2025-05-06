@@ -36,7 +36,6 @@ export default function AdminUserPage() {
 
       let queryString;
       if (serverId) {
-        Proxies;
         queryString = `?serverId=${serverId}`;
       } else if (search) {
         queryString = `?query=${search}`;

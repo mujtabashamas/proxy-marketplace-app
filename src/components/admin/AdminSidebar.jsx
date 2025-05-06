@@ -10,6 +10,7 @@ import {
   FiServer,
   FiWifi,
   FiSettings,
+  FiGlobe,
 } from "react-icons/fi";
 import { logout } from "@/lib/api-clients/auth";
 
@@ -20,7 +21,7 @@ const adminMenu = [
   { href: "/admin/transfers", label: "Transfers", icon: <FiRepeat /> },
   { href: "/admin/servers", label: "Servers", icon: <FiServer /> },
   { href: "/admin/modems", label: "Modems", icon: <FiWifi /> },
-  { href: "/admin/ports", label: "Ports", icon: <FiSettings /> },
+  { href: "/admin/ports", label: "Ports", icon: <FiGlobe /> },
 ];
 
 export default function AdminSidebar() {

@@ -5,8 +5,8 @@ import {
   getAdminPorts,
   updateAdminPort,
   deleteAdminPort,
+  resetAdminPortIP,
 } from "@/lib/api-clients/admin";
-import { privateAxios } from "@/lib/axios";
 
 export default function AdminPortsPage() {
   const [ports, setPorts] = useState([]);
@@ -18,6 +18,10 @@ export default function AdminPortsPage() {
   const [viewDetails, setViewDetails] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editPort, setEditPort] = useState("");
+  const [editBandwidth, setEditBandwidth] = useState(false);
+  const [showBandwidthForm, setShowBandwidthForm] = useState(false);
+  const [resettingIp, setResettingIp] = useState(null);
+
   useEffect(() => {
     fetchPorts();
     // eslint-disable-next-line
@@ -69,6 +73,15 @@ export default function AdminPortsPage() {
     setShowForm(true);
   };
 
+  const handleEditBandwidth = (port) => {
+    setEditBandwidth(port);
+    setEditModem(
+      modems.find((modem) =>
+        modem.digitalProducts.find((id) => id === port._id)
+      )
+    );
+    setShowBandwidthForm(true);
+  };
   const handleDelete = async (port) => {
     if (!window.confirm("Are you sure you want to delete this port?")) return;
     setLoading(true);
@@ -85,6 +98,36 @@ export default function AdminPortsPage() {
   const handleAdd = () => {
     setShowForm(true);
     setEditPort(null);
+  };
+
+  const handleSaveBandwidth = async (form) => {
+    setLoading(true);
+    try {
+      const data = {
+        portID: editBandwidth.portID,
+        IMEI: editModem.imei,
+        portName: editBandwidth.portName,
+        http_port: editBandwidth.portHttp,
+        socks_port: editBandwidth.portSocks5,
+        proxy_login: editBandwidth.username,
+        proxy_password: editBandwidth.password,
+        PROXY_VALID_BEFORE: editBandwidth.expirationDate,
+        bandlimin: `${form.bandwidthlimin}`,
+        bandlimout: `${form.bandwidthlimout}`,
+        bw_quota: form.bw_quota,
+        white_list: form.whitelistIps
+          .split("\n")
+          .filter((ip) => ip.trim() !== ""),
+      };
+      await updateAdminPort(data);
+
+      setShowBandwidthForm(false);
+      fetchPorts();
+    } catch (e) {
+      setError("Failed to save bandwidth");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSave = async (form) => {
@@ -110,6 +153,7 @@ export default function AdminPortsPage() {
           socks_port: form.portSocks5,
           proxy_login: form.username,
           proxy_password: form.password,
+          PROXY_VALID_BEFORE: form.proxy_Expiry,
         };
       }
       await updateAdminPort(data);
@@ -128,6 +172,32 @@ export default function AdminPortsPage() {
       setViewDetails(response?.data);
     } catch (error) {
       setError("Failed to load port details");
+    }
+  };
+
+  const handleResetIp = async (port) => {
+    try {
+      setResettingIp(port._id);
+
+      const modem = modems.find((modem) =>
+        modem.digitalProducts.find((id) => id === port._id)
+      );
+
+      const response = await resetAdminPortIP(modem.imei);
+
+      if (response.error) {
+        throw new Error(response.error || "Failed to reset IP");
+      }
+
+      // Show success message
+      setError({ type: "success", message: "IP reset successfully" });
+
+      // Refresh port data
+      await fetchPorts();
+    } catch (err) {
+      setError({ type: "error", message: err.message });
+    } finally {
+      setResettingIp(null);
     }
   };
 
@@ -168,7 +238,46 @@ export default function AdminPortsPage() {
           </form>
         </header>
         <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
-          {error && <span className="text-red-400 text-lg mb-4">{error}</span>}
+          {error && (
+            <div
+              className={`mb-4 p-3 rounded-lg ${
+                error.type === "success"
+                  ? "bg-green-900/50 text-green-300"
+                  : "bg-red-900/50 text-red-300"
+              }`}
+            >
+              <div className="flex items-center">
+                {error.type === "success" ? (
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5 mr-2"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5 mr-2"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                )}
+                {error.message}
+              </div>
+            </div>
+          )}
           {loading ? (
             <span className="text-gray-400 text-lg">Loading ports...</span>
           ) : ports.length === 0 ? (
@@ -181,6 +290,9 @@ export default function AdminPortsPage() {
                 <thead>
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      Port ID
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Port Name
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
@@ -190,16 +302,13 @@ export default function AdminPortsPage() {
                       SOCKS5
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      IP Address
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Username
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Status
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Location
+                      Expiry
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Actions
@@ -210,6 +319,9 @@ export default function AdminPortsPage() {
                   {ports.map((port) => (
                     <tr key={port._id} className="hover:bg-[#23293a]/50">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        {port.productId}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         {port.portName}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
@@ -217,9 +329,6 @@ export default function AdminPortsPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {port.portSocks5}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        {port.ipAddress}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {port.username}
@@ -235,8 +344,11 @@ export default function AdminPortsPage() {
                           {port.status}
                         </span>
                       </td>
+
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        {port.country}, {port.region}
+                        {port.expirationDate
+                          ? new Date(port.expirationDate).toLocaleString()
+                          : "-"}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm flex gap-2">
                         <button
@@ -250,6 +362,75 @@ export default function AdminPortsPage() {
                           className="bg-yellow-600 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-yellow-700"
                         >
                           Edit
+                        </button>
+                        <button
+                          onClick={() => handleEditBandwidth(port)}
+                          className="bg-blue-600 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer hover:bg-blue-700 flex items-center"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-4 w-4 mr-1"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                          Settings
+                        </button>
+                        <button
+                          onClick={() => handleResetIp(port)}
+                          disabled={resettingIp === port._id}
+                          className={`${
+                            resettingIp === port._id
+                              ? "bg-indigo-400"
+                              : "bg-indigo-600 hover:bg-indigo-700"
+                          } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer flex items-center`}
+                        >
+                          {resettingIp === port._id ? (
+                            <>
+                              <svg
+                                className="animate-spin h-4 w-4 mr-1"
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                              >
+                                <circle
+                                  className="opacity-25"
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  stroke="currentColor"
+                                  strokeWidth="4"
+                                ></circle>
+                                <path
+                                  className="opacity-75"
+                                  fill="currentColor"
+                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                ></path>
+                              </svg>
+                              Resetting...
+                            </>
+                          ) : (
+                            <>
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="h-4 w-4 mr-1"
+                                viewBox="0 0 20 20"
+                                fill="currentColor"
+                              >
+                                <path
+                                  fillRule="evenodd"
+                                  d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+                                  clipRule="evenodd"
+                                />
+                              </svg>
+                              Reset IP
+                            </>
+                          )}
                         </button>
                         <button
                           onClick={() => handleDelete(port)}
@@ -269,7 +450,9 @@ export default function AdminPortsPage() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-[#181d28] rounded-lg p-6 max-w-5xl w-full max-h-[80vh] overflow-y-auto">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold">Port Details</h3>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-[#ff7043] to-[#ff5722] bg-clip-text text-transparent">
+                  Port Details
+                </h3>
                 <button
                   onClick={() => setViewDetails(null)}
                   className="text-gray-400 hover:text-white"
@@ -590,7 +773,7 @@ export default function AdminPortsPage() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-[#181d28] rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold">
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-[#ff7043] to-[#ff5722] bg-clip-text text-transparent">
                   {editPort ? "Edit Port" : "Add Port"}
                 </h3>
                 <button
@@ -625,20 +808,27 @@ export default function AdminPortsPage() {
                         <input
                           type="text"
                           name="portID"
-                          defaultValue={editPort?.portID}
                           className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
                           required
                         />
                       </div>
                       <div>
                         <label className="block text-gray-400 mb-1">IMEI</label>
-                        <input
-                          type="text"
+                        <select
                           name="imei"
-                          defaultValue={editModem?.imei}
                           className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
                           required
-                        />
+                          defaultValue={editModem?.imei}
+                        >
+                          <option value="" disabled>
+                            Select an IMEI
+                          </option>
+                          {modems.map((modem) => (
+                            <option key={modem._id} value={modem.imei}>
+                              {modem.imei} {modem.nick ? `- ${modem.nick}` : ""}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </>
                   ) : (
@@ -700,6 +890,26 @@ export default function AdminPortsPage() {
                       required
                     />
                   </div>
+                  {editPort && (
+                    <div>
+                      <label className="block text-gray-400 mb-1">
+                        Port Expiry
+                      </label>
+                      <input
+                        type="date"
+                        name="proxy_Expiry"
+                        defaultValue={
+                          editPort?.expirationDate
+                            ? new Date(editPort.expirationDate)
+                                .toISOString()
+                                .split("T")[0]
+                            : ""
+                        }
+                        className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
+                        required
+                      />
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-end gap-3 mt-6">
                   <button
@@ -717,6 +927,277 @@ export default function AdminPortsPage() {
                     className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition"
                   >
                     Save
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {showBandwidthForm && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-[#181d28] rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+              <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-[#ff7043] to-[#ff5722] bg-clip-text text-transparent">
+                  Port Settings
+                </h3>
+                <button
+                  onClick={() => {
+                    setEditBandwidth(null);
+                    setShowBandwidthForm(false);
+                  }}
+                  className="text-gray-400 hover:text-white"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-6 w-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const formData = new FormData(e.target);
+                  const whitelistInputs = Array.from(
+                    document.querySelectorAll(".ip-input")
+                  );
+                  const whitelistIps = whitelistInputs
+                    .filter((input) => input.value.trim() !== "")
+                    .map((input) => input.value.trim())
+                    .join("\n");
+
+                  const data = {
+                    bandwidthlimin: formData.get("bandwidthlimin"),
+                    bandwidthlimout: formData.get("bandwidthlimout"),
+                    bw_quota: formData.get("bw_quota"),
+                    whitelistIps: whitelistIps,
+                  };
+                  handleSaveBandwidth(data);
+                }}
+                className="space-y-6"
+              >
+                <div className="bg-[#23293a]/30 p-5 rounded-xl border border-gray-700">
+                  <h4 className="text-lg font-semibold mb-4 text-gray-200">
+                    Bandwidth Controls
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                      <label className="block text-gray-400 mb-2 font-medium">
+                        Limit In (MB)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          name="bandwidthlimin"
+                          defaultValue={editBandwidth?.bandwidthlimin}
+                          min="0"
+                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          required
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                          <span className="text-gray-400">MB</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-gray-400 mb-2 font-medium">
+                        Limit Out (MB)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          name="bandwidthlimout"
+                          defaultValue={editBandwidth?.bandwidthlimout}
+                          min="0"
+                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          required
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                          <span className="text-gray-400">MB</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-gray-400 mb-2 font-medium">
+                        Quota (MB)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          name="bw_quota"
+                          defaultValue={editBandwidth?.bw_quota}
+                          min="0"
+                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          required
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                          <span className="text-gray-400">MB</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-xs text-gray-400 mt-2">
+                      <span className="bg-blue-900/50 text-blue-300 px-2 py-1 rounded-md mr-1">
+                        Tip:
+                      </span>
+                      Set to 0 for unlimited bandwidth
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-[#23293a]/30 p-5 rounded-xl border border-gray-700">
+                  <div className="flex items-center justify-between mb-4">
+                    <h4 className="text-lg font-semibold text-gray-200">
+                      IP Whitelist
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ipContainer =
+                          document.getElementById("ip-container");
+                        const ipDiv = document.createElement("div");
+                        ipDiv.className = "flex mb-2";
+                        ipDiv.innerHTML = `
+                          <input
+                            type="text"
+                            class="ip-input w-full bg-[#23293a] border border-gray-700 rounded-lg rounded-r-none px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                            placeholder="e.g. 192.168.0.0/16"
+                          />
+                          <button
+                            type="button"
+                            class="bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-r-lg transition"
+                            onclick="this.parentElement.remove()"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                            </svg>
+                          </button>
+                        `;
+                        ipContainer.appendChild(ipDiv);
+                      }}
+                      className="flex items-center bg-green-700 hover:bg-green-800 text-white px-3 py-2 rounded-lg text-sm transition focus:ring-2 focus:ring-green-500 focus:ring-offset-1 focus:ring-offset-[#181d28]"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4 mr-1"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                      Add IP
+                    </button>
+                  </div>
+                  <div
+                    id="ip-container"
+                    className="space-y-2 bg-[#1E2433] p-4 rounded-lg max-h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-gray-900"
+                  >
+                    {editBandwidth?.ipWhitelist?.length ? (
+                      editBandwidth.ipWhitelist.map((ip, index) => (
+                        <div key={index} className="flex mb-2">
+                          <input
+                            type="text"
+                            defaultValue={ip}
+                            className="ip-input w-full bg-[#23293a] border border-gray-700 rounded-lg rounded-r-none px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                            placeholder="e.g. 192.168.0.0/16"
+                          />
+                          <button
+                            type="button"
+                            onClick={(e) => e.target.parentElement.remove()}
+                            className="bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-r-lg transition"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="h-5 w-5"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex mb-2">
+                        <input
+                          type="text"
+                          className="ip-input w-full bg-[#23293a] border border-gray-700 rounded-lg rounded-r-none px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          placeholder="e.g. 192.168.0.0/16"
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => e.target.parentElement.remove()}
+                          className="bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-r-lg transition"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-5 w-5"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-gray-400 text-sm mt-3 flex items-center">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4 mr-1 text-blue-400"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                    Enter IP addresses or CIDR ranges for whitelist access
+                  </p>
+                </div>
+
+                <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-700">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditBandwidth(null);
+                      setShowBandwidthForm(false);
+                    }}
+                    className="bg-gray-700 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-gray-600 transition focus:outline-none focus:ring-2 focus:ring-gray-500"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="bg-gradient-to-r from-[#ff7043] to-[#ff5722] text-white px-5 py-2.5 rounded-lg font-medium hover:from-[#ff5722] hover:to-[#f4511e] transition focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
+                  >
+                    Save Settings
                   </button>
                 </div>
               </form>

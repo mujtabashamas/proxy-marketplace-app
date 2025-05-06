@@ -2,6 +2,7 @@ import ProxySDK from "@/proxy-sdk";
 import { serverModel } from "@/models/server.model";
 import { modemModel } from "@/models/modem.model";
 import { digitalProductModel } from "@/models/digital.product.model";
+import { settingModel } from "@/models/setting.model";
 import mongoConnect from "@/lib/mongoConnect";
 
 /**
@@ -9,7 +10,14 @@ import mongoConnect from "@/lib/mongoConnect";
  */
 export async function syncModemsForServer(server) {
   await mongoConnect();
-  const modemResponse = await ProxySDK.listModems();
+
+  const auth = {
+    username: server.username,
+    password: server.password,
+    baseURL: server.url,
+  };
+
+  const modemResponse = await ProxySDK.listModems(auth);
   if (!modemResponse.data || !Array.isArray(modemResponse.data)) {
     return [];
   }
@@ -51,7 +59,16 @@ export async function syncModemsForServer(server) {
  */
 export async function syncPortsForModem(modem) {
   await mongoConnect();
-  const portsResponse = await ProxySDK.listActivePorts();
+
+  const server = await serverModel.findById(modem.sourceServer);
+
+  const auth = {
+    username: server.username,
+    password: server.password,
+    baseURL: server.url,
+  };
+
+  const portsResponse = await ProxySDK.listActivePorts(auth);
   if (!portsResponse.data) return;
   const portsByImei = portsResponse.data;
   const modemPorts = portsByImei[modem.imei] || [];
@@ -114,17 +131,23 @@ export async function syncServerAll(server) {
     $set: { status: "Processing", failedReason: null },
   });
 
-  const modemResponse = await ProxySDK.listModems();
+  const auth = {
+    username: server.username,
+    password: server.password,
+    baseURL: server.url,
+  };
+
+  const modemResponse = await ProxySDK.listModems(auth);
   if (!modemResponse.data || !Array.isArray(modemResponse.data)) {
     console.warn(`[syncServerAll] No modems found for server:`, server._id);
     await serverModel.findByIdAndUpdate(server._id, {
-      $set: { status: "Failed", failedReason: "No modems found" },
+      $set: { status: "Completed", failedReason: "No modems found" },
     });
     return;
   }
 
   const modems = modemResponse.data;
-  const portsResponse = await ProxySDK.listActivePorts();
+  const portsResponse = await ProxySDK.listActivePorts(auth);
   const portsByImei = portsResponse.data || {};
 
   for (const modem of modems) {
@@ -159,6 +182,7 @@ export async function syncServerAll(server) {
           $addToSet: { modems: modemDoc._id },
         });
       }
+
       // Immediately fetch and save ports for this modem
       const modemPorts = portsByImei[imei] || [];
       if (modemPorts.length > 0) {
@@ -207,6 +231,7 @@ export async function syncServerAll(server) {
             } else {
               const createdProduct = await digitalProductModel.create({
                 ...portDetails,
+                productId: `XenPort_${portDetails.portID}`,
                 modemId: modemDoc._id,
                 serverId: server._id,
                 lastUpdated: new Date(),

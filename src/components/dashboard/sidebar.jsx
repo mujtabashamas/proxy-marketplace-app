@@ -1,7 +1,16 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FiServer, FiCreditCard, FiBarChart2, FiLogOut } from "react-icons/fi";
+import {
+  FiServer,
+  FiCreditCard,
+  FiBarChart2,
+  FiLogOut,
+  FiDatabase,
+  FiEye,
+  FiEyeOff,
+  FiLoader,
+} from "react-icons/fi";
 import { logout } from "@/lib/api-clients/auth";
 
 const menu = [
@@ -12,24 +21,93 @@ const menu = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const [showBalance, setShowBalance] = useState(true);
+  const [balanceData, setBalanceData] = useState({
+    balance: null,
+    loading: true,
+  });
+
+  useEffect(() => {
+    const fetchBalance = async () => {
+      try {
+        const response = await fetch("/api/billing/user-balance");
+        if (response.ok) {
+          const data = await response.json();
+          setBalanceData({ balance: data.data.balance, loading: false });
+        } else {
+          setBalanceData({ balance: 0, loading: false });
+        }
+      } catch (error) {
+        console.error("Failed to fetch balance:", error);
+        setBalanceData({ balance: 0, loading: false });
+      }
+    };
+
+    fetchBalance();
+  }, []);
+
   const handleLogout = async () => {
     try {
       await logout();
     } catch (e) {}
     window.location.href = "/login";
   };
+
+  const toggleBalanceVisibility = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowBalance(!showBalance);
+  };
+
   return (
     <aside className="h-screen w-64 bg-gradient-to-b from-[#181d28] to-[#23293a] shadow-xl flex flex-col py-8 px-6 sticky top-0 z-30">
-      <div className="mb-10 flex items-center gap-3">
+      <div className="mb-6 flex items-center gap-3">
         <span className="inline-block w-3 h-3 rounded-full bg-[#ff7043] animate-pulse"></span>
-        <span className="text-2xl font-extrabold tracking-tight text-white">Proxy<span className="text-[#ff7043]">Dash</span></span>
+        <span className="text-2xl font-extrabold tracking-tight text-white">
+          Proxy<span className="text-[#ff7043]">Dash</span>
+        </span>
       </div>
+
+      <Link
+        href="/dashboard/billing"
+        className="mb-6 p-3 bg-[#23293a]/60 rounded-lg flex items-center justify-between hover:bg-[#23293a] transition-all"
+      >
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-full bg-[#ff7043]/20">
+            <FiDatabase className="text-lg text-[#ff7043]" />
+          </div>
+          <div>
+            <p className="text-sm text-gray-400">Your Balance</p>
+            {balanceData.loading ? (
+              <div className="flex items-center gap-2">
+                <FiLoader className="animate-spin text-white" size={14} />
+                <span className="text-white">Loading...</span>
+              </div>
+            ) : (
+              <p className="text-white font-semibold">
+                {showBalance ? `$${balanceData.balance.toFixed(2)}` : "•••••"}
+              </p>
+            )}
+          </div>
+        </div>
+        <button
+          onClick={toggleBalanceVisibility}
+          className="text-gray-400 hover:text-white p-1 rounded-full"
+        >
+          {showBalance ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+        </button>
+      </Link>
+
       <nav className="flex flex-col gap-3 flex-1">
         {menu.map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-4 px-4 py-3 rounded-xl font-semibold text-lg transition-all duration-200 hover:bg-[#23293a]/90 hover:text-[#ff7043] ${pathname === item.href ? "bg-[#23293a] text-[#ff7043] shadow-md" : "text-white"}`}
+            className={`flex items-center gap-4 px-4 py-3 rounded-xl font-semibold text-lg transition-all duration-200 hover:bg-[#23293a]/90 hover:text-[#ff7043] ${
+              pathname === item.href
+                ? "bg-[#23293a] text-[#ff7043] shadow-md"
+                : "text-white"
+            }`}
           >
             <span className="text-2xl">{item.icon}</span>
             {item.label}

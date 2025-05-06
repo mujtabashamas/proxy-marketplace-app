@@ -1,19 +1,26 @@
 import ProxySDK from "./index.js";
 
+const auth = {
+  baseURL: "http://203.0.113.1:38080",
+  username: "proxy",
+  password: "proxy",
+};
+
 (async () => {
   try {
     // ✅ List all modems
     // const modems = await ProxySDK.listModems();
     // console.log("\nModems:", JSON.stringify(modems, null, 2));
     // // ✅ List all active ports
-    const ports = await ProxySDK.listActivePorts();
-    console.log("\nActive Ports:", JSON.stringify(ports, null, 2));
+    // const ports = await ProxySDK.listActivePorts();
+    // console.log("\nActive Ports:", JSON.stringify(ports, null, 2));
     // // ✅ Get modem status (by nickname)
     // const status = await ProxySDK.getModemStatus("351561160393498");
     // console.log("\nModem Status:", JSON.stringify(status, null, 2));
     // // ✅ Reset modem IP (by IMEI or nickname)
-    // const reset = await ProxySDK.resetIP({ imei: "351561160393498" });
-    // console.log("\nReset IP Result:", JSON.stringify(reset, null, 2));
+    const imei = "351561160393498";
+    const reset = await ProxySDK.resetIP(auth, imei);
+    console.log("\nReset IP Result:", JSON.stringify(reset, null, 2));
     // ✅ Reboot modem (by NICK)
     // const imei = "351561160393498";
     // const reboot = await ProxySDK.rebootModem(imei);
