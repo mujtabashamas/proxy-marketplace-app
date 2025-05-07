@@ -22,6 +22,7 @@ const adminMenu = [
   { href: "/admin/servers", label: "Servers", icon: <FiServer /> },
   { href: "/admin/modems", label: "Modems", icon: <FiWifi /> },
   { href: "/admin/ports", label: "Ports", icon: <FiGlobe /> },
+  { href: "/admin/settings", label: "Settings", icon: <FiSettings /> },
 ];
 
 export default function AdminSidebar() {

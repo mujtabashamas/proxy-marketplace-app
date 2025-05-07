@@ -8,6 +8,7 @@ import { userModel } from "@/models/user.model";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { modemModel } from "@/models/modem.model";
 import { syncServerAll } from "@/lib/server.service";
+import { settingModel } from "@/models/setting.model";
 
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
@@ -154,10 +155,24 @@ async function handleGetServers(request) {
       totalDigitalProducts,
     };
 
+    if (totalServers === 1 && totalModems === 0 && totalDigitalProducts === 0) {
+      await settingModel.findOneAndUpdate(
+        { syncAll: true },
+        {
+          $set: {
+            syncAll: false,
+          },
+        }
+      );
+    }
+
+    const syncAll = await settingModel.findOne({ syncAll: true });
+
     return NextResponse.json({
       message: "Servers fetched successfully",
       data: enrichedServers,
       summary,
+      syncAll: syncAll.syncAll,
       error: false,
     });
   } catch (error) {

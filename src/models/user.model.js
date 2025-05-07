@@ -14,6 +14,8 @@ const userSchema = new mongoose.Schema(
     subscriptionExpiryDate: { type: Date, default: null },
     balance: { type: Number, default: 0 },
     package: { type: Object, default: null },
+    status: { type: String, default: "active" },
+    role: { type: String, default: "user" },
     paymentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Payment",
@@ -27,9 +29,8 @@ const userSchema = new mongoose.Schema(
     isAdmin: { type: Boolean, default: false },
     digitalProducts: [
       {
-        _id: { type: mongoose.Schema.Types.ObjectId, ref: "DigitalProduct" },
-        price: { type: Number },
-        tenure: { type: String, enum: ["day", "week", "month"] },
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "DigitalProduct",
       },
     ],
   },

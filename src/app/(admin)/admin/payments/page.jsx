@@ -20,10 +20,14 @@ export default function AdminPaymentPage() {
     setLoading(true);
     setError(null);
     try {
-      const params = {};
-      if (query) params.userId = query; // You can add more search logic here
-      const data = await getAdminPayments(params);
-      // The new API returns { payments, analytics }
+      let queryString;
+      if (query) {
+        queryString = `?userId=${query}`;
+      } else {
+        queryString = "";
+      }
+
+      const data = await getAdminPayments(queryString);
       setPayments(data?.data?.payments || []);
       setAnalytics(data?.data?.analytics || null);
     } catch (e) {
@@ -44,8 +48,12 @@ export default function AdminPaymentPage() {
       <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
         <header className="flex items-center justify-between mb-10">
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight mb-1">Payments</h2>
-            <p className="text-gray-400 text-base">Admin view of all user payments</p>
+            <h2 className="text-3xl font-extrabold tracking-tight mb-1">
+              Payments
+            </h2>
+            <p className="text-gray-400 text-base">
+              Admin view of all user payments
+            </p>
           </div>
           <form className="flex gap-3" onSubmit={handleSearch}>
             <input
@@ -67,20 +75,30 @@ export default function AdminPaymentPage() {
         {analytics && (
           <section className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
             <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
-              <span className="text-[#ff7043] font-bold text-lg">Total Payments</span>
-              <span className="text-2xl font-bold">{analytics.totalPayments ?? '--'}</span>
+              <span className="text-[#ff7043] font-bold text-lg">
+                Total Payments
+              </span>
+              <span className="text-2xl font-bold">
+                {analytics.totalPayments ?? "--"}
+              </span>
             </div>
             <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
               <span className="text-[#ff7043] font-bold text-lg">Pending</span>
-              <span className="text-2xl font-bold">{analytics.pendingPayments ?? '--'}</span>
+              <span className="text-2xl font-bold">
+                {analytics.pendingPayments ?? "--"}
+              </span>
             </div>
             <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
               <span className="text-[#ff7043] font-bold text-lg">Finished</span>
-              <span className="text-2xl font-bold">{analytics.finishedPayments ?? '--'}</span>
+              <span className="text-2xl font-bold">
+                {analytics.finishedPayments ?? "--"}
+              </span>
             </div>
             <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
               <span className="text-[#ff7043] font-bold text-lg">Revenue</span>
-              <span className="text-2xl font-bold">{analytics.totalRevenue ?? '--'}</span>
+              <span className="text-2xl font-bold">
+                {analytics.totalRevenue ?? "--"}
+              </span>
             </div>
           </section>
         )}

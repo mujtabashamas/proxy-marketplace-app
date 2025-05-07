@@ -251,6 +251,7 @@ export async function applyModemSettings(auth, imei) {
 }
 
 export async function applyPortSettings(auth, portID) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
   try {
     const res = await axios.get(`${baseURL}/apix/apply_port?arg=${portID}`, {
       auth: {

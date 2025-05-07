@@ -4,6 +4,7 @@ import { modemModel } from "@/models/modem.model";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { settingModel } from "@/models/setting.model";
 import mongoConnect from "@/lib/mongoConnect";
+import { randomUUID } from "crypto";
 
 /**
  * Synchronizes all modems for a given server
@@ -127,6 +128,10 @@ export async function syncPortsForModem(modem) {
 // For a given server, sync all modems, and for each modem, sync its ports
 export async function syncServerAll(server) {
   await mongoConnect();
+  await settingModel.findOneAndUpdate(
+    { syncAll: false },
+    { $set: { syncAll: true } }
+  );
   await serverModel.findByIdAndUpdate(server._id, {
     $set: { status: "Processing", failedReason: null },
   });
@@ -231,7 +236,9 @@ export async function syncServerAll(server) {
             } else {
               const createdProduct = await digitalProductModel.create({
                 ...portDetails,
-                productId: `XenPort_${portDetails.portID}`,
+                portUID: `XenPort_${randomUUID()
+                  .replace(/-/g, "")
+                  .slice(0, 5)}`,
                 modemId: modemDoc._id,
                 serverId: server._id,
                 lastUpdated: new Date(),
@@ -266,5 +273,4 @@ export async function syncServerAll(server) {
   await serverModel.findByIdAndUpdate(server._id, {
     $set: { status: "Completed", failedReason: null },
   });
-  console.log(`[syncServerAll] Finished for server:`, server._id, server.name);
 }

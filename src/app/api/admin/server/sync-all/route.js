@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { serverModel } from "@/models/server.model";
 import mongoConnect from "@/lib/mongoConnect";
 import { syncServerAll } from "@/lib/server.service";
-
+import { settingModel } from "@/models/setting.model";
 export async function GET() {
   try {
     await mongoConnect();
@@ -28,9 +28,11 @@ export async function GET() {
       }
     }
 
+    const syncAll = await settingModel.findOne({ syncAll: true });
+
     return NextResponse.json({
       message: "Server synchronization process completed",
-      data: null,
+      data: syncAll.syncAll,
       error: false,
     });
   } catch (error) {

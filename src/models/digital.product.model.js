@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const { Schema } = mongoose;
 
 const DigitalProductSchema = new Schema({
-  productId: { type: String, required: true },
+  portUID: { type: String, required: true },
   userId: { type: Schema.Types.ObjectId, ref: "User", default: null }, // null = unassigned
   modemId: { type: Schema.Types.ObjectId, ref: "Modem", default: null },
   serverId: { type: Schema.Types.ObjectId, ref: "Server", default: null },
@@ -41,7 +41,7 @@ const DigitalProductSchema = new Schema({
     type: Object,
     default: {},
   },
-  archived: { type: Boolean, default: false },
+  isListed: { type: Boolean, default: true },
   createdAt: { type: Date, default: Date.now },
 });
 

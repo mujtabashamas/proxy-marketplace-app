@@ -29,8 +29,8 @@ const auth = {
     // const bandwidth = await ProxySDK.getPortBandwidth("portbHDHBklk");
     // console.log("\nBandwidth:", bandwidth);
     // Rotation log
-    // const rotations = await ProxySDK.getIPRotationLog("351561160393498");
-    // console.log("\nIP Rotation Log:", rotations);
+    const rotations = await ProxySDK.getIPRotationLog(auth, imei);
+    console.log("\nIP Rotation Log:", rotations);
     // Apply modem settings
     // const applyModem = await ProxySDK.applyModemSettings("351561160393498");
     // console.log("\nApply Modem Settings:", applyModem);

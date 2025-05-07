@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import mongoConnect from "@/lib/mongoConnect";
 import { userModel } from "@/models/user.model";
+import bcrypt from "bcryptjs";
+import { digitalProductModel } from "@/models/digital.product.model";
+const SALT_ROUNDS = 10;
 
 // IMPORTANT: Add authentication/authorization middleware here
 // to ensure only admins can access these endpoints.
@@ -12,12 +15,14 @@ async function handleGet(request) {
   const q = searchParams.get("q");
   let users;
   if (q) {
-    users = await userModel.find({
-      $or: [
-        { name: { $regex: q, $options: "i" } },
-        { email: { $regex: q, $options: "i" } }
-      ]
-    }).select("-password");
+    users = await userModel
+      .find({
+        $or: [
+          { fullName: { $regex: q, $options: "i" } },
+          { email: { $regex: q, $options: "i" } },
+        ],
+      })
+      .select("-password");
   } else {
     users = await userModel.find({}).select("-password");
   }
@@ -28,15 +33,15 @@ async function handleGet(request) {
   return NextResponse.json({
     message: "Users fetched successfully",
     data: users,
-    error: false
+    error: false,
   });
 }
 
 async function handlePost(request) {
   const body = await request.json();
-  if (!body.email || !body.password || !body.name) {
+  if (!body.email || !body.name) {
     return NextResponse.json(
-      { message: "Missing required fields (email, password, name)" },
+      { message: "Missing required fields (email, name)" },
       { status: 400 }
     );
   }
@@ -47,11 +52,32 @@ async function handlePost(request) {
       { status: 409 }
     );
   }
-  // TODO: HASH PASSWORD HERE before saving!
-  const newUser = new userModel(body);
+
+  // Hash password if provided
+  let hashedPassword;
+  if (body.password) {
+    hashedPassword = await bcrypt.hash(body.password, SALT_ROUNDS);
+  } else {
+    // Generate a default password if none provided
+    const defaultPassword = "REDACTED";
+    hashedPassword = await bcrypt.hash(defaultPassword, SALT_ROUNDS);
+  }
+
+  // Create user with provided data
+  const userData = {
+    fullName: body.name,
+    email: body.email,
+    password: hashedPassword,
+    role: body.role || "user",
+    status: body.status || "active",
+    isAdmin: body.role === "admin", // Set isAdmin flag based on role
+  };
+
+  const newUser = new userModel(userData);
   await newUser.save();
   const userResponse = newUser.toObject();
   delete userResponse.password;
+
   return NextResponse.json(
     { message: "User created successfully", data: userResponse, error: false },
     { status: 201 }
@@ -60,25 +86,41 @@ async function handlePost(request) {
 
 async function handlePut(request) {
   const { searchParams } = new URL(request.url);
-  const userId = searchParams.get("id");
+  const userId = searchParams.get("userId");
   if (!userId) {
     return NextResponse.json(
       { message: "User ID is required for update" },
       { status: 400 }
     );
   }
+
   const updateBody = await request.json();
-  delete updateBody.password; // Don't update password here
-  const updatedUser = await userModel
-    .findByIdAndUpdate(
-      userId,
-      { $set: updateBody },
-      { new: true, runValidators: true }
-    )
-    .select("-password");
+  const updateData = {};
+
+  // Map name to fullName if provided
+  if (updateBody.name) {
+    updateData.fullName = updateBody.name;
+  }
+
+  // Copy other fields
+  if (updateBody.email) updateData.email = updateBody.email;
+  if (updateBody.role) {
+    updateData.role = updateBody.role;
+    updateData.isAdmin = updateBody.role === "admin"; // Update isAdmin flag based on role
+  }
+  if (updateBody.status) updateData.status = updateBody.status;
+  if (updateBody.balance) updateData.balance = updateBody.balance;
+
+  const updatedUser = await userModel.findByIdAndUpdate(
+    userId,
+    { $set: updateData },
+    { new: true, runValidators: true }
+  );
+
   if (!updatedUser) {
     return NextResponse.json({ message: "User not found" }, { status: 404 });
   }
+
   return NextResponse.json({
     message: "User updated successfully",
     data: updatedUser,
@@ -88,7 +130,7 @@ async function handlePut(request) {
 
 async function handleDelete(request) {
   const { searchParams } = new URL(request.url);
-  const userId = searchParams.get("id");
+  const userId = searchParams.get("userId");
   if (!userId) {
     return NextResponse.json(
       { message: "User ID is required for deletion" },
@@ -98,6 +140,15 @@ async function handleDelete(request) {
   const deletedUser = await userModel.findByIdAndDelete(userId);
   if (!deletedUser) {
     return NextResponse.json({ message: "User not found" }, { status: 404 });
+  }
+  // Delete all related ports
+  const ports = await digitalProductModel.find({ userId: userId });
+  for (const port of ports) {
+    await digitalProductModel.findByIdAndUpdate(port._id, {
+      $set: {
+        userId: null,
+      },
+    });
   }
   return NextResponse.json({
     message: "User deleted successfully",

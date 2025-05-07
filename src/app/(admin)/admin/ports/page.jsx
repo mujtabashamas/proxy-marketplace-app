@@ -6,6 +6,8 @@ import {
   updateAdminPort,
   deleteAdminPort,
   resetAdminPortIP,
+  assignAdminPort,
+  getAdminUsers,
 } from "@/lib/api-clients/admin";
 
 export default function AdminPortsPage() {
@@ -21,9 +23,15 @@ export default function AdminPortsPage() {
   const [editBandwidth, setEditBandwidth] = useState(false);
   const [showBandwidthForm, setShowBandwidthForm] = useState(false);
   const [resettingIp, setResettingIp] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [showAssignForm, setShowAssignForm] = useState(false);
+  const [assignPort, setAssignPort] = useState(null);
+  const [assigningPort, setAssigningPort] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState("");
 
   useEffect(() => {
     fetchPorts();
+    fetchUsers();
     // eslint-disable-next-line
   }, []);
 
@@ -35,6 +43,7 @@ export default function AdminPortsPage() {
       const urlParams = new URLSearchParams(window.location.search);
       const serverId = urlParams.get("serverId");
       const modemId = urlParams.get("modemId");
+      const userId = urlParams.get("userId");
 
       let queryString;
       if (serverId) {
@@ -44,9 +53,13 @@ export default function AdminPortsPage() {
       } else if (search) {
         queryString = `?query=${search}`;
         console.log(queryString);
+      } else if (userId) {
+        queryString = `?userId=${userId}`;
       } else {
         queryString = "";
       }
+
+      console.log(queryString);
 
       const response = await getAdminPorts(queryString);
       setPorts(response?.data?.ports || []);
@@ -55,6 +68,20 @@ export default function AdminPortsPage() {
       setError("Failed to load ports");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function fetchUsers() {
+    try {
+      // First try to get users from the assignment options endpoint
+      const response = await getAdminUsers();
+      if (response?.data && response.data.length > 0) {
+        setUsers(response.data);
+      }
+      console.log("Fetched users:", users);
+    } catch (e) {
+      console.error("Failed to load users:", e);
+      setError({ type: "error", message: "Failed to load users" });
     }
   }
 
@@ -134,6 +161,7 @@ export default function AdminPortsPage() {
     setLoading(true);
     try {
       let data;
+      console.log(form);
       if (!editPort) {
         data = {
           portID: form.portID,
@@ -154,6 +182,7 @@ export default function AdminPortsPage() {
           proxy_login: form.username,
           proxy_password: form.password,
           PROXY_VALID_BEFORE: form.proxy_Expiry,
+          isListed: form.isListed === "on" ? "on" : "off",
         };
       }
       await updateAdminPort(data);
@@ -199,6 +228,58 @@ export default function AdminPortsPage() {
     } finally {
       setResettingIp(null);
     }
+  };
+
+  const handleAssignPort = async () => {
+    if (!selectedUserId) {
+      setError({ type: "error", message: "Please select a user" });
+      return;
+    }
+
+    console.log(selectedUserId);
+
+    setAssigningPort(true);
+    try {
+      const response = await assignAdminPort(assignPort.portID, selectedUserId);
+
+      if (response.error) {
+        throw new Error(response.message || "Failed to assign port");
+      }
+
+      setError({ type: "success", message: "Port assigned successfully" });
+      setShowAssignForm(false);
+      fetchPorts(); // Refresh the ports list
+    } catch (err) {
+      setError({ type: "error", message: err.message });
+    } finally {
+      setAssigningPort(false);
+    }
+  };
+
+  const handleUnassignPort = async (port) => {
+    if (!window.confirm("Are you sure you want to unassign this port?")) return;
+
+    setAssigningPort(true);
+    try {
+      const response = await assignAdminPort(port.portID, null);
+
+      if (response.error) {
+        throw new Error(response.message || "Failed to unassign port");
+      }
+
+      setError({ type: "success", message: "Port unassigned successfully" });
+      fetchPorts(); // Refresh the ports list
+    } catch (err) {
+      setError({ type: "error", message: err.message });
+    } finally {
+      setAssigningPort(false);
+    }
+  };
+
+  const handleOpenAssignForm = (port) => {
+    setAssignPort(port);
+    setSelectedUserId("");
+    setShowAssignForm(true);
   };
 
   return (
@@ -290,7 +371,7 @@ export default function AdminPortsPage() {
                 <thead>
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Port ID
+                      Port UID
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Port Name
@@ -301,11 +382,12 @@ export default function AdminPortsPage() {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       SOCKS5
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Username
-                    </th>
+
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Status
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      Assigned To
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Expiry
@@ -319,7 +401,7 @@ export default function AdminPortsPage() {
                   {ports.map((port) => (
                     <tr key={port._id} className="hover:bg-[#23293a]/50">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        {port.productId}
+                        {port.portUID}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         {port.portName}
@@ -331,20 +413,53 @@ export default function AdminPortsPage() {
                         {port.portSocks5}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        {port.username}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <span
                           className={`px-2 py-1 rounded-full text-xs ${
-                            port.status === "active"
+                            port.isListed
                               ? "bg-green-900 text-green-300"
                               : "bg-red-900 text-red-300"
                           }`}
                         >
-                          {port.status}
+                          {port.isListed ? "Listed" : "Unlisted"}
                         </span>
                       </td>
-
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        {port.userId ? (
+                          <div className="flex items-center gap-2">
+                            <span className="bg-blue-900/50 text-blue-300 px-2 py-1 rounded-md">
+                              {port.userId?.fullName || "User"}
+                            </span>
+                            <button
+                              onClick={() => handleUnassignPort(port)}
+                              disabled={assigningPort}
+                              className="text-red-400 hover:text-red-300"
+                              title="Unassign port"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="h-4 w-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M6 18L18 6M6 6l12 12"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => handleOpenAssignForm(port)}
+                            className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded-md text-xs font-semibold transition"
+                          >
+                            Assign User
+                          </button>
+                        )}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {port.expirationDate
                           ? new Date(port.expirationDate).toLocaleString()
@@ -481,12 +596,12 @@ export default function AdminPortsPage() {
                       <span className="text-gray-400">Status:</span>{" "}
                       <span
                         className={`px-2 py-1 rounded-full text-xs ${
-                          viewDetails.port?.status === "active"
+                          viewDetails.port?.isListed
                             ? "bg-green-900 text-green-300"
                             : "bg-red-900 text-red-300"
                         }`}
                       >
-                        {viewDetails.port?.status}
+                        {viewDetails.port?.isListed ? "Listed" : "Unlisted"}
                       </span>
                     </p>
                     <p>
@@ -657,7 +772,13 @@ export default function AdminPortsPage() {
                         <thead>
                           <tr>
                             <th className="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                              Date & Time
+                              Start Time
+                            </th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                              End Time
+                            </th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                              Duration
                             </th>
                             <th className="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                               Previous IP
@@ -666,7 +787,7 @@ export default function AdminPortsPage() {
                               New IP
                             </th>
                             <th className="px-4 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                              Trigger
+                              Caller
                             </th>
                           </tr>
                         </thead>
@@ -674,16 +795,22 @@ export default function AdminPortsPage() {
                           {viewDetails.ipRotationLog.map((log, index) => (
                             <tr key={index} className="hover:bg-[#23293a]/80">
                               <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                {new Date(log.timestamp).toLocaleString()}
+                                {log.start_time.replace("@", " ")}
                               </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                {log.previousIp}
+                                {log.end_time.replace("@", " ")}
                               </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                {log.newIp}
+                                {log.total_time}s
                               </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                {log.trigger}
+                                {log.old_ip}
+                              </td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm">
+                                {log.new_ip}
+                              </td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm">
+                                {log.CALLER}
                               </td>
                             </tr>
                           ))}
@@ -891,24 +1018,48 @@ export default function AdminPortsPage() {
                     />
                   </div>
                   {editPort && (
-                    <div>
-                      <label className="block text-gray-400 mb-1">
-                        Port Expiry
-                      </label>
-                      <input
-                        type="date"
-                        name="proxy_Expiry"
-                        defaultValue={
-                          editPort?.expirationDate
-                            ? new Date(editPort.expirationDate)
-                                .toISOString()
-                                .split("T")[0]
-                            : ""
-                        }
-                        className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                        required
-                      />
-                    </div>
+                    <>
+                      <div>
+                        <label className="block text-gray-400 mb-1">
+                          Port Expiry
+                        </label>
+                        <input
+                          type="date"
+                          name="proxy_Expiry"
+                          defaultValue={
+                            editPort?.expirationDate
+                              ? new Date(editPort.expirationDate)
+                                  .toISOString()
+                                  .split("T")[0]
+                              : ""
+                          }
+                          className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-400 mb-1">
+                          Listed Status
+                        </label>
+                        <div className="flex items-center">
+                          <div className="relative inline-block w-10 mr-2 align-middle select-none">
+                            <input
+                              type="checkbox"
+                              name="isListed"
+                              id="isListed"
+                              defaultChecked={editPort?.isListed}
+                              className="absolute block w-6 h-6 bg-white border-4 border-gray-700 rounded-full appearance-none cursor-pointer checked:right-0 checked:border-[#ff7043] transition-all duration-200 ease-in-out"
+                            />
+                            <label
+                              htmlFor="isListed"
+                              className="block h-6 overflow-hidden bg-gray-700 rounded-full cursor-pointer"
+                            ></label>
+                          </div>
+                          <span className="text-sm text-gray-400">
+                            {editPort?.isListed ? "Listed" : "Unlisted"}
+                          </span>
+                        </div>
+                      </div>
+                    </>
                   )}
                 </div>
                 <div className="flex justify-end gap-3 mt-6">
@@ -1174,7 +1325,7 @@ export default function AdminPortsPage() {
                     >
                       <path
                         fillRule="evenodd"
-                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
                         clipRule="evenodd"
                       />
                     </svg>
@@ -1201,6 +1352,142 @@ export default function AdminPortsPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {showAssignForm && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-[#ff7043] to-[#ff5722] bg-clip-text text-transparent">
+                  Assign Port to User
+                </h3>
+                <button
+                  onClick={() => setShowAssignForm(false)}
+                  className="text-gray-400 hover:text-white"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-6 w-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="mb-6">
+                <p className="text-gray-400 mb-2">
+                  Port:{" "}
+                  <span className="text-white">{assignPort?.portName}</span>
+                </p>
+                <p className="text-gray-400 mb-4">
+                  ID: <span className="text-white">{assignPort?.portID}</span>
+                </p>
+
+                {users && users.length > 0 ? (
+                  <>
+                    <label className="block text-gray-400 mb-2">
+                      Select User
+                    </label>
+                    <select
+                      value={selectedUserId}
+                      onChange={(e) => setSelectedUserId(e.target.value)}
+                      className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent"
+                    >
+                      <option value="">Select a user</option>
+                      {users.map((user) => (
+                        <option key={user._id} value={user._id}>
+                          {user.fullName || user.email || "User"}{" "}
+                          {user.email ? `(${user.email})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <div className="bg-red-900/30 text-red-300 p-4 rounded-lg mb-4">
+                    <p className="flex items-center">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-5 w-5 mr-2"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                      No users found. Please create users first.
+                    </p>
+                    <button
+                      onClick={() => fetchUsers()}
+                      className="mt-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-md text-sm font-semibold transition"
+                    >
+                      Refresh Users
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAssignForm(false)}
+                  className="bg-gray-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAssignPort}
+                  disabled={
+                    !selectedUserId || assigningPort || users.length === 0
+                  }
+                  className={`${
+                    !selectedUserId || assigningPort || users.length === 0
+                      ? "bg-blue-500/50"
+                      : "bg-blue-600 hover:bg-blue-700"
+                  } text-white px-4 py-2 rounded-lg font-medium transition flex items-center`}
+                >
+                  {assigningPort ? (
+                    <>
+                      <svg
+                        className="animate-spin h-4 w-4 mr-2"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                      Assigning...
+                    </>
+                  ) : (
+                    "Assign Port"
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )}

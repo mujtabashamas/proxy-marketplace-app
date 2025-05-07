@@ -8,6 +8,7 @@ import { userModel } from "@/models/user.model";
 import ProxySDK from "@/proxy-sdk";
 import { serverModel } from "@/models/server.model";
 import { digitalProductModel } from "@/models/digital.product.model";
+import { randomUUID } from "crypto";
 
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
@@ -78,6 +79,7 @@ export async function GET(request) {
     const portID = searchParams.get("portId");
     const serverId = searchParams.get("serverId");
     const modemId = searchParams.get("modemId");
+    const userId = searchParams.get("userId");
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
     const searchQuery = searchParams.get("query");
@@ -85,16 +87,20 @@ export async function GET(request) {
     // If a specific port is requested
     if (portID) {
       // Get all port information
-      const port = await digitalProductModel.findOne({
-        portID: portID,
-      });
+      const port = await digitalProductModel
+        .findOne({
+          portID: portID,
+        })
+        .populate("userId");
+      const modem = await modemModel.findById(port.modemId);
       const server = await serverModel.findById(port.serverId);
       const auth = {
         username: server.username,
         password: server.password,
         baseURL: server.url,
       };
-      const ipRotationLog = await ProxySDK.getIPRotationLog(auth, portID);
+      const ipRotationLog = await ProxySDK.getIPRotationLog(auth, modem.imei);
+      console.log(ipRotationLog);
       let bandwidth;
       if (!startDate || !endDate) {
         bandwidth = await ProxySDK.getPortBandwidth(auth, portID);
@@ -151,10 +157,11 @@ export async function GET(request) {
       }
 
       // Find the digital products linked to this modem
-      const digitalProducts = await digitalProductModel.find({
-        modemId: modemId,
-        archived: { $ne: true },
-      });
+      const digitalProducts = await digitalProductModel
+        .find({
+          modemId: modemId,
+        })
+        .populate("userId");
 
       return NextResponse.json({
         message: "Ports fetched successfully",
@@ -175,10 +182,11 @@ export async function GET(request) {
       }
 
       // Find the digital products linked to this server
-      const digitalProducts = await digitalProductModel.find({
-        serverId: serverId,
-        archived: { $ne: true },
-      });
+      const digitalProducts = await digitalProductModel
+        .find({
+          serverId: serverId,
+        })
+        .populate("userId");
 
       const modems = await modemModel.find({
         sourceServer: serverId,
@@ -205,13 +213,13 @@ export async function GET(request) {
           { ipAddress: { $regex: searchQuery, $options: "i" } },
           { username: { $regex: searchQuery, $options: "i" } },
         ],
-        archived: { $ne: true }, // Exclude archived products
       };
 
-      const digitalProducts = await digitalProductModel.find({
-        ...query,
-        archived: { $ne: true },
-      });
+      const digitalProducts = await digitalProductModel
+        .find({
+          ...query,
+        })
+        .populate("userId");
       const modems = await modemModel.find({
         sourceServer: {
           $in: digitalProducts.map((product) => product.serverId),
@@ -227,11 +235,25 @@ export async function GET(request) {
         error: false,
       });
     }
+    // Search ports by userID
+    else if (userId) {
+      const ports = await digitalProductModel
+        .find({ userId: userId })
+        .populate("userId");
+      const modems = await modemModel.find();
+
+      return NextResponse.json({
+        message: "Ports fetched successfully",
+        data: {
+          ports: ports,
+          modems: modems,
+        },
+        error: false,
+      });
+    }
     // No search parameter provided
     else {
-      const ports = await digitalProductModel.find({
-        archived: { $ne: true },
-      });
+      const ports = await digitalProductModel.find({}).populate("userId");
       const modems = await modemModel.find({
         sourceServer: {
           $in: ports.map((product) => product.serverId),
@@ -292,10 +314,10 @@ export async function POST(request) {
       bandlimin: body?.bandlimin || 0,
       bandlimout: body?.bandlimout || 0,
       bw_quota: body?.bw_quota || 0,
-      white_list: body?.white_list || [],
+      white_list: body?.white_list,
     };
 
-    console.log(body);
+    console.log("this is body :", body);
 
     if (
       !portData.IMEI &&
@@ -333,6 +355,8 @@ export async function POST(request) {
       baseURL: server.url,
     };
 
+    console.log(auth);
+
     // Step 1: Store the port data
     const storeResult = await ProxySDK.storePort(auth, portData);
 
@@ -363,23 +387,38 @@ export async function POST(request) {
 
       // Prepare digital product data
       const digitalProductData = {
+        portUID:
+          existingProduct?.portUID ||
+          `XenPort_${randomUUID().replace(/-/g, "").slice(0, 5)}`,
         carrier: modem.modem_details?.provider || "Unknown",
         portID: portData.portID,
         ipAddress: domain,
-        portHttp: parseInt(portData.http_port) || 0,
-        portSocks5: parseInt(portData.socks_port) || 0,
-        username: portData.proxy_login || "proxy",
-        password: portData.proxy_password || "proxy",
+        portHttp: parseInt(portData.http_port) || existingProduct.portHttp,
+        portSocks5: parseInt(portData.socks_port) || existingProduct.portSocks5,
+        username: portData.proxy_login || existingProduct.username,
+        password: portData.proxy_password || existingProduct.password,
         status: "active",
         modemId: modem._id,
         serverId: modem.sourceServer,
         portName: portData.portName,
-        expirationDate: portData?.PROXY_VALID_BEFORE || null,
-        bandwidthlimin: portData?.bandlimin || 0,
-        bandwidthlimout: portData?.bandlimout || 0,
-        bw_quota: portData?.bw_quota || 0,
-        ipWhitelist: portData?.white_list || [],
+        expirationDate:
+          portData?.PROXY_VALID_BEFORE ||
+          existingProduct?.expirationDate ||
+          null,
+        bandwidthlimin: portData?.bandlimin || existingProduct?.bandlimin || 0,
+        bandwidthlimout:
+          portData?.bandlimout || existingProduct?.bandlimout || 0,
+        bw_quota: portData?.bw_quota || existingProduct?.bw_quota || 0,
+        ipWhitelist: portData?.white_list || existingProduct?.ipWhitelist || [],
+        isListed:
+          body?.isListed === "off"
+            ? false
+            : body?.isListed === "on"
+            ? true
+            : existingProduct?.isListed,
       };
+
+      console.log("this is digitalProductData :", digitalProductData);
 
       if (existingProduct) {
         // Update existing digital product
@@ -389,8 +428,7 @@ export async function POST(request) {
       } else {
         // Create new digital product
         const newDigitalProduct = await digitalProductModel.create(
-          ...digitalProductData,
-          { productId: `XenPort_${portData.portID}` }
+          digitalProductData
         );
         await modemModel.findByIdAndUpdate(modem._id, {
           $push: { digitalProducts: newDigitalProduct._id },

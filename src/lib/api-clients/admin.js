@@ -181,3 +181,24 @@ export const resetAdminPortIP = async (imei) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const assignAdminPort = async (portID, userId) => {
+  try {
+    const response = await privateAxios.post(`/admin/port/assign`, {
+      portID,
+      userId,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const updateAdminUserBalance = async () => {
+  try {
+    const response = await privateAxios.get(`/admin/get-users-balance`);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

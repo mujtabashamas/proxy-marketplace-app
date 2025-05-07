@@ -4,7 +4,13 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminUserTable from "@/components/admin/AdminUserTable";
 import AdminUserForm from "@/components/admin/AdminUserForm";
 import Modal from "@/components/common/Modal";
-import { getAdminUsers, createAdminUser, updateAdminUser, deleteAdminUser } from "@/lib/api-clients/admin";
+import {
+  getAdminUsers,
+  createAdminUser,
+  updateAdminUser,
+  deleteAdminUser,
+  updateAdminUserBalance,
+} from "@/lib/api-clients/admin";
 
 export default function AdminUserPage() {
   const [users, setUsers] = useState([]);
@@ -13,22 +19,39 @@ export default function AdminUserPage() {
   const [showForm, setShowForm] = useState(false);
   const [editUser, setEditUser] = useState(null);
   const [search, setSearch] = useState("");
+  const [notification, setNotification] = useState(null);
 
   useEffect(() => {
     fetchUsers();
     // eslint-disable-next-line
   }, []);
 
+  // Auto-dismiss notifications after 3 seconds
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => {
+        setNotification(null);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
+
   async function fetchUsers(query = "") {
     setLoading(true);
     setError(null);
     try {
+      await updateAdminUserBalance();
       const params = {};
       if (query) params.q = query;
-      const data = await getAdminUsers(params);
-      setUsers(data?.data || []);
+      const response = await getAdminUsers(params);
+
+      if (response.error) {
+        throw new Error(response.message || "Failed to load users");
+      }
+
+      setUsers(response?.data || []);
     } catch (e) {
-      setError("Failed to load users");
+      setError(e.message || "Failed to load users");
     } finally {
       setLoading(false);
     }
@@ -51,12 +74,27 @@ export default function AdminUserPage() {
 
   const handleDelete = async (user) => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
+
     setLoading(true);
     try {
-      await deleteAdminUser(user._id);
-      fetchUsers();
+      const response = await deleteAdminUser(user._id);
+
+      if (response.error) {
+        throw new Error(response.message || "Failed to delete user");
+      }
+
+      // Optimistically update UI by removing the user
+      setUsers(users.filter((u) => u._id !== user._id));
+      setNotification({
+        type: "success",
+        message: "User deleted successfully",
+      });
     } catch (e) {
-      setError("Failed to delete user");
+      setError(e.message || "Failed to delete user");
+      setNotification({
+        type: "error",
+        message: e.message || "Failed to delete user",
+      });
     } finally {
       setLoading(false);
     }
@@ -65,15 +103,45 @@ export default function AdminUserPage() {
   const handleSave = async (form) => {
     setLoading(true);
     try {
+      let response;
+
       if (editUser) {
-        await updateAdminUser(editUser._id, form);
+        response = await updateAdminUser(editUser._id, form);
+
+        if (response.error) {
+          throw new Error(response.message || "Failed to update user");
+        }
+
+        // Optimistically update UI
+        setUsers(
+          users.map((u) => (u._id === editUser._id ? response.data : u))
+        );
+        setNotification({
+          type: "success",
+          message: "User updated successfully",
+        });
       } else {
-        await createAdminUser(form);
+        response = await createAdminUser(form);
+
+        if (response.error) {
+          throw new Error(response.message || "Failed to create user");
+        }
+
+        // Optimistically update UI by adding the new user
+        setUsers([...users, response.data]);
+        setNotification({
+          type: "success",
+          message: "User created successfully",
+        });
       }
+
       setShowForm(false);
-      fetchUsers();
     } catch (e) {
-      setError("Failed to save user");
+      setError(e.message || "Failed to save user");
+      setNotification({
+        type: "error",
+        message: e.message || "Failed to save user",
+      });
     } finally {
       setLoading(false);
     }
@@ -85,8 +153,12 @@ export default function AdminUserPage() {
       <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
         <header className="flex items-center justify-between mb-10">
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight mb-1">Users</h2>
-            <p className="text-gray-400 text-base">Admin view and management of users</p>
+            <h2 className="text-3xl font-extrabold tracking-tight mb-1">
+              Users
+            </h2>
+            <p className="text-gray-400 text-base">
+              Admin view and management of users
+            </p>
           </div>
           <form className="flex gap-3" onSubmit={handleSearch}>
             <input
@@ -111,14 +183,78 @@ export default function AdminUserPage() {
             </button>
           </form>
         </header>
+
+        {notification && (
+          <div
+            className={`mb-4 p-3 rounded-lg flex items-center ${
+              notification.type === "success"
+                ? "bg-green-900/50 text-green-300"
+                : "bg-red-900/50 text-red-300"
+            }`}
+          >
+            {notification.type === "success" ? (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5 mr-2"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            ) : (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5 mr-2"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            )}
+            {notification.message}
+          </div>
+        )}
+
         <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
-          {error && <span className="text-red-400 text-lg mb-4">{error}</span>}
-          {loading ? (
-            <span className="text-gray-400 text-lg">Loading users...</span>
+          {error && !notification && (
+            <div className="mb-4 p-3 rounded-lg bg-red-900/50 text-red-300 flex items-center">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5 mr-2"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              {error}
+            </div>
+          )}
+
+          {loading && users.length === 0 ? (
+            <div className="flex items-center justify-center h-48">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#ff7043]"></div>
+            </div>
           ) : (
-            <AdminUserTable users={users} onEdit={handleEdit} onDelete={handleDelete} />
+            <AdminUserTable
+              users={users}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
           )}
         </section>
+
         <Modal open={showForm} onClose={() => setShowForm(false)}>
           <AdminUserForm
             initial={editUser}

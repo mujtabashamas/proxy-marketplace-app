@@ -22,7 +22,7 @@ export default function AdminUserPage() {
   const [showForm, setShowForm] = useState(false);
   const [editServer, setEditServer] = useState(null);
   const [search, setSearch] = useState("");
-  const [syncData, setSyncData] = useState(null);
+  const [syncData, setSyncData] = useState(false);
   const [summary, setSummary] = useState({});
   const [buttonLoading, setButtonLoading] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
@@ -66,6 +66,7 @@ export default function AdminUserPage() {
       }
       setServers(data?.data || []);
       setSummary(data?.summary || {});
+      setSyncData(data?.syncAll || false);
     } catch (e) {
       setError("Failed to load servers");
     } finally {
@@ -81,6 +82,8 @@ export default function AdminUserPage() {
       if (response && !response.error) {
         setSyncSuccess(true);
         fetchServers(search, true); // Refresh servers after sync
+        setSyncData(response.data);
+        console.log("this is syncData :", response.data);
       } else {
         setError("Sync failed: " + (response.message || "Unknown error"));
       }
@@ -228,9 +231,9 @@ export default function AdminUserPage() {
             <button
               type="button"
               onClick={handleSyncAll}
-              disabled={syncLoading}
+              disabled={syncData || syncLoading}
               className={`flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold transition ${
-                syncLoading ? "opacity-70" : "hover:bg-blue-700"
+                syncData || syncLoading ? "opacity-70" : "hover:bg-blue-700"
               }`}
             >
               <FiRefreshCw

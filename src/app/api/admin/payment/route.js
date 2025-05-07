@@ -13,7 +13,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
 
     // --- Filtering Logic ---
-    const filter = {};
+    const baseFilter = {};
     const status = searchParams.get("status");
     const userId = searchParams.get("userId");
     // Add more filters as needed (e.g., date range, currency)
@@ -24,8 +24,9 @@ export async function GET(request) {
       ["pending", "finished", "failed", "expired"].includes(status)
     ) {
       // Validate status from paymentModel enum
-      filter.status = status;
+      baseFilter.status = status;
     }
+
     if (userId) {
       if (!mongoose.Types.ObjectId.isValid(userId)) {
         return NextResponse.json(
@@ -33,31 +34,34 @@ export async function GET(request) {
           { status: 400 }
         );
       }
-      filter.userId = userId;
+      baseFilter.userId = userId;
     }
-    // if (currency) {
-    //     filter.currency = currency.toUpperCase(); // Example: Normalize currency input
-    // }
 
     // --- Fetch Filtered Payments ---
     // Add sorting, default to newest first. Add pagination if needed.
     const payments = await paymentModel
-      .find(filter)
-      .populate("userId", "name email") // Populate user details (name and email only)
+      .find(baseFilter)
+      .populate("userId", "fullName") // Populate user details (name and email only)
       .sort({ createdAt: -1 }); // Sort by creation date descending
 
     // --- Analytics Calculation ---
-    const totalPayments = await paymentModel.countDocuments(); // Total overall payments
+
+    if (status) baseFilter.status = status;
+    if (userId) baseFilter.userId = userId;
+
+    const totalPayments = await paymentModel.countDocuments(baseFilter);
     const pendingPayments = await paymentModel.countDocuments({
+      ...baseFilter,
       status: "pending",
     });
     const finishedPayments = await paymentModel.countDocuments({
+      ...baseFilter,
       status: "finished",
     });
 
     // Calculate total value of finished payments (assuming 'amount' field represents value)
     const revenueAggregation = await paymentModel.aggregate([
-      { $match: { status: "finished" } }, // Filter for finished payments
+      { $match: { ...baseFilter, status: "finished" } }, // Filter for finished payments
       { $group: { _id: null, totalAmount: { $sum: "$amount" } } }, // Sum the 'amount' field
     ]);
     const totalRevenue =
@@ -73,8 +77,10 @@ export async function GET(request) {
     // --- Response ---
     return NextResponse.json({
       message: "Payments fetched successfully",
+      // ? `Found ${filteredPayments.length} payments matching "${searchQuery}"`
+      // : "Payments fetched successfully",
       data: {
-        payments, // The filtered list of payments
+        payments: payments, // The filtered list of payments
         analytics: analyticsData, // The analytics card data
       },
       error: false,
