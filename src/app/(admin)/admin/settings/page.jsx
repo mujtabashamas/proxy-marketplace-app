@@ -70,8 +70,8 @@ export default function AdminSettingsPage() {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Pricing Tiers Section */}
+        {/* <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
           <div className="bg-[#23293a] p-6 rounded-xl shadow-lg">
             <h3 className="text-xl font-bold mb-4">Pricing Tiers</h3>
 
@@ -149,7 +149,7 @@ export default function AdminSettingsPage() {
             </div>
           </div>
 
-          {/* Default Values Section */}
+          
           <div className="bg-[#23293a] p-6 rounded-xl shadow-lg">
             <h3 className="text-xl font-bold mb-4">
               Default Values for New Users
@@ -196,7 +196,7 @@ export default function AdminSettingsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </div> */}
 
         <div className="mt-8 flex justify-end">
           <button
