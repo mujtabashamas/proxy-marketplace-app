@@ -154,3 +154,56 @@ export async function GET(request) {
     );
   }
 }
+
+// Handle POST requests
+export async function POST(request) {
+  try {
+    const cookieStore = await cookies();
+    const auth_token = cookieStore.get("auth_token")?.value;
+    const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
+
+    if (!decoded) {
+      return NextResponse.json(
+        { message: "Unauthorized", data: null, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    await mongoConnect();
+    const user = await userModel.findById(decoded.userId);
+
+    if (!user) {
+      return NextResponse.json(
+        { message: "User not found", data: null, error: true },
+        { status: 404 }
+      );
+    }
+
+    const { paymentId, status } = await request.json();
+
+    const payment = await paymentModel.findOne({
+      orderId: paymentId,
+    });
+    if (!payment) {
+      return NextResponse.json(
+        { message: "Payment not found", data: null, error: true },
+        { status: 404 }
+      );
+    }
+
+    payment.status = status;
+    await payment.save();
+
+    return NextResponse.json({
+      message: "Payment status updated successfully",
+      data: payment,
+      error: false,
+    });
+  } catch (error) {
+    console.error("Error getting subscription status:", error);
+    return NextResponse.json(
+      { message: "Internal server error", data: null, error: true },
+      { status: 500 }
+    );
+  }
+}

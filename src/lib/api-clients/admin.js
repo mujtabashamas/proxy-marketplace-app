@@ -144,6 +144,17 @@ export const rebootAdminModem = async (modemData) => {
   }
 };
 
+export const deleteAdminModem = async (modemId) => {
+  try {
+    const response = await privateAxios.delete(
+      `/admin/modem?modemId=${modemId}`
+    );
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
 export const getAdminPorts = async (params = {}) => {
   try {
     const query = new URLSearchParams(params).toString();

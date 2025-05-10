@@ -8,8 +8,8 @@ import ModemDetailsModal from "@/components/admin/ModemDetailsModal";
 import {
   getAdminModems,
   rebootAdminModem,
+  deleteAdminModem,
   // updateAdminModem,
-  // deleteAdminModem,
 } from "@/lib/api-clients/admin";
 
 export default function AdminUserPage() {
@@ -81,7 +81,7 @@ export default function AdminUserPage() {
     if (!window.confirm("Are you sure you want to delete this modem?")) return;
     setLoading(true);
     try {
-      // await deleteAdminModem(modem._id);
+      await deleteAdminModem(modem._id);
       fetchModems();
     } catch (e) {
       setError("Failed to delete modem");

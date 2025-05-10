@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import mongoConnect from "@/lib/mongoConnect";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 
 import { modemModel } from "@/models/modem.model";
 import { userModel } from "@/models/user.model";
-
+import { digitalProductModel } from "@/models/digital.product.model";
+import { serverModel } from "@/models/server.model";
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
   const cookieStore = await cookies();
@@ -116,6 +118,83 @@ export async function GET(request) {
     });
   } catch (error) {
     console.error("Error fetching modems:", error);
+    return NextResponse.json(
+      {
+        message: "Internal Server Error",
+        data: null,
+        error: error.message || "Unknown error occurred",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+// Handle DELETE request to delete a modem and its associated ports
+export async function DELETE(request) {
+  try {
+    await mongoConnect();
+    const authResult = await authenticateAdmin(request);
+
+    if (!authResult.isValid) {
+      return authResult; // Return the error response
+    }
+
+    // Get modem ID from URL
+    const { searchParams } = new URL(request.url);
+    const modemId = searchParams.get("modemId");
+
+    if (!modemId) {
+      return NextResponse.json(
+        { message: "Modem ID is required", data: null, error: true },
+        { status: 400 }
+      );
+    }
+
+    // Find the modem first to get its associated server
+    const modem = await modemModel.findById(modemId);
+    if (!modem) {
+      return NextResponse.json(
+        { message: "Modem not found", data: null, error: true },
+        { status: 404 }
+      );
+    }
+
+    // Delete associated digital products (ports)
+    if (modem.digitalProducts && modem.digitalProducts.length > 0) {
+      await Promise.all(
+        modem.digitalProducts.map(async (productId) => {
+          await digitalProductModel.findByIdAndDelete(productId);
+        })
+      );
+
+      // Remove digital products from server's digitalProducts array
+      if (modem.sourceServer) {
+        await serverModel.findByIdAndUpdate(modem.sourceServer, {
+          $pull: {
+            modems: modemId,
+            digitalProducts: { $in: modem.digitalProducts },
+          },
+        });
+      }
+    } else {
+      // If no digital products, just remove modem from server
+      if (modem.sourceServer) {
+        await serverModel.findByIdAndUpdate(modem.sourceServer, {
+          $pull: { modems: modemId },
+        });
+      }
+    }
+
+    // Delete the modem
+    await modemModel.findByIdAndDelete(modemId);
+
+    return NextResponse.json({
+      message: "Modem and associated ports deleted successfully",
+      data: null,
+      error: false,
+    });
+  } catch (error) {
+    console.error("Error deleting modem:", error);
     return NextResponse.json(
       {
         message: "Internal Server Error",

@@ -1,19 +1,9 @@
-import { privateAxios } from '@/lib/axios';
+import { privateAxios } from "@/lib/axios";
 
-// Create a subscription (purchase a package)
-export const createSubscription = async (packageId) => {
-  try {
-    const response = await privateAxios.post('/billing/create-subscription', { packageId });
-    return response.data;
-  } catch (error) {
-    return error?.response?.data || "Something went wrong";
-  }
-};
-
-// Get current subscription status (active, pending payment/transfer, etc)
+// Get current billing status and payments
 export const getSubscriptionStatus = async () => {
   try {
-    const response = await privateAxios.get('/billing/status');
+    const response = await privateAxios.get("/billing/status");
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
@@ -22,7 +12,39 @@ export const getSubscriptionStatus = async () => {
 
 export const newBilling = async () => {
   try {
-    const response = await privateAxios.post('/billing/new');
+    const response = await privateAxios.post("/billing/new");
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const createPayment = async (price) => {
+  try {
+    const response = await privateAxios.post("/billing/create-payment", {
+      price,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const getDeposits = async () => {
+  try {
+    const response = await privateAxios.get("/billing/deposits");
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const updatePaymentStatus = async (paymentId, status) => {
+  try {
+    const response = await privateAxios.post("/billing/status", {
+      paymentId,
+      status,
+    });
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
