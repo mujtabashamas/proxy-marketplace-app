@@ -32,7 +32,7 @@ export async function GET() {
 
     return NextResponse.json({
       message: "Server synchronization process completed",
-      data: syncAll.syncAll,
+      data: syncAll?.syncAll,
       error: false,
     });
   } catch (error) {

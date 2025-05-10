@@ -5,7 +5,7 @@ const paymentSchema = new mongoose.Schema({
   amount: { type: Number, required: true },
   status: {
     type: String,
-    default: "pending",
+    default: "waiting",
   },
   currency: { type: String, required: true },
   result: { type: Object },

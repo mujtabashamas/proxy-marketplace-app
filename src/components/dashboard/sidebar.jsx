@@ -10,13 +10,15 @@ import {
   FiEye,
   FiEyeOff,
   FiLoader,
+  FiShoppingCart,
 } from "react-icons/fi";
-import { logout } from "@/lib/api-clients/auth";
+import { getBalance, logout } from "@/lib/api-clients/auth";
 
 const menu = [
   { href: "/dashboard", label: "Analytics", icon: <FiBarChart2 /> },
   { href: "/dashboard/proxies", label: "Proxies", icon: <FiServer /> },
   { href: "/dashboard/billing", label: "Billing", icon: <FiCreditCard /> },
+  { href: "/dashboard/store", label: "Store", icon: <FiShoppingCart /> },
 ];
 
 export default function Sidebar() {
@@ -30,13 +32,10 @@ export default function Sidebar() {
   useEffect(() => {
     const fetchBalance = async () => {
       try {
-        const response = await fetch("/api/billing/user-balance");
-        if (response.ok) {
-          const data = await response.json();
-          setBalanceData({ balance: data.data.balance, loading: false });
-        } else {
-          setBalanceData({ balance: 0, loading: false });
-        }
+        const data = await getBalance();
+        setBalanceData({ balance: data.data.balance, loading: false });
+
+        setBalanceData({ balance: 0, loading: false });
       } catch (error) {
         console.error("Failed to fetch balance:", error);
         setBalanceData({ balance: 0, loading: false });

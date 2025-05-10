@@ -172,7 +172,7 @@ async function handleGetServers(request) {
       message: "Servers fetched successfully",
       data: enrichedServers,
       summary,
-      syncAll: syncAll.syncAll,
+      syncAll: syncAll?.syncAll,
       error: false,
     });
   } catch (error) {

@@ -5,7 +5,7 @@ import { digitalProductModel } from "@/models/digital.product.model";
 import { settingModel } from "@/models/setting.model";
 import mongoConnect from "@/lib/mongoConnect";
 import { randomUUID } from "crypto";
-
+import { userModel } from "@/models/user.model";
 /**
  * Synchronizes all modems for a given server
  */

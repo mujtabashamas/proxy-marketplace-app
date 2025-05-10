@@ -110,7 +110,7 @@ export async function POST(request) {
         message: "Payment created",
         data: {
           type: "payment",
-          result: paymentResp,
+          result: payment,
         },
         error: false,
       });

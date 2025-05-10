@@ -3,10 +3,10 @@ import React, { useState, useEffect } from "react";
 import Sidebar from "@/components/dashboard/sidebar";
 import { useAuth } from "@/context/AuthContext";
 import {
-  getSubscriptionStatus,
   createPayment,
   getDeposits,
   updatePaymentStatus,
+  getSubscriptionStatus,
 } from "@/lib/api-clients/billing";
 import { toast } from "sonner";
 import Loader from "@/components/loader";
@@ -15,13 +15,14 @@ export default function BillingPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(null);
   const [status, setStatus] = useState(null);
   const [statusType, setStatusType] = useState(null);
   const [refreshStatus, setRefreshStatus] = useState(false);
   const [deposits, setDeposits] = useState([]);
   const [showDepositModal, setShowDepositModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
+  const [confirmationType, setConfirmationType] = useState(null);
+  const [confirmationData, setConfirmationData] = useState(null);
 
   // Format time helper function
   const formatTime = (secs) => {
@@ -38,11 +39,11 @@ export default function BillingPage() {
 
   // Update timer when payment section active
   useEffect(() => {
-    if (statusType !== "payment" || !status?.expiration_estimate_date) {
+    if (statusType !== "payment" || !status?.result?.expiration_estimate_date) {
       setRemaining(0);
       return;
     }
-    const expiry = new Date(status.expiration_estimate_date);
+    const expiry = new Date(status.result.expiration_estimate_date);
     function calcRemaining() {
       return Math.max(0, Math.floor((expiry - new Date()) / 1000));
     }
@@ -51,13 +52,28 @@ export default function BillingPage() {
       setRemaining(calcRemaining());
     }, 1000);
     return () => clearInterval(interval);
-  }, [statusType, status?.expiration_estimate_date]);
+  }, [statusType, status?.result?.expiration_estimate_date]);
 
   // When timer goes to 0, call status once again
   useEffect(() => {
     if (remaining !== 0) return;
-    if (statusType === "payment" && status?.expiration_estimate_date) {
-      setRefreshStatus((prev) => !prev);
+    if (statusType === "payment" && status?.result?.expiration_estimate_date) {
+      // Check payment status
+      getSubscriptionStatus().then((res) => {
+        if (res?.data?.type === "payment-completed") {
+          setConfirmationType("success");
+          setConfirmationData(res.data.result);
+          setStatusType(null);
+          setStatus(null);
+        } else if (res?.data?.type === "payment-expired") {
+          setConfirmationType("failure");
+          setConfirmationData(res.data.result);
+          setStatusType(null);
+          setStatus(null);
+        } else {
+          setRefreshStatus((prev) => !prev);
+        }
+      });
     }
   }, [remaining]);
 
@@ -65,53 +81,48 @@ export default function BillingPage() {
   useEffect(() => {
     async function fetchData() {
       setError(null);
+      setLoading(true);
       try {
         // Fetch deposits
         const depositsResult = await getDeposits();
         if (depositsResult?.data) {
           setDeposits(depositsResult.data);
-        }
-
-        // Fetch status
-        const statusResult = await getSubscriptionStatus();
-        if (statusResult?.data) {
-          if (statusResult?.data?.type === "payment") {
-            setStatusType(statusResult?.data?.type || null);
-            setStatus(statusResult?.data?.result || null);
-          } else if (statusResult?.data?.type === "payment-completed") {
-            toast.success("Payment completed successfully!");
-            setRefreshStatus((prev) => !prev);
-          }
+        } else {
+          setDeposits([]);
         }
       } catch (err) {
         setError("Could not fetch data.");
+        setDeposits([]);
       } finally {
         setLoading(false);
       }
     }
     fetchData();
+    checkExpiredPayments();
   }, [refreshStatus]);
 
-  // Check for expired payments
-  useEffect(() => {
-    const checkExpiredPayments = () => {
-      deposits.forEach(async (deposit) => {
-        if (
-          deposit.status === "waiting" &&
-          deposit.result?.expiration_estimate_date
-        ) {
-          const expiryDate = new Date(deposit.result.expiration_estimate_date);
-          if (new Date() > expiryDate) {
-            await updatePaymentStatus(deposit._id, "expired");
-            setRefreshStatus((prev) => !prev);
-          }
+  async function checkExpiredPayments() {
+    const depositsResult = await getDeposits();
+    for (const deposit of depositsResult.data) {
+      if (
+        deposit.status === "waiting" &&
+        deposit.result?.expiration_estimate_date
+      ) {
+        console.log("working", deposit.result.expiration_estimate_date);
+        const expiryDate = new Date(deposit.result.expiration_estimate_date);
+        console.log(new Date() > expiryDate);
+        if (new Date() > expiryDate) {
+          await updatePaymentStatus(deposit._id, "expired");
+          setRefreshStatus((prev) => !prev);
+          setStatus(null);
+          setStatusType(null);
         }
-      });
-    };
-
-    const interval = setInterval(checkExpiredPayments, 60000); // Check every minute
-    return () => clearInterval(interval);
-  }, [deposits]);
+      }
+    }
+  }
+  useEffect(() => {
+    checkExpiredPayments();
+  }, []);
 
   const handleDeposit = async () => {
     if (
@@ -122,8 +133,8 @@ export default function BillingPage() {
       toast.error("Minimum deposit amount is $11");
       return;
     }
-
     setLoading(true);
+    setError(null);
     try {
       const res = await createPayment(parseFloat(depositAmount));
       if (res?.error) {
@@ -132,7 +143,24 @@ export default function BillingPage() {
       }
       setShowDepositModal(false);
       setDepositAmount("");
+      setStatusType("payment");
+      setStatus(res.data.result);
       setRefreshStatus((prev) => !prev);
+      // After payment is created, poll for confirmation
+      setTimeout(async () => {
+        const statusRes = await getSubscriptionStatus();
+        if (statusRes?.data?.type === "payment-completed") {
+          setConfirmationType("success");
+          setConfirmationData(statusRes.data.result);
+          setStatusType(null);
+          setStatus(null);
+        } else if (statusRes?.data?.type === "payment-expired") {
+          setConfirmationType("failure");
+          setConfirmationData(statusRes.data.result);
+          setStatusType(null);
+          setStatus(null);
+        }
+      }, 10000); // Poll after 10 seconds (adjust as needed)
     } catch (err) {
       setError(err.message || "Could not process deposit.");
     } finally {
@@ -145,9 +173,33 @@ export default function BillingPage() {
     return <Loader />;
   }
 
+  // Show error message if error exists
+  if (error) {
+    return (
+      <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden items-center justify-center">
+        <Sidebar />
+        <main className="flex-1 flex flex-col items-center justify-center">
+          <div className="bg-[#1e2233] rounded-2xl shadow-xl px-12 py-12 flex flex-col items-center gap-8 border border-[#23293a] max-w-2xl w-full">
+            <h2 className="text-2xl font-bold text-[#ff7043] mb-2">Error</h2>
+            <p className="text-red-400 text-center">{error}</p>
+            <button
+              className="px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 mt-4"
+              onClick={() => {
+                setError(null);
+                setRefreshStatus((prev) => !prev);
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   // Payment in progress UI
   if (statusType === "payment") {
-    const pay = status;
+    const pay = status?.result || {};
     return (
       <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
         <Sidebar />
@@ -223,7 +275,7 @@ export default function BillingPage() {
               <div className="bg-[#23293a] rounded-lg px-4 py-3 text-sm text-gray-400 flex flex-col items-center">
                 <span className="text-gray-400">Payment Status</span>
                 <span className="text-white capitalize">
-                  {pay.status || "--"}
+                  {status?.status || "--"}
                 </span>
               </div>
             </div>
@@ -250,6 +302,101 @@ export default function BillingPage() {
     );
   }
 
+  // Show payment confirmation/failure
+  if (confirmationType === "success") {
+    return (
+      <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden items-center justify-center">
+        <Sidebar />
+        <main className="flex-1 flex flex-col items-center justify-center">
+          <div className="bg-[#1e2233] rounded-2xl shadow-xl px-12 py-12 flex flex-col items-center gap-8 border border-[#23293a] max-w-2xl w-full">
+            <h2 className="text-2xl font-bold text-green-400 mb-2">
+              Payment Successful!
+            </h2>
+            <p className="text-white text-center">
+              Your payment was confirmed and your balance has been updated.
+            </p>
+            <div className="mt-4 text-gray-300 text-sm">
+              <div>
+                Amount:{" "}
+                <span className="font-bold">
+                  {confirmationData?.pay_amount}{" "}
+                  {confirmationData?.pay_currency?.toUpperCase()}
+                </span>
+              </div>
+              <div>
+                Network:{" "}
+                <span className="font-bold">{confirmationData?.network}</span>
+              </div>
+              <div>
+                Invoice ID:{" "}
+                <span className="font-mono">
+                  {confirmationData?.invoice_id || "--"}
+                </span>
+              </div>
+            </div>
+            <button
+              className="px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 mt-4"
+              onClick={() => {
+                setConfirmationType(null);
+                setConfirmationData(null);
+                setRefreshStatus((prev) => !prev);
+              }}
+            >
+              Back to Billing
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+  if (confirmationType === "failure") {
+    return (
+      <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden items-center justify-center">
+        <Sidebar />
+        <main className="flex-1 flex flex-col items-center justify-center">
+          <div className="bg-[#1e2233] rounded-2xl shadow-xl px-12 py-12 flex flex-col items-center gap-8 border border-[#23293a] max-w-2xl w-full">
+            <h2 className="text-2xl font-bold text-red-400 mb-2">
+              Payment Failed or Expired
+            </h2>
+            <p className="text-white text-center">
+              Your payment was not confirmed. Please try again or contact
+              support if you were charged.
+            </p>
+            <div className="mt-4 text-gray-300 text-sm">
+              <div>
+                Amount:{" "}
+                <span className="font-bold">
+                  {confirmationData?.pay_amount}{" "}
+                  {confirmationData?.pay_currency?.toUpperCase()}
+                </span>
+              </div>
+              <div>
+                Network:{" "}
+                <span className="font-bold">{confirmationData?.network}</span>
+              </div>
+              <div>
+                Invoice ID:{" "}
+                <span className="font-mono">
+                  {confirmationData?.invoice_id || "--"}
+                </span>
+              </div>
+            </div>
+            <button
+              className="px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 mt-4"
+              onClick={() => {
+                setConfirmationType(null);
+                setConfirmationData(null);
+                setRefreshStatus((prev) => !prev);
+              }}
+            >
+              Back to Billing
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   // Main billing page UI
   return (
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
@@ -265,8 +412,13 @@ export default function BillingPage() {
             </p>
           </div>
           <button
-            onClick={() => setShowDepositModal(true)}
-            className="px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200"
+            onClick={() => {
+              if (statusType !== "payment") setShowDepositModal(true);
+            }}
+            className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${
+              statusType === "payment" ? "opacity-50 cursor-not-allowed" : ""
+            }`}
+            disabled={statusType === "payment"}
           >
             Deposit Funds
           </button>
@@ -285,7 +437,12 @@ export default function BillingPage() {
               Last Payment
             </span>
             <span className="text-3xl font-bold">
-              {deposits.length > 0 ? `${deposits[0].amount} USD` : "--"}
+              {(() => {
+                const lastFinished = deposits.find(
+                  (d) => d.status === "finished"
+                );
+                return lastFinished ? `${lastFinished.amount} USD` : "--";
+              })()}
             </span>
             <span className="text-gray-400">Amount</span>
           </div>
@@ -336,10 +493,13 @@ export default function BillingPage() {
                       className="hover:bg-[#23293a] transition-colors"
                     >
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-                        {new Date(deposit.createdAt).toLocaleString()}
+                        {deposit.createdAt
+                          ? new Date(deposit.createdAt).toLocaleString()
+                          : "--"}
                       </td>
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-                        {deposit.amount} {deposit.currency?.toUpperCase()}
+                        {deposit.amount ?? "--"}{" "}
+                        {deposit.currency?.toUpperCase() ?? "--"}
                       </td>
                       <td className="px-4 py-2 font-semibold capitalize whitespace-nowrap">
                         <span
@@ -354,7 +514,7 @@ export default function BillingPage() {
                               : "text-gray-300"
                           }
                         >
-                          {deposit.status}
+                          {deposit.status ?? "--"}
                         </span>
                       </td>
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
@@ -373,7 +533,7 @@ export default function BillingPage() {
                             onClick={() => {
                               setShowDepositModal(false);
                               setStatusType("payment");
-                              setStatus(deposit.result);
+                              setStatus(deposit ?? {});
                             }}
                             className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-[#23293a] transition-colors"
                             title="View payment details"
@@ -409,7 +569,7 @@ export default function BillingPage() {
         </section>
 
         {/* Deposit Modal */}
-        {showDepositModal && (
+        {showDepositModal && statusType !== "payment" && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-[#1e2233] rounded-2xl p-8 max-w-md w-full mx-4">
               <div className="flex justify-between items-center mb-4">
@@ -483,6 +643,22 @@ export default function BillingPage() {
           </div>
         )}
       </main>
+      <a
+        href="https://t.me/your_channel"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-5 right-5 z-50 p-2 rounded-full bg-[#0088cc] hover:bg-[#0077b5] transition-all duration-300 shadow-lg hover:shadow-xl"
+        aria-label="Join us on Telegram"
+      >
+        <svg
+          className="w-5 h-5 text-white"
+          fill="currentColor"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.14.18-.357.223-.535.223l.19-2.694 4.904-4.43c.213-.19-.047-.295-.327-.105L9.32 13.617l-2.53-.786c-.55-.172-.56-.557.127-.824l9.873-3.801c.456-.204.856.11.104.015z" />
+        </svg>
+      </a>
     </div>
   );
 }

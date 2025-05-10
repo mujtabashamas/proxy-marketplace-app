@@ -181,9 +181,7 @@ export async function POST(request) {
 
     const { paymentId, status } = await request.json();
 
-    const payment = await paymentModel.findOne({
-      orderId: paymentId,
-    });
+    const payment = await paymentModel.findById(paymentId);
     if (!payment) {
       return NextResponse.json(
         { message: "Payment not found", data: null, error: true },

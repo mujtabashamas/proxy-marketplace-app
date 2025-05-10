@@ -67,7 +67,7 @@ export async function GET(request) {
     const deposits = await paymentModel
       .find({
         userId: userId, // Filter by the authenticated user's ID
-        // status: "finished", // Filter by status 'finished'
+        status: { $in: ["finished", "waiting"] }, // Filter by status 'finished'
       })
       .sort({ createdAt: -1 }); // Sort by newest first
     // .select("-result -userId -amount -currency"); // Select fields to return, exclude sensitive/internal ones

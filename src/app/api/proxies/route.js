@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { userModel } from "@/models/user.model";
+import { modemModel } from "@/models/modem.model";
 
 export async function GET(request) {
   try {
@@ -36,16 +37,20 @@ export async function GET(request) {
     }
 
     const userProducts = await digitalProductModel
-      .find({ _id: { $in: user.digitalProductsIds } })
+      .find({ _id: { $in: user.digitalProducts } })
+      .populate("modemId")
       .sort({ createdAt: -1 });
 
     const allProducts = await digitalProductModel
-      .find({ userId: null, archived: false })
-      .sort({ createdAt: -1 });
+      .find({ userId: null })
+      .populate("modemId");
 
     return NextResponse.json({
       message: "digital products fetched successfully",
-      data: { "All Products": allProducts, "User Products": userProducts },
+      data: {
+        UserProducts: userProducts,
+        AllProducts: allProducts,
+      },
       error: false,
     });
   } catch (error) {

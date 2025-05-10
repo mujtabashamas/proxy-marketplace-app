@@ -54,12 +54,13 @@ async function authenticateUser(request) {
 // GET port information and stats
 export async function GET(request) {
   try {
-    await mongoConnect();
     const authResult = await authenticateUser(request);
 
     if (!authResult.isValid) {
       return authResult; // Return the error response
     }
+
+    await mongoConnect();
 
     const { searchParams } = new URL(request.url);
     const portID = searchParams.get("portID");
@@ -72,10 +73,10 @@ export async function GET(request) {
         { status: 400 }
       );
     }
-    const digitalProduct = await digitalProductModel.find({
-      userId: authResult.userId,
+    const digitalProduct = await digitalProductModel.findOne({
       portID,
     });
+    console.log(digitalProduct);
 
     if (digitalProduct && digitalProduct.length <= 0) {
       return NextResponse.json(
@@ -83,15 +84,24 @@ export async function GET(request) {
         { status: 400 }
       );
     }
+
+    console.log(digitalProduct.serverId);
     const server = await serverModel.findById(digitalProduct.serverId);
     const auth = {
       username: server.username,
       password: server.password,
       baseURL: server.url,
     };
+    // Get basic port info - find which modem has this port
+    const modems = await modemModel.find({
+      sourceServer: digitalProduct.serverId,
+    });
+
+    // Find the port in the modem's proxies array
+    const modem = modems[0];
 
     // Get all port information
-    const ipRotationLog = await ProxySDK.getIPRotationLog(auth, portID);
+    const ipRotationLog = await ProxySDK.getIPRotationLog(auth, modem.imei);
     let bandwidth;
     if (!startDate || !endDate) {
       bandwidth = await ProxySDK.getPortBandwidth(auth, portID);
@@ -105,11 +115,6 @@ export async function GET(request) {
     }
     const topHosts = await ProxySDK.getTopHosts(auth, portID);
 
-    // Get basic port info - find which modem has this port
-    const modems = await modemModel.find({
-      "proxies.portID": portID,
-    });
-
     if (modems.length === 0) {
       return NextResponse.json(
         { message: "Port not found", data: null, error: true },
@@ -117,18 +122,14 @@ export async function GET(request) {
       );
     }
 
-    // Find the port in the modem's proxies array
-    const modem = modems[0];
-    const portInfo = modem.proxies.find((p) => p.portID === portID);
-
     const result = {
       message: "Port information retrieved successfully",
       data: {
-        port: portInfo,
+        port: digitalProduct,
         modem: {
-          _id: modem._id,
-          imei: modem.imei,
-          nick: modem.nick,
+          _id: modem?._id,
+          imei: modem?.imei,
+          nick: modem?.nick,
         },
         ipRotationLog: ipRotationLog.data,
         bandwidth: bandwidth.data,
@@ -136,6 +137,8 @@ export async function GET(request) {
       },
       error: null,
     };
+
+    console.log(result);
 
     return NextResponse.json({
       message: result.message,
@@ -158,7 +161,7 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     await mongoConnect();
-    const authResult = await authenticateAdmin(request);
+    const authResult = await authenticateUser(request);
 
     if (!authResult.isValid) {
       return authResult; // Return the error response
@@ -169,10 +172,11 @@ export async function POST(request) {
       portID,
       IMEI,
       portName,
-      http_port,
-      socks_port,
       proxy_login,
       proxy_password,
+      http_port,
+      socks_port,
+      white_list,
     } = body;
 
     const portData = {
@@ -183,16 +187,17 @@ export async function POST(request) {
       socks_port,
       proxy_login,
       proxy_password,
+      white_list,
     };
 
     if (
       !portData.IMEI &&
       !portData.http_port &&
       !portData.portID &&
-      portData.portName &&
-      portData.proxy_login &&
-      portData.proxy_password &&
-      portData.socks_port
+      !portData.portName &&
+      !portData.proxy_login &&
+      !portData.proxy_password &&
+      !portData.socks_port
     ) {
       return NextResponse.json(
         {
@@ -204,6 +209,8 @@ export async function POST(request) {
         { status: 400 }
       );
     }
+
+    console.log("portData", portData);
 
     const modem = await modemModel.findOne({ imei: portData.IMEI });
     const server = await serverModel.findById(modem.sourceServer);
@@ -235,7 +242,9 @@ export async function POST(request) {
 
     if (modem) {
       // Extract domain from server URL or use default
-      const server = await serverModel.findById(modem.sourceServer);
+
+      console.log(modem);
+      const server = await serverModel.findById(modem?.sourceServer);
       const domain = server?.url || "example.com";
 
       // Check if a digital product already exists for this port
@@ -256,6 +265,7 @@ export async function POST(request) {
         modemId: modem._id,
         serverId: modem.sourceServer,
         portName: portData.portName,
+        ipWhitelist: portData.white_list,
       };
 
       if (existingProduct) {
