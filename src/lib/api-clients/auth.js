@@ -72,3 +72,29 @@ export const getBalance = async () => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const updatePassword = async (
+  currentPassword,
+  newPassword,
+  newPasswordConfirm
+) => {
+  try {
+    const response = await privateAxios.patch("/auth/update-password", {
+      currentPassword,
+      newPassword,
+      newPasswordConfirm,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const updateUser = async (data) => {
+  try {
+    const response = await privateAxios.patch("/auth/update-profile", data);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

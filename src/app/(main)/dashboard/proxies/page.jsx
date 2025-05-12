@@ -53,10 +53,9 @@ export default function ProxiesPage() {
               const inVal = res.data.bandwidth.bandwidth_bytes_month_in;
               const outVal = res.data.bandwidth.bandwidth_bytes_month_out;
 
-              inSum = inVal.split(" ")[0];
-              outSum = outVal.split(" ")[0];
-              total +=
-                Number(inVal.split(" ")[0]) + Number(outVal.split(" ")[0]);
+              inSum += Number(inVal.split(" ")[0]);
+              outSum += Number(outVal.split(" ")[0]);
+              total += inSum + outSum;
             }
           });
           console.log(total, inSum, outSum);
@@ -428,14 +427,14 @@ export default function ProxiesPage() {
                     <span className="text-gray-400">IP Address:</span>{" "}
                     {viewDetails.port?.ipAddress}
                   </p>
-                  <p>
+                  {/* <p>
                     <span className="text-gray-400">Country:</span>{" "}
                     {viewDetails.port?.country}
-                  </p>
-                  <p>
+                  </p> */}
+                  {/* <p>
                     <span className="text-gray-400">Region:</span>{" "}
                     {viewDetails.port?.region}
-                  </p>
+                  </p> */}
                   <p>
                     <span className="text-gray-400">Carrier:</span>{" "}
                     {viewDetails.port?.carrier}

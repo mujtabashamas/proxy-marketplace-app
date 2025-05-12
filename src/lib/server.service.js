@@ -83,9 +83,9 @@ export async function syncPortsForModem(modem) {
         ? port.http_creds.split(":")[1].replace("//", "")
         : "example.com";
       const portDetails = {
-        country: port.country || "USA",
+        // country: port.country || "USA",
         carrier: port.carrier || modem.provider || "Unknown",
-        region: port.region || "Florida",
+        // region: port.region || "Florida",
         ipAddress: domain,
         portHttp: parseInt(port.HTTP_PORT) || 0,
         portSocks5: parseInt(port.SOCKS_PORT) || 0,
@@ -128,7 +128,7 @@ export async function syncPortsForModem(modem) {
 // For a given server, sync all modems, and for each modem, sync its ports
 export async function syncServerAll(server) {
   await mongoConnect();
-  await settingModel.findOneAndUpdate(
+  const settings = await settingModel.findOneAndUpdate(
     { syncAll: false },
     { $set: { syncAll: true } }
   );
@@ -197,9 +197,9 @@ export async function syncServerAll(server) {
               ? port.http_creds.split(":")[1].replace("//", "")
               : "example.com";
             const portDetails = {
-              country: port.country || "USA",
+              // country: port.country || "USA",
               carrier: port.carrier || modem.provider || "Unknown",
-              region: port.region || "Florida",
+              // region: port.region || "Florida",
               ipAddress: domain,
               portID: port.portID,
               portName: port.portName || "Unknown",
@@ -208,12 +208,14 @@ export async function syncServerAll(server) {
               username: port.LOGIN || "proxy",
               password: port.PASSWORD || "proxy",
               proxyType: "mobile",
-              expirationDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
               status: "active",
               result: port || {},
+              bandwidthlimin: settings.defaultSettings.downloadLimit || 0,
+              bandwidthlimout: settings.defaultSettings.uploadLimit || 0,
+              bw_quota: settings.defaultSettings.quota || 0,
+              pricing: settings.pricing || {},
             };
             const existingProduct = await digitalProductModel.findOne({
-              ipAddress: portDetails.ipAddress,
               portHttp: portDetails.portHttp,
             });
             if (existingProduct) {
@@ -224,14 +226,6 @@ export async function syncServerAll(server) {
                   serverId: server._id,
                   lastUpdated: new Date(),
                 },
-              });
-
-              await modemModel.findByIdAndUpdate(modemDoc._id, {
-                $addToSet: { digitalProducts: existingProduct._id },
-              });
-
-              await serverModel.findByIdAndUpdate(server._id, {
-                $addToSet: { digitalProducts: existingProduct._id },
               });
             } else {
               const createdProduct = await digitalProductModel.create({

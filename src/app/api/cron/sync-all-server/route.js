@@ -69,9 +69,9 @@ export async function GET() {
                 ? port.http_creds.split(":")[1].replace("//", "")
                 : "example.com";
               const portDetails = {
-                country: port.country || "USA",
+                // country: port.country || "USA",
                 carrier: port.carrier || modem.provider || "Unknown",
-                region: port.region || "Florida",
+                // region: port.region || "Florida",
                 ipAddress: domain,
                 portHttp: parseInt(port.HTTP_PORT) || 0,
                 portSocks5: parseInt(port.SOCKS_PORT) || 0,

@@ -166,6 +166,7 @@ export const getAdminPorts = async (params = {}) => {
   }
 };
 
+// When adding a new port, the backend will generate unique credentials (portID, username, password, ports) if not provided.
 export const updateAdminPort = async (portData) => {
   try {
     const response = await privateAxios.post(`/admin/port`, portData);
@@ -208,6 +209,30 @@ export const assignAdminPort = async (portID, userId) => {
 export const updateAdminUserBalance = async () => {
   try {
     const response = await privateAxios.get(`/admin/get-users-balance`);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+// --- Settings ---
+// Get admin settings (pricing and default bandwidth/quota)
+export const getAdminSettings = async () => {
+  try {
+    const response = await privateAxios.get("/admin/setting");
+    // returns { pricing, defaultSettings }
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+// Update admin settings (pricing and default bandwidth/quota)
+export const updateAdminSettings = async (settings) => {
+  try {
+    // settings can include: daily, weekly, monthly, uploadLimit, downloadLimit, quota
+    const response = await privateAxios.patch("/admin/setting", settings);
+    // returns { pricing, defaultSettings }
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";

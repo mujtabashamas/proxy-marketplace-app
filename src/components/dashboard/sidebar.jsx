@@ -11,6 +11,7 @@ import {
   FiEyeOff,
   FiLoader,
   FiShoppingCart,
+  FiUser,
 } from "react-icons/fi";
 import { getBalance, logout } from "@/lib/api-clients/auth";
 
@@ -19,11 +20,18 @@ const menu = [
   { href: "/dashboard/proxies", label: "Proxies", icon: <FiServer /> },
   { href: "/dashboard/billing", label: "Billing", icon: <FiCreditCard /> },
   { href: "/dashboard/store", label: "Store", icon: <FiShoppingCart /> },
+  { href: "/dashboard/account", label: "Account", icon: <FiUser /> },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const [showBalance, setShowBalance] = useState(true);
+  const [showBalance, setShowBalance] = useState(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem("showBalance");
+      return stored === null ? true : stored === "true";
+    }
+    return true;
+  });
   const [balanceData, setBalanceData] = useState({
     balance: null,
     loading: true,
@@ -55,8 +63,20 @@ export default function Sidebar() {
   const toggleBalanceVisibility = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setShowBalance(!showBalance);
+    setShowBalance((prev) => {
+      localStorage.setItem("showBalance", !prev);
+      return !prev;
+    });
   };
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem("showBalance");
+      if (stored !== null) {
+        setShowBalance(stored === "true");
+      }
+    }
+  }, []);
 
   return (
     <aside className="h-screen w-64 bg-gradient-to-b from-[#181d28] to-[#23293a] shadow-xl flex flex-col py-8 px-6 sticky top-0 z-30">

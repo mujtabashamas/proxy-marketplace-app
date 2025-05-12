@@ -4,19 +4,21 @@ import Sidebar from "@/components/dashboard/sidebar";
 import { useEffect, useState } from "react";
 import { getProxies } from "@/lib/api-clients/proxies";
 import { getBalance } from "@/lib/api-clients/auth";
-import {
-  FaGlobe,
-  FaMapMarkerAlt,
-  FaNetworkWired,
-  FaKey,
-  FaDollarSign,
-} from "react-icons/fa";
+import { FaGlobe, FaMapMarkerAlt, FaKey, FaDollarSign } from "react-icons/fa";
+import { purchaseDigitalProduct } from "@/lib/api-clients/billing";
+import { FiLoader } from "react-icons/fi";
 
 export default function StorePage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showToast, setShowToast] = useState(false);
   const [balance, setBalance] = useState(0);
+  const [purchaseLoading, setPurchaseLoading] = useState(false);
+  const [purchaseLoadingId, setPurchaseLoadingId] = useState(null);
+  const [buyModal, setBuyModal] = useState({ open: false, proxy: null });
+  const [selectedDuration, setSelectedDuration] = useState("daily");
+
   useEffect(() => {
     setLoading(true);
     getProxies()
@@ -33,6 +35,32 @@ export default function StorePage() {
       })
       .catch((err) => setError(err.message));
   }, []);
+
+  const handleBuy = (proxy) => {
+    setBuyModal({ open: true, proxy });
+    setSelectedDuration("daily");
+  };
+
+  const handleConfirmBuy = async () => {
+    if (!buyModal.proxy) return;
+    setPurchaseLoadingId(buyModal.proxy._id);
+    setPurchaseLoading(true);
+    try {
+      const res = await purchaseDigitalProduct(
+        buyModal.proxy._id,
+        selectedDuration
+      );
+      if (res.error) throw new Error(res.message);
+      setPurchaseLoading(false);
+      setBuyModal({ open: false, proxy: null });
+      // Optionally refresh products or balance here
+    } catch (err) {
+      setPurchaseLoading(false);
+      setError(err.message);
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 1500);
+    }
+  };
 
   return (
     <>
@@ -56,10 +84,6 @@ export default function StorePage() {
               <div className="text-gray-400 text-center py-20 text-xl font-semibold">
                 Loading available proxies...
               </div>
-            ) : error ? (
-              <div className="text-red-400 text-center py-20 text-xl font-semibold">
-                {error}
-              </div>
             ) : products.length === 0 ? (
               <div className="text-gray-400 text-center py-20 text-xl font-semibold">
                 No proxies available for purchase.
@@ -75,21 +99,39 @@ export default function StorePage() {
                       <span className="text-lg font-bold text-white truncate">
                         {proxy.portName || "Proxy"}
                       </span>
-                      <span className="flex items-center gap-1 text-yellow-400 font-bold text-base bg-[#181d28]/80 px-3 py-1 rounded-full shadow-sm">
-                        <FaDollarSign className="inline-block text-yellow-400" />
-                        {proxy.price || 10}
-                      </span>
                     </div>
+                    {/* Pricing Details */}
                     <div className="flex flex-wrap gap-2 text-xs text-gray-300 mb-2">
-                      <span className="flex items-center gap-1 bg-[#23293a]/60 px-2 py-1 rounded-full">
-                        <FaGlobe className="text-blue-300" />{" "}
-                        {proxy.country || "N/A"}
+                      <span className="bg-[#23293a]/60 px-2 py-1 rounded-full">
+                        Daily:{" "}
+                        <span className="text-yellow-400 font-semibold ml-1">
+                          ${proxy.prices?.daily ?? "--"}
+                        </span>
                       </span>
-                      <span className="flex items-center gap-1 bg-[#23293a]/60 px-2 py-1 rounded-full">
-                        <FaMapMarkerAlt className="text-green-300" />{" "}
-                        {proxy.region || "N/A"}
+                      <span className="bg-[#23293a]/60 px-2 py-1 rounded-full">
+                        Weekly:{" "}
+                        <span className="text-yellow-400 font-semibold ml-1">
+                          ${proxy.prices?.weekly ?? "--"}
+                        </span>
+                      </span>
+                      <span className="bg-[#23293a]/60 px-2 py-1 rounded-full">
+                        Monthly:{" "}
+                        <span className="text-yellow-400 font-semibold ml-1">
+                          ${proxy.prices?.monthly ?? "--"}
+                        </span>
                       </span>
                     </div>
+                    {/* Only show modem nickname/IMEI if available */}
+                    {proxy.modemId && (
+                      <div className="flex flex-wrap gap-2 text-xs text-gray-300 mb-2">
+                        <span className="bg-[#23293a]/60 px-2 py-1 rounded-full">
+                          Modem:{" "}
+                          <span className="text-white ml-1">
+                            {proxy.modemId.nick || proxy.modemId.imei || "--"}
+                          </span>
+                        </span>
+                      </div>
+                    )}
                     <div className="flex flex-col gap-1 text-gray-200 text-xs bg-[#23293a]/40 rounded-lg p-3 mb-2">
                       <span className="flex items-center gap-2">
                         <FaKey className="text-orange-400" />{" "}
@@ -111,14 +153,21 @@ export default function StorePage() {
                     </div>
                     <button
                       className={`mt-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg shadow transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-yellow-400/50 ${
-                        balance < (proxy.price || 10)
+                        balance < (proxy.prices.daily || 0)
                           ? "opacity-50 cursor-not-allowed"
                           : ""
                       }`}
-                      disabled={balance < (proxy.price || 10)}
-                      // onClick={() => handleBuy(proxy)}
+                      disabled={balance < (proxy.prices.daily || 0)}
+                      onClick={() => handleBuy(proxy)}
                     >
-                      Buy Now
+                      {purchaseLoading && purchaseLoadingId === proxy._id ? (
+                        <div className="flex justify-center items-center gap-2">
+                          <FiLoader className="animate-spin" />
+                          <span>Loading...</span>
+                        </div>
+                      ) : (
+                        "Buy Now"
+                      )}
                     </button>
                   </div>
                 ))}
@@ -143,6 +192,84 @@ export default function StorePage() {
           </svg>
         </a>
       </div>
+      {/* Buy Modal */}
+      {buyModal.open && buyModal.proxy && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+          <div className="bg-[#181d28] rounded-xl p-8 max-w-sm w-full border border-[#23293a] shadow-2xl">
+            <h3 className="text-xl font-bold mb-4 text-yellow-400">
+              Select Duration
+            </h3>
+            <div className="flex flex-col gap-3 mb-6">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="duration"
+                  value="daily"
+                  checked={selectedDuration === "daily"}
+                  onChange={() => setSelectedDuration("daily")}
+                  className="accent-yellow-500"
+                />
+                <span className="font-semibold">Day</span>
+                <span className="ml-auto text-gray-400">
+                  ${buyModal.proxy.prices?.daily || buyModal.proxy.price || 10}
+                </span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="duration"
+                  value="weekly"
+                  checked={selectedDuration === "weekly"}
+                  onChange={() => setSelectedDuration("weekly")}
+                  className="accent-yellow-500"
+                />
+                <span className="font-semibold">Week</span>
+                <span className="ml-auto text-gray-400">
+                  ${buyModal.proxy.prices?.weekly || "--"}
+                </span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="duration"
+                  value="monthly"
+                  checked={selectedDuration === "monthly"}
+                  onChange={() => setSelectedDuration("monthly")}
+                  className="accent-yellow-500"
+                />
+                <span className="font-semibold">Month</span>
+                <span className="ml-auto text-gray-400">
+                  ${buyModal.proxy.prices?.monthly || "--"}
+                </span>
+              </label>
+            </div>
+            <div className="flex gap-4 justify-end">
+              <button
+                onClick={() => setBuyModal({ open: false, proxy: null })}
+                className="bg-gray-700 text-white px-4 py-2 rounded"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmBuy}
+                className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
+                disabled={purchaseLoading}
+              >
+                {purchaseLoading ? (
+                  <FiLoader className="animate-spin inline-block mr-2" />
+                ) : null}
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Toast Notification */}
+      {showToast && error && (
+        <div className="fixed bottom-5 right-5 z-50 bg-red-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-fade-in-out pointer-events-none min-w-[220px] flex items-center justify-center">
+          {error}
+        </div>
+      )}
     </>
   );
 }

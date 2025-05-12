@@ -16,6 +16,7 @@ export default function AdminPortsPage() {
   const [editModem, setEditModem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [deleteWarning, setDeleteWarning] = useState(null);
   const [search, setSearch] = useState("");
   const [viewDetails, setViewDetails] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -28,10 +29,12 @@ export default function AdminPortsPage() {
   const [assignPort, setAssignPort] = useState(null);
   const [assigningPort, setAssigningPort] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
+  const [viewLoadingId, setViewLoadingId] = useState(null);
 
   useEffect(() => {
     fetchPorts();
     fetchUsers();
+
     // eslint-disable-next-line
   }, []);
 
@@ -110,6 +113,13 @@ export default function AdminPortsPage() {
     setShowBandwidthForm(true);
   };
   const handleDelete = async (port) => {
+    if (port.userId) {
+      setDeleteWarning(
+        "Cannot delete: This port is assigned to a user. Unassign it first."
+      );
+      setTimeout(() => setDeleteWarning(null), 2000);
+      return;
+    }
     if (!window.confirm("Are you sure you want to delete this port?")) return;
     setLoading(true);
     try {
@@ -159,6 +169,7 @@ export default function AdminPortsPage() {
 
   const handleSave = async (form) => {
     setLoading(true);
+    setShowForm(false);
     try {
       let data;
       console.log(form);
@@ -196,11 +207,14 @@ export default function AdminPortsPage() {
   };
 
   const handleViewDetails = async (portID) => {
+    setViewLoadingId(portID);
     try {
       const response = await getAdminPorts(`?portId=${portID}`);
       setViewDetails(response?.data);
     } catch (error) {
       setError("Failed to load port details");
+    } finally {
+      setViewLoadingId(null);
     }
   };
 
@@ -359,6 +373,25 @@ export default function AdminPortsPage() {
               </div>
             </div>
           )}
+          {deleteWarning && (
+            <div className="mb-4 p-3 rounded-lg bg-yellow-900/70 text-yellow-300 flex items-center gap-2">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M13 16h-1v-4h-1m1-4h.01M12 8v4m0 4h.01M12 20a8 8 0 100-16 8 8 0 000 16z"
+                />
+              </svg>
+              {deleteWarning}
+            </div>
+          )}
           {loading ? (
             <span className="text-gray-400 text-lg">Loading ports...</span>
           ) : ports.length === 0 ? (
@@ -468,8 +501,31 @@ export default function AdminPortsPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm flex gap-2">
                         <button
                           onClick={() => handleViewDetails(port.portID)}
-                          className="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer"
+                          className="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer flex items-center gap-2"
+                          disabled={viewLoadingId === port.portID}
                         >
+                          {viewLoadingId === port.portID ? (
+                            <svg
+                              className="animate-spin h-4 w-4"
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                            >
+                              <circle
+                                className="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                              ></circle>
+                              <path
+                                className="opacity-75"
+                                fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                              ></path>
+                            </svg>
+                          ) : null}
                           View
                         </button>
                         <button
@@ -539,7 +595,7 @@ export default function AdminPortsPage() {
                               >
                                 <path
                                   fillRule="evenodd"
-                                  d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+                                  d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
                                   clipRule="evenodd"
                                 />
                               </svg>
@@ -608,14 +664,14 @@ export default function AdminPortsPage() {
                       <span className="text-gray-400">IP Address:</span>{" "}
                       {viewDetails.port?.ipAddress}
                     </p>
-                    <p>
+                    {/* <p>
                       <span className="text-gray-400">Country:</span>{" "}
                       {viewDetails.port?.country}
-                    </p>
-                    <p>
+                    </p> */}
+                    {/* <p>
                       <span className="text-gray-400">Region:</span>{" "}
                       {viewDetails.port?.region}
-                    </p>
+                    </p> */}
                     <p>
                       <span className="text-gray-400">Carrier:</span>{" "}
                       {viewDetails.port?.carrier}
@@ -936,7 +992,6 @@ export default function AdminPortsPage() {
                           type="text"
                           name="portID"
                           className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                          required
                         />
                       </div>
                       <div>
@@ -982,7 +1037,6 @@ export default function AdminPortsPage() {
                       name="portHttp"
                       defaultValue={editPort?.portHttp}
                       className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                      required
                     />
                   </div>
                   <div>
@@ -994,7 +1048,6 @@ export default function AdminPortsPage() {
                       name="portSocks5"
                       defaultValue={editPort?.portSocks5}
                       className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                      required
                     />
                   </div>
                   <div>
@@ -1004,7 +1057,6 @@ export default function AdminPortsPage() {
                       name="username"
                       defaultValue={editPort?.username}
                       className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                      required
                     />
                   </div>
                   <div>
@@ -1014,7 +1066,6 @@ export default function AdminPortsPage() {
                       name="password"
                       defaultValue={editPort?.password}
                       className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                      required
                     />
                   </div>
                   {editPort && (
@@ -1062,6 +1113,15 @@ export default function AdminPortsPage() {
                     </>
                   )}
                 </div>
+                {!editPort && (
+                  <div className="col-span-2 text-xs text-gray-400 mt-2">
+                    <span className="bg-blue-900/50 text-blue-300 px-2 py-1 rounded-md mr-1">
+                      Note:
+                    </span>
+                    If left blank, credentials (Port ID, HTTP/SOCKS5 ports,
+                    Username, Password) will be auto-generated and unique.
+                  </div>
+                )}
                 <div className="flex justify-end gap-3 mt-6">
                   <button
                     type="button"

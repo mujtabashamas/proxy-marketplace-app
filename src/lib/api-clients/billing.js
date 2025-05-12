@@ -50,3 +50,18 @@ export const updatePaymentStatus = async (paymentId, status) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const purchaseDigitalProduct = async (productId, duration) => {
+  try {
+    const response = await privateAxios.post(
+      "/proxies/purchase-digital-product",
+      {
+        productId,
+        duration,
+      }
+    );
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

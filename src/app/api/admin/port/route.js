@@ -9,6 +9,7 @@ import ProxySDK from "@/proxy-sdk";
 import { serverModel } from "@/models/server.model";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { randomUUID } from "crypto";
+import crypto from "crypto";
 
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
@@ -208,8 +209,8 @@ export async function GET(request) {
         $or: [
           { portName: { $regex: searchQuery, $options: "i" } },
           { carrier: { $regex: searchQuery, $options: "i" } },
-          { country: { $regex: searchQuery, $options: "i" } },
-          { region: { $regex: searchQuery, $options: "i" } },
+          // { country: { $regex: searchQuery, $options: "i" } },
+          // { region: { $regex: searchQuery, $options: "i" } },
           { ipAddress: { $regex: searchQuery, $options: "i" } },
           { username: { $regex: searchQuery, $options: "i" } },
         ],
@@ -292,7 +293,7 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const {
+    let {
       portID,
       IMEI,
       portName,
@@ -301,6 +302,60 @@ export async function POST(request) {
       proxy_login,
       proxy_password,
     } = body;
+
+    // Generate unique credentials if not provided
+    async function generateUnique(field, generator, model, dbField) {
+      let value,
+        exists,
+        attempts = 0;
+      do {
+        value = generator();
+        exists = await model.findOne({ [dbField]: value });
+        attempts++;
+      } while (exists && attempts < 10);
+      return value;
+    }
+
+    if (!portID) {
+      portID = await generateUnique(
+        "portID",
+        () => `XENPORT_${Math.floor(100 + Math.random() * 900)}`,
+        digitalProductModel,
+        "portID"
+      );
+    }
+    if (!proxy_login) {
+      proxy_login = await generateUnique(
+        "proxy_login",
+        () => `user${Math.floor(100 + Math.random() * 900)}`,
+        digitalProductModel,
+        "username"
+      );
+    }
+    if (!proxy_password) {
+      proxy_password = await generateUnique(
+        "proxy_password",
+        () => `pass${Math.floor(1000 + Math.random() * 9000)}`,
+        digitalProductModel,
+        "password"
+      );
+    }
+    if (!http_port) {
+      http_port = await generateUnique(
+        "http_port",
+        () => Math.floor(8001 + Math.random() * (8999 - 8001 + 1)),
+        digitalProductModel,
+        "portHttp"
+      );
+    }
+    if (!socks_port) {
+      socks_port = await generateUnique(
+        "socks_port",
+        () => Math.floor(5001 + Math.random() * (5999 - 5001 + 1)),
+        digitalProductModel,
+        "portSocks5"
+      );
+    }
 
     const portData = {
       portID,

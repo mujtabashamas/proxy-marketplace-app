@@ -22,7 +22,7 @@ export default function AdminUserPage() {
   const [showForm, setShowForm] = useState(false);
   const [editServer, setEditServer] = useState(null);
   const [search, setSearch] = useState("");
-  const [syncData, setSyncData] = useState(false);
+  const [syncData, setSyncData] = useState(true);
   const [summary, setSummary] = useState({});
   const [buttonLoading, setButtonLoading] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);

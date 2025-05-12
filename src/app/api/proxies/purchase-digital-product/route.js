@@ -7,7 +7,11 @@ import mongoose from "mongoose";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { userModel } from "@/models/user.model";
 import { transferModel } from "@/models/transfer.model";
-import { getNowPaymentsToken, createTransfer } from "@/lib/nowpayment.service";
+import {
+  getNowPaymentsToken,
+  createTransfer,
+  getUserBalance,
+} from "@/lib/nowpayment.service";
 
 export async function POST(request) {
   try {
@@ -40,7 +44,7 @@ export async function POST(request) {
     }
 
     // Get product ID from request body
-    const { productId } = await request.json();
+    const { productId, duration } = await request.json();
 
     if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       return NextResponse.json(
@@ -49,6 +53,14 @@ export async function POST(request) {
       );
     }
 
+    if (!duration) {
+      return NextResponse.json(
+        { message: "Duration is required", data: null, error: true },
+        { status: 400 }
+      );
+    }
+
+    console.log(duration);
     // Find product
     const product = await digitalProductModel.findById(productId);
 
@@ -60,7 +72,7 @@ export async function POST(request) {
     }
 
     // Check if product is already purchased by user
-    if (user.digitalProductsIds.includes(productId)) {
+    if (user.digitalProducts.includes(productId)) {
       return NextResponse.json(
         { message: "You already own this product", data: null, error: true },
         { status: 400 }
@@ -84,7 +96,7 @@ export async function POST(request) {
       balance.data?.result?.balances?.["usdtbsc"]?.amount || user.balance;
 
     // Check if user has enough balance
-    if (balanceAmount < product.price) {
+    if (balanceAmount < product.prices[duration]) {
       return NextResponse.json(
         { message: "Insufficient balance", data: null, error: true },
         { status: 400 }
@@ -104,8 +116,9 @@ export async function POST(request) {
     const transferResponse = await createTransfer(
       user,
       tokenResponse.data,
-      product.price
+      product.prices[duration]
     );
+    console.log(transferResponse);
     if (transferResponse.error) {
       return NextResponse.json(
         {
@@ -120,7 +133,7 @@ export async function POST(request) {
     // Store transfer in database
     const transferData = new transferModel({
       userId: user._id,
-      amount: product.price,
+      amount: product.prices[duration],
       currency: "usdtbsc",
       status: "completed",
       result: transferResponse.data.result,
@@ -129,9 +142,19 @@ export async function POST(request) {
     await transferData.save();
 
     // Update user balance and add product to user's products
-    user.balance = balanceAmount - product.price;
-    user.digitalProductsIds.push(productId);
+    user.balance = balanceAmount - product.prices[duration];
+    user.digitalProducts.push(productId);
     user.transferId = transferData._id;
+    user.subscriptionExpiryDate = new Date(
+      new Date().getTime() +
+        (duration === "daily"
+          ? 1 * 24 * 60 * 60 * 1000
+          : duration === "weekly"
+          ? 7 * 24 * 60 * 60 * 1000
+          : duration === "monthly"
+          ? 30 * 24 * 60 * 60 * 1000
+          : 0)
+    );
     await user.save();
 
     // Update product with user ID
@@ -145,6 +168,7 @@ export async function POST(request) {
         transferId: transferResponse.data.id,
         transfer: transferData,
         remainingBalance: user.balance,
+        subscriptionExpiryDate: user.subscriptionExpiryDate,
       },
       error: false,
     });

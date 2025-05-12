@@ -1,13 +1,10 @@
-import { cookies } from "next/headers";
-import jwt from "jsonwebtoken";
-import { NextResponse } from "next/server";
 import axios from "axios";
 
 const NOW_PAYMENTS_EMAIL = process.env.NOW_PAYMENTS_EMAIL;
 const NOW_PAYMENTS_PASSWORD = process.env.NOW_PAYMENTS_PASSWORD;
 const NOW_PAYMENTS_BASE_URL = "https://api.nowpayments.io/v1";
 const NOW_PAYMENTS_API_KEY = process.env.NOW_PAYMENTS_API_KEY;
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
+const NOW_PAYMENT_PARTNER_ID = process.env.NOW_PAYMENT_PARTNER_ID;
 
 export const getNowPaymentsToken = async () => {
   try {
@@ -65,6 +62,8 @@ export const getUserBalance = async (id) => {
         },
       }
     );
+
+    console.log(resp?.data);
     const userBalance = resp?.data?.result?.data?.balances || [];
 
     return { data: userBalance, message: "User balance fetched", error: false };
@@ -76,11 +75,12 @@ export const getUserBalance = async (id) => {
 
 export const createTransfer = async (user, token, price) => {
   try {
+    console.log(NOW_PAYMENT_PARTNER_ID);
     const resp = await axios.post(
       `${NOW_PAYMENTS_BASE_URL}/sub-partner/transfer`,
       {
         currency: "usdtbsc",
-        amount: price,
+        amount: Number(price),
         from_id: user.nowPaymentAccountId,
         to_id: NOW_PAYMENT_PARTNER_ID,
       },
@@ -92,6 +92,8 @@ export const createTransfer = async (user, token, price) => {
       }
     );
 
+    console.log(resp?.data);
+
     const transferResp = resp?.data?.result;
     if (!transferResp) {
       return { data: null, message: "Transfer not created", error: true };
@@ -99,8 +101,12 @@ export const createTransfer = async (user, token, price) => {
 
     return { data: transferResp, message: "Transfer created", error: false };
   } catch (error) {
-    console.error(error?.response?.data || error.message);
-    return { data: null, message: "Failed to create transfer", error: true };
+    console.error(error?.response?.data || error);
+    return {
+      data: null,
+      message: "Failed to create transfer",
+      error: error.response?.data,
+    };
   }
 };
 

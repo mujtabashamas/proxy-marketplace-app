@@ -37,12 +37,14 @@ export async function GET(request) {
     }
 
     const userProducts = await digitalProductModel
-      .find({ _id: { $in: user.digitalProducts } })
+      .find({
+        _id: { $in: user.digitalProducts },
+      })
       .populate("modemId")
       .sort({ createdAt: -1 });
 
     const allProducts = await digitalProductModel
-      .find({ userId: null })
+      .find({ userId: null, isListed: true })
       .populate("modemId");
 
     return NextResponse.json({

@@ -1,8 +1,81 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Sidebar from "@/components/dashboard/sidebar";
+import { getProxies, getProxyInfo } from "@/lib/api-clients/proxies";
+import { getBalance } from "@/lib/api-clients/auth";
+import { getDeposits } from "@/lib/api-clients/billing";
 
 export default function AnalyticsPage() {
+  const [proxies, setProxies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [proxyCount, setProxyCount] = useState(0);
+  const [activeCount, setActiveCount] = useState(0);
+  const [usage, setUsage] = useState({ in: 0, out: 0, total: 0 });
+  const [usageLoading, setUsageLoading] = useState(false);
+  const [balance, setBalance] = useState(null);
+  const [billingLoading, setBillingLoading] = useState(true);
+  const [deposits, setDeposits] = useState([]);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    setLoading(true);
+    getProxies()
+      .then((res) => {
+        if (res.error) throw new Error(res.message);
+        setProxies(res.data.UserProducts || []);
+        setProxyCount(res.data.UserProducts?.length || 0);
+        setActiveCount(
+          (res.data.UserProducts || []).filter(
+            (p) => p.status === "active" || p.isListed
+          ).length
+        );
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // Fetch usage after proxies are loaded
+  useEffect(() => {
+    if (!loading && proxies.length > 0) {
+      setUsageLoading(true);
+      Promise.all(
+        proxies.map((proxy) =>
+          proxy.portID ? getProxyInfo(proxy.portID) : Promise.resolve(null)
+        )
+      )
+        .then((results) => {
+          let inSum = 0;
+          let outSum = 0;
+          results.forEach((res) => {
+            if (res && res.data && res.data.bandwidth) {
+              const inVal = res.data.bandwidth.bandwidth_bytes_month_in;
+              const outVal = res.data.bandwidth.bandwidth_bytes_month_out;
+              inSum += Number(inVal.split(" ")[0]);
+              outSum += Number(outVal.split(" ")[0]);
+            }
+          });
+          setUsage({ in: inSum, out: outSum, total: inSum + outSum });
+        })
+        .catch(() => setUsage({ in: 0, out: 0, total: 0 }))
+        .finally(() => setUsageLoading(false));
+    } else if (!loading && proxies.length === 0) {
+      setUsage({ in: 0, out: 0, total: 0 });
+    }
+  }, [loading, proxies]);
+
+  useEffect(() => {
+    setBillingLoading(true);
+    getBalance()
+      .then((res) => setBalance(res.data.balance))
+      .catch(() => setBalance(null));
+    getDeposits()
+      .then((res) => setDeposits(res.data || []))
+      .catch(() => setDeposits([]))
+      .finally(() => setBillingLoading(false));
+  }, []);
+
+  const lastPayment = deposits.find((d) => d.status === "finished");
+
   return (
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
       <Sidebar />
@@ -25,21 +98,111 @@ export default function AnalyticsPage() {
           </div> */}
         </header>
         <section className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-          {/* Example analytics cards */}
           <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
             <span className="text-[#ff7043] font-bold text-lg">Proxies</span>
-            <span className="text-3xl font-bold">--</span>
+            <span className="text-3xl font-bold">
+              {loading ? (
+                <svg
+                  className="animate-spin h-6 w-6 text-orange-400 inline-block"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+              ) : (
+                proxyCount
+              )}
+            </span>
             <span className="text-gray-400">Active Proxies</span>
           </div>
           <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
             <span className="text-[#ff7043] font-bold text-lg">Billing</span>
-            <span className="text-3xl font-bold">--</span>
-            <span className="text-gray-400">Current Plan</span>
+            <span className="text-3xl font-bold">
+              {billingLoading ? (
+                <svg
+                  className="animate-spin h-6 w-6 text-orange-400 inline-block"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+              ) : (
+                <>
+                  <span>{balance !== null ? balance + " USD" : "--"}</span>
+
+                  <span className="block text-sm text-gray-400 mt-1">
+                    Last Payment:{" "}
+                    {lastPayment ? `${lastPayment.amount} USD` : "--"}
+                  </span>
+                </>
+              )}
+            </span>
           </div>
           <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
             <span className="text-[#ff7043] font-bold text-lg">Usage</span>
-            <span className="text-3xl font-bold">--</span>
-            <span className="text-gray-400">Data Used</span>
+            {usageLoading ? (
+              <span className="flex items-center justify-center h-16">
+                <svg
+                  className="animate-spin h-6 w-6 text-orange-400 inline-block"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+              </span>
+            ) : (
+              <>
+                <span className="block text-lg font-semibold text-green-300">
+                  Current Month In: {usage.in} KB
+                </span>
+                <span className="block text-lg font-semibold text-blue-300">
+                  Current Month Out: {usage.out} KB
+                </span>
+                <span className="block text-lg font-semibold text-gray-400">
+                  Total: {usage.total} KB
+                </span>
+              </>
+            )}
+            <span className="text-gray-400 mt-1">Monthly Traffic</span>
           </div>
         </section>
         <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col justify-center items-center">
