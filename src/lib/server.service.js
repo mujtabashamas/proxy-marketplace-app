@@ -128,7 +128,11 @@ export async function syncPortsForModem(modem) {
 // For a given server, sync all modems, and for each modem, sync its ports
 export async function syncServerAll(server) {
   await mongoConnect();
-  const settings = await settingModel.findOneAndUpdate(
+
+  const settings = await settingModel.findOne();
+  if (settings.syncAll) return;
+
+  await settingModel.findOneAndUpdate(
     { syncAll: false },
     { $set: { syncAll: true } }
   );
