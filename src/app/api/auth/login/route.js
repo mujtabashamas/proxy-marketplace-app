@@ -51,7 +51,7 @@ export async function POST(request) {
     const cookieStore = await cookies()
     cookieStore.set('auth_token', token, {
       domain:
-        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "vercel.app" : "localhost",
+        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? ".vercel.app" : "localhost",
       httpOnly: true,
       path: '/',
       secure: process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod"),
