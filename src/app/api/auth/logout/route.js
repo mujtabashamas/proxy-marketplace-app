@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 export async function POST(req) {
   try {
@@ -12,7 +13,8 @@ export async function POST(req) {
       { status: 200 }
     );
 
-    response.cookies.set("auth_token", "", {
+    const cookieStore = await cookies()
+    cookieStore.set('auth_token', "", {
       domain:
         process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "vercel.app" : "localhost",
       path: "/",
@@ -21,7 +23,7 @@ export async function POST(req) {
     });
 
     // Delete cookie with matching parameters
-    response.cookies.delete("auth_token", {
+    cookieStore.delete("auth_token", {
       domain:
         process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "vercel.app" : "localhost",
       path: "/",
