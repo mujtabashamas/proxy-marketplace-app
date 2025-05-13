@@ -14,9 +14,7 @@ export async function POST(req) {
 
     response.cookies.set("auth_token", "", {
       domain:
-        process.env.NEXT_PUBLIC_ENVIROMENT === "dev"
-          ? "localhost"
-          : "vercel.app",
+        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "vercel.app" : "localhost",
       path: "/",
       secure: true,
       sameSite: "lax",
@@ -25,9 +23,7 @@ export async function POST(req) {
     // Delete cookie with matching parameters
     response.cookies.delete("auth_token", {
       domain:
-        process.env.NEXT_PUBLIC_ENVIROMENT === "dev"
-          ? "localhost"
-          : "vercel.app",
+        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "vercel.app" : "localhost",
       path: "/",
       secure: true,
       sameSite: "lax",
