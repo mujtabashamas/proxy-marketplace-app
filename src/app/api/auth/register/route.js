@@ -57,7 +57,7 @@ export async function POST(request) {
     // Set cookie directly on the response
     response.cookies.set({
       name: "auth_token",
-      domain: "localhost",
+      domain: process.env.NEXT_PUBLIC_ENVIROMENT === "dev" ? "localhost" : "vercel.app",
       value: token,
       httpOnly: true,
       secure: process.env.NEXT_PUBLIC_ENVIROMENT === "production",

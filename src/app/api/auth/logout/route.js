@@ -16,7 +16,7 @@ export async function POST(req) {
       domain:
         process.env.NEXT_PUBLIC_ENVIROMENT === "dev"
           ? "localhost"
-          : "codescepter.com",
+          : "vercel.app",
       path: "/",
       secure: true,
       sameSite: "lax",
@@ -27,7 +27,7 @@ export async function POST(req) {
       domain:
         process.env.NEXT_PUBLIC_ENVIROMENT === "dev"
           ? "localhost"
-          : "codescepter.com",
+          : "vercel.app",
       path: "/",
       secure: true,
       sameSite: "lax",
