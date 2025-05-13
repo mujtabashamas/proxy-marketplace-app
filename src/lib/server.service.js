@@ -268,7 +268,14 @@ export async function syncServerAll(server) {
     }
   }
 
+  await settingModel.findOneAndUpdate(
+    { syncAll: true },
+    { $set: { syncAll: false } }
+  );
+
   await serverModel.findByIdAndUpdate(server._id, {
     $set: { status: "Completed", failedReason: null },
   });
+
+  return true;
 }
