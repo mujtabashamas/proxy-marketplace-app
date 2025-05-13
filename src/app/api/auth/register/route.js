@@ -3,6 +3,7 @@ import { userModel } from "@/models/user.model";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 export async function POST(request) {
   try {
@@ -54,17 +55,16 @@ export async function POST(request) {
       error: null,
     });
 
-    // Set cookie directly on the response
-    response.cookies.set({
-      name: "auth_token",
-      domain: process.env.NEXT_PUBLIC_ENVIROMENT === "dev" ? "localhost" : "vercel.app",
-      value: token,
+    const cookieStore = await cookies()
+    cookieStore.set('auth_token', token, {
+      domain:
+        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "localhost" : "vercel.app",
       httpOnly: true,
-      secure: process.env.NEXT_PUBLIC_ENVIROMENT === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days in seconds
-    });
+      path: '/',
+      secure: process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod"),
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 7, // 1 week
+    })
 
     return response;
   } catch (err) {
