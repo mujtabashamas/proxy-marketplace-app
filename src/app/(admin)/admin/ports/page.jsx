@@ -9,6 +9,7 @@ import {
   assignAdminPort,
   getAdminUsers,
 } from "@/lib/api-clients/admin";
+import { toast } from "react-hot-toast";
 
 export default function AdminPortsPage() {
   const [ports, setPorts] = useState([]);
@@ -30,47 +31,55 @@ export default function AdminPortsPage() {
   const [assigningPort, setAssigningPort] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [viewLoadingId, setViewLoadingId] = useState(null);
+  const [servers, setServers] = useState([]);
+  const [selectedServer, setSelectedServer] = useState("");
+  const [isFiltering, setIsFiltering] = useState(false);
 
   useEffect(() => {
     fetchPorts();
     fetchUsers();
+    fetchServers();
 
     // eslint-disable-next-line
   }, []);
+
+  useEffect(() => {
+    fetchPorts();
+    // eslint-disable-next-line
+  }, [selectedServer]);
 
   async function fetchPorts() {
     setLoading(true);
     setError(null);
     try {
-      // Check if serverId exists in URL
+      // Check if serverId exists in URL or is selected
       const urlParams = new URLSearchParams(window.location.search);
-      const serverId = urlParams.get("serverId");
+      const serverId = urlParams.get("serverId") || selectedServer;
       const modemId = urlParams.get("modemId");
       const userId = urlParams.get("userId");
 
-      let queryString;
+      let queryString = "";
       if (serverId) {
         queryString = `?serverId=${serverId}`;
       } else if (modemId) {
         queryString = `?modemId=${modemId}`;
       } else if (search) {
         queryString = `?query=${search}`;
-        console.log(queryString);
       } else if (userId) {
         queryString = `?userId=${userId}`;
-      } else {
-        queryString = "";
       }
 
-      console.log(queryString);
+      console.log("Fetching ports with query:", queryString);
 
       const response = await getAdminPorts(queryString);
       setPorts(response?.data?.ports || []);
       setModems(response?.data?.modems || []);
     } catch (e) {
       setError("Failed to load ports");
+      console.error("Error fetching ports:", e);
     } finally {
       setLoading(false);
+      setIsFiltering(false);
     }
   }
 
@@ -88,9 +97,26 @@ export default function AdminPortsPage() {
     }
   }
 
+  async function fetchServers() {
+    try {
+      // Check if serverId exists in URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const serverId = urlParams.get("serverId");
+      if (serverId) {
+        setSelectedServer(serverId);
+      }
+
+      const response = await fetch("/api/admin/server");
+      const data = await response.json();
+      setServers(data?.data || []);
+    } catch (e) {
+      console.error("Failed to load servers:", e);
+    }
+  }
+
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchPorts(search.trim());
+    fetchPorts();
   };
 
   const handleEdit = (port) => {
@@ -296,6 +322,19 @@ export default function AdminPortsPage() {
     setShowAssignForm(true);
   };
 
+  const handleServerChange = (e) => {
+    const serverId = e.target.value;
+    setSelectedServer(serverId);
+    setIsFiltering(true);
+
+    // Update URL without reloading the page
+    if (serverId) {
+      window.history.pushState({}, "", `/admin/ports?serverId=${serverId}`);
+    } else {
+      window.history.pushState({}, "", `/admin/ports`);
+    }
+  };
+
   return (
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
       <AdminSidebar />
@@ -309,28 +348,69 @@ export default function AdminPortsPage() {
               Admin view and management of proxy ports
             </p>
           </div>
-          <form className="flex gap-3" onSubmit={handleSearch}>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ports..."
-              className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
-            />
-            <button
-              type="submit"
-              className="bg-[#ff7043] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#ff5722] transition"
-            >
-              Search
-            </button>
-            <button
-              type="button"
-              onClick={handleAdd}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition ml-4"
-            >
-              Add Port
-            </button>
-          </form>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center">
+              <select
+                value={selectedServer}
+                onChange={handleServerChange}
+                className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043] mr-3"
+                disabled={isFiltering}
+              >
+                <option value="">All Servers</option>
+                {servers.map((server) => (
+                  <option key={server._id} value={server._id}>
+                    {server.name}
+                  </option>
+                ))}
+              </select>
+              {isFiltering && (
+                <span className="text-gray-400 ml-2">
+                  <svg
+                    className="animate-spin h-5 w-5"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
+                  </svg>
+                </span>
+              )}
+            </div>
+            <form className="flex gap-3" onSubmit={handleSearch}>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search ports..."
+                className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
+              />
+              <button
+                type="submit"
+                className="bg-[#ff7043] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#ff5722] transition"
+              >
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={handleAdd}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition ml-4"
+              >
+                Add Port
+              </button>
+            </form>
+          </div>
         </header>
         <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
           {error && (
@@ -599,7 +679,7 @@ export default function AdminPortsPage() {
                                   clipRule="evenodd"
                                 />
                               </svg>
-                              Reset IP
+                              Rotate IP
                             </>
                           )}
                         </button>
@@ -1205,7 +1285,7 @@ export default function AdminPortsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
                       <label className="block text-gray-400 mb-2 font-medium">
-                        Limit In (MB)
+                        Downloads (MB)
                       </label>
                       <div className="relative">
                         <input
@@ -1223,7 +1303,7 @@ export default function AdminPortsPage() {
                     </div>
                     <div>
                       <label className="block text-gray-400 mb-2 font-medium">
-                        Limit Out (MB)
+                        Uploads (MB)
                       </label>
                       <div className="relative">
                         <input

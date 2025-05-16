@@ -11,6 +11,7 @@ import {
   FiWifi,
   FiSettings,
   FiGlobe,
+  FiShoppingCart,
 } from "react-icons/fi";
 import { logout } from "@/lib/api-clients/auth";
 
@@ -22,6 +23,7 @@ const adminMenu = [
   { href: "/admin/servers", label: "Servers", icon: <FiServer /> },
   { href: "/admin/modems", label: "Modems", icon: <FiWifi /> },
   { href: "/admin/ports", label: "Ports", icon: <FiGlobe /> },
+  { href: "/admin/store", label: "Store", icon: <FiShoppingCart /> },
   { href: "/admin/settings", label: "Settings", icon: <FiSettings /> },
 ];
 

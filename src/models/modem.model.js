@@ -10,7 +10,12 @@ const modemSchema = new mongoose.Schema(
     android: Object,
     result: Object,
     sourceServer: { type: mongoose.Schema.Types.ObjectId, ref: "Server" },
-    digitalProducts: { type: [mongoose.Schema.Types.ObjectId], ref: "DigitalProduct", default: [] },
+    digitalProducts: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "DigitalProduct",
+      default: [],
+    },
+    isArchived: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

@@ -186,7 +186,10 @@ export async function DELETE(request) {
     }
 
     // Delete the modem
-    await modemModel.findByIdAndDelete(modemId);
+    await modemModel.findByIdAndUpdate(modemId, {
+      $set: { isArchived: true },
+    });
+    // await modemModel.findByIdAndDelete(modemId);
 
     return NextResponse.json({
       message: "Modem and associated ports deleted successfully",

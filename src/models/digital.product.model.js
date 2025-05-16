@@ -28,6 +28,7 @@ const DigitalProductSchema = new Schema({
   rotationEnabled: { type: Boolean, default: false },
   rotationIntervalMinutes: { type: Number, default: 0 }, // minutes
   expirationDate: { type: Date },
+  expiry: { type: Date },
   bandwidthlimin: { type: Number, default: 0 }, // MB
   bandwidthlimout: { type: Number, default: 0 }, // MB
   bw_quota: { type: Number, default: 0 }, // MB
@@ -41,6 +42,12 @@ const DigitalProductSchema = new Schema({
     type: Object,
     default: {},
   },
+  quotaType: {
+    type: String,
+    enum: ["daily", "monthly", "lifetime"],
+    default: "daily",
+  },
+  isArchived: { type: Boolean, default: false },
   isListed: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
 });
