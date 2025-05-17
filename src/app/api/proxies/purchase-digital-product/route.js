@@ -94,33 +94,33 @@ export async function POST(request) {
     }
 
     // Create transfer from user to system account
-    const transferResponse = await createTransfer(
-      user,
-      tokenResponse.data,
-      product.prices[duration]
-    );
-    console.log(transferResponse);
-    if (transferResponse.error) {
-      return NextResponse.json(
-        {
-          message: "Transfer failed: " + transferResponse.message,
-          data: null,
-          error: true,
-        },
-        { status: 500 }
-      );
-    }
+    // const transferResponse = await createTransfer(
+    //   user,
+    //   tokenResponse.data,
+    //   product.prices[duration]
+    // );
+    // console.log(transferResponse);
+    // if (transferResponse.error) {
+    //   return NextResponse.json(
+    //     {
+    //       message: "Transfer failed: " + transferResponse.message,
+    //       data: null,
+    //       error: true,
+    //     },
+    //     { status: 500 }
+    //   );
+    // }
 
     // Store transfer in database
-    const transferData = new transferModel({
-      userId: user._id,
-      amount: product.prices[duration],
-      currency: "usdtbsc",
-      status: "completed",
-      result: transferResponse.data.result,
-    });
+    // const transferData = new transferModel({
+    //   userId: user._id,
+    //   amount: product.prices[duration],
+    //   currency: "usdtbsc",
+    //   status: "completed",
+    //   result: transferResponse.data.result,
+    // });
 
-    await transferData.save();
+    // await transferData.save();
 
     // Find and assign a digital product from assigned servers
     let assignedDigitalProduct = null;
@@ -160,7 +160,7 @@ export async function POST(request) {
     // Update user balance and add product to user's products
     user.balance = balanceAmount - product.pricing[duration];
     user.digitalProducts.push(assignedDigitalProduct._id);
-    user.transferId = transferData._id;
+    // user.transferId = transferData._id;
     await user.save();
 
     // Update product with new assigned port
@@ -170,6 +170,7 @@ export async function POST(request) {
       tenure: duration,
       portId: assignedDigitalProduct._id,
     });
+    product.totalPorts = product.totalPorts - 1;
     await product.save();
 
     return NextResponse.json({
@@ -177,8 +178,8 @@ export async function POST(request) {
       data: {
         product,
         assignedDigitalProduct,
-        transferId: transferResponse.data.id,
-        transfer: transferData,
+        // transferId: transferResponse.data.id,
+        // transfer: transferData,
         remainingBalance: user.balance,
         subscriptionExpiryDate: user.subscriptionExpiryDate,
       },

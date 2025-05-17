@@ -217,7 +217,7 @@ export default function StorePage() {
                     <div className="text-gray-300 mb-2 min-h-[24px]">
                       Number of Proxies available:{" "}
                       <span className="text-white ml-1">
-                        {product.totalPorts - product.assignedPorts.length ?? 0}
+                        {product.totalPorts}
                       </span>
                     </div>
                     <button
