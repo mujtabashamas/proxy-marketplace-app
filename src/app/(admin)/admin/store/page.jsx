@@ -2,51 +2,88 @@
 
 import React, { useEffect, useState } from "react";
 import AdminSidebar from "@/components/admin/AdminSidebar";
-import { FiRefreshCw } from "react-icons/fi";
 import Modal from "@/components/common/Modal";
 import { toast } from "sonner";
+import {
+  getAdminProducts,
+  createAdminProduct,
+  updateAdminProduct,
+  deleteAdminProduct,
+  getAdminUnassignedServers,
+} from "@/lib/api-clients/admin";
 
 export default function StorePage() {
   const [products, setProducts] = useState([]);
-  const [digitalProducts, setDigitalProducts] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
+  const [servers, setServers] = useState([]);
+  const [assignedServers, setAssignedServers] = useState([{ serverId: "" }]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
+
+  // Fetch servers when modal is opened
+  useEffect(() => {
+    if (showForm) {
+      getAdminUnassignedServers().then((data) => {
+        setServers(data.data || []);
+      });
+    }
+  }, [showForm]);
   const [search, setSearch] = useState("");
+  const [filterCountry, setFilterCountry] = useState("");
+  const [filterCarrier, setFilterCarrier] = useState("");
+  const [sortField, setSortField] = useState("");
+  const [sortDirection, setSortDirection] = useState("asc");
   const [buttonLoading, setButtonLoading] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
-  const [summary, setSummary] = useState({});
 
-  // Auto-refresh every 5s unless modal open
   useEffect(() => {
-    let interval;
-    if (!showForm && !deleteConfirmation) {
-      fetchProducts(search, true);
-      interval = setInterval(() => fetchProducts(search, false), 5000);
-    }
-    return () => interval && clearInterval(interval);
-  }, [showForm, deleteConfirmation]);
+    fetchProducts(search, true);
+  }, []);
+
+  // Trigger filtering/search when any filter/search value changes
+  useEffect(() => {
+    fetchProducts(search, true);
+  }, [search, filterCountry, filterCarrier, sortField, sortDirection]);
 
   async function fetchProducts(search, loading = false) {
     if (loading) setLoading(true);
     setError(null);
     try {
-      const params = search ? `?query=${search}` : "";
-      const response = await fetch(`/api/admin/product${params}`);
-      const data = await response.json();
-      setProducts(data || []);
-
-      // Fetch digital products for selection
-      const digitalResponse = await fetch("/api/admin/digital-product");
-      const digitalData = await digitalResponse.json();
-      setDigitalProducts(digitalData.data || []);
-
-      setSummary({
-        totalProducts: data?.length || 0,
-        activeProducts: data?.filter((p) => p.status === "active")?.length || 0,
-        totalPorts: digitalData?.length || 0,
-      });
+      const data = await getAdminProducts();
+      let productsData = data.data || [];
+      setAllProducts(productsData);
+      // Search by name
+      if (search) {
+        productsData = productsData.filter((p) =>
+          p.name?.toLowerCase().includes(search.toLowerCase())
+        );
+      }
+      // Filtering
+      if (filterCountry) {
+        productsData = productsData.filter(
+          (p) => p.country?.toLowerCase() === filterCountry.toLowerCase()
+        );
+      }
+      if (filterCarrier) {
+        productsData = productsData.filter(
+          (p) => p.carrier?.toLowerCase() === filterCarrier.toLowerCase()
+        );
+      }
+      // Sorting
+      if (sortField) {
+        productsData = productsData.sort((a, b) => {
+          let aValue = a[sortField] || "";
+          let bValue = b[sortField] || "";
+          aValue = aValue.toLowerCase();
+          bValue = bValue.toLowerCase();
+          if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
+          if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
+          return 0;
+        });
+      }
+      setProducts(productsData);
     } catch (e) {
       setError("Failed to load products");
     } finally {
@@ -54,13 +91,19 @@ export default function StorePage() {
     }
   }
 
-  const handleAdd = () => {
-    setEditProduct(null);
+  const handleAdd = async () => {
+    setAssignedServers([{ serverId: "" }]);
     setShowForm(true);
+    setEditProduct(null);
   };
 
   const handleEdit = (product) => {
     setEditProduct(product);
+    setAssignedServers(
+      product.assignedServers && product.assignedServers.length > 0
+        ? product.assignedServers.map((id) => ({ serverId: id }))
+        : [{ serverId: "" }]
+    );
     setShowForm(true);
   };
 
@@ -71,17 +114,9 @@ export default function StorePage() {
   const confirmDelete = async () => {
     setButtonLoading(true);
     try {
-      const response = await fetch(
-        `/api/admin/product/${deleteConfirmation._id}`,
-        {
-          method: "DELETE",
-        }
-      );
-
-      if (!response.ok) throw new Error("Failed to delete product");
-
+      await deleteAdminProduct(deleteConfirmation._id);
+      await fetchProducts(search, true);
       setDeleteConfirmation(null);
-      fetchProducts(search, true);
       toast.success("Product deleted successfully");
     } catch (e) {
       toast.error("Failed to delete product");
@@ -97,58 +132,30 @@ export default function StorePage() {
 
   const handleSave = async (form) => {
     setButtonLoading(true);
-    setLoading(true);
-    try {
-      const url = editProduct
-        ? `/api/admin/product/${editProduct._id}`
-        : "/api/admin/product";
-
-      const method = editProduct ? "PUT" : "POST";
-
-      const response = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-
-      if (!response.ok) throw new Error("Failed to save product");
-
-      setShowForm(false);
-      fetchProducts(search, true);
-      toast.success(
-        `Product ${editProduct ? "updated" : "created"} successfully`
-      );
-    } catch (e) {
-      toast.error("Failed to save product");
-    } finally {
+    if (assignedServers.filter((s) => s.serverId).length === 0) {
+      toast.error("Please select at least one server");
       setButtonLoading(false);
-      setLoading(false);
+      return;
+    } else {
+      try {
+        if (editProduct) {
+          await updateAdminProduct(editProduct._id, form);
+          toast.success("Product updated successfully");
+        } else {
+          await createAdminProduct(form);
+          toast.success("Product created successfully");
+        }
+        await fetchProducts(search, true);
+        setShowForm(false);
+        setEditProduct(null);
+      } catch (e) {
+        toast.error("Failed to save product");
+      } finally {
+        setButtonLoading(false);
+        setLoading(false);
+      }
     }
   };
-
-  // Analytics Card
-  const AnalyticsCard = () => (
-    <div className="flex gap-6 mb-6">
-      <div className="bg-[#23293a] rounded-xl p-4 flex flex-col items-center min-w-[140px]">
-        <span className="text-lg text-gray-400">Total Products</span>
-        <span className="text-2xl font-bold text-white">
-          {summary.totalProducts ?? 0}
-        </span>
-      </div>
-      <div className="bg-[#23293a] rounded-xl p-4 flex flex-col items-center min-w-[140px]">
-        <span className="text-lg text-gray-400">Active Products</span>
-        <span className="text-2xl font-bold text-white">
-          {summary.activeProducts ?? 0}
-        </span>
-      </div>
-      <div className="bg-[#23293a] rounded-xl p-4 flex flex-col items-center min-w-[140px]">
-        <span className="text-lg text-gray-400">Available Ports</span>
-        <span className="text-2xl font-bold text-white">
-          {summary.totalPorts ?? 0}
-        </span>
-      </div>
-    </div>
-  );
 
   return (
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
@@ -164,7 +171,7 @@ export default function StorePage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <form className="flex gap-3" onSubmit={handleSearch}>
+            <div className="flex gap-3">
               <input
                 type="text"
                 value={search}
@@ -172,23 +179,43 @@ export default function StorePage() {
                 placeholder="Search products..."
                 className="bg-[#23293a] text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
-              <button
-                type="submit"
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+              <select
+                value={filterCountry}
+                onChange={(e) => setFilterCountry(e.target.value)}
+                className="bg-[#23293a] text-white px-4 py-2 rounded-lg focus:outline-none border border-gray-700"
               >
-                Search
-              </button>
-            </form>
+                <option value="">All Countries</option>
+                {[
+                  ...new Set(allProducts.map((p) => p.country).filter(Boolean)),
+                ].map((country) => (
+                  <option key={country} value={country}>
+                    {country}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={filterCarrier}
+                onChange={(e) => setFilterCarrier(e.target.value)}
+                className="bg-[#23293a] text-white px-4 py-2 rounded-lg focus:outline-none border border-gray-700"
+              >
+                <option value="">All Carriers</option>
+                {[
+                  ...new Set(allProducts.map((p) => p.carrier).filter(Boolean)),
+                ].map((carrier) => (
+                  <option key={carrier} value={carrier}>
+                    {carrier}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button
               onClick={handleAdd}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition"
+              className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition cursor-pointer"
             >
               Add Product
             </button>
           </div>
         </header>
-
-        <AnalyticsCard />
 
         {loading ? (
           <div className="text-center text-gray-400">Loading...</div>
@@ -200,57 +227,97 @@ export default function StorePage() {
               <thead>
                 <tr className="border-b border-gray-700">
                   <th className="text-left p-4">Name</th>
-                  <th className="text-left p-4">Country</th>
-                  <th className="text-left p-4">Carrier</th>
+                  <th
+                    className="text-left p-4 cursor-pointer"
+                    onClick={() => {
+                      setSortField("country");
+                      setSortDirection(
+                        sortField === "country" && sortDirection === "asc"
+                          ? "desc"
+                          : "asc"
+                      );
+                    }}
+                  >
+                    Country{" "}
+                    {sortField === "country"
+                      ? sortDirection === "asc"
+                        ? "▲"
+                        : "▼"
+                      : null}
+                  </th>
+                  <th
+                    className="text-left p-4 cursor-pointer"
+                    onClick={() => {
+                      setSortField("carrier");
+                      setSortDirection(
+                        sortField === "carrier" && sortDirection === "asc"
+                          ? "desc"
+                          : "asc"
+                      );
+                    }}
+                  >
+                    Carrier{" "}
+                    {sortField === "carrier"
+                      ? sortDirection === "asc"
+                        ? "▲"
+                        : "▼"
+                      : null}
+                  </th>
                   <th className="text-left p-4">Daily Price</th>
                   <th className="text-left p-4">Weekly Price</th>
                   <th className="text-left p-4">Monthly Price</th>
-                  <th className="text-left p-4">Assigned Ports</th>
+                  <th className="text-left p-4">Total Ports</th>
                   <th className="text-left p-4">Status</th>
                   <th className="text-left p-4">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {products.map((product) => (
-                  <tr key={product._id} className="border-b border-gray-700">
-                    <td className="p-4">{product.name}</td>
-                    <td className="p-4">{product.country}</td>
-                    <td className="p-4">{product.carrier}</td>
-                    <td className="p-4">${product.pricing.daily}</td>
-                    <td className="p-4">${product.pricing.weekly}</td>
-                    <td className="p-4">${product.pricing.monthly}</td>
-                    <td className="p-4">
-                      {product.assignedPorts?.length || 0}
-                    </td>
-                    <td className="p-4">
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs ${
-                          product.status === "active"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-gray-100 text-gray-800"
-                        }`}
-                      >
-                        {product.status}
-                      </span>
-                    </td>
-                    <td className="p-4">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleEdit(product)}
-                          className="text-blue-400 hover:text-blue-300"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(product)}
-                          className="text-red-400 hover:text-red-300"
-                        >
-                          Delete
-                        </button>
-                      </div>
+                {products?.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="text-center p-4">
+                      No products found
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  products?.map((product) => (
+                    <tr key={product._id} className="border-b border-gray-700">
+                      <td className="p-4">{product.name}</td>
+                      <td className="p-4">{product.country}</td>
+                      <td className="p-4">{product.carrier}</td>
+                      <td className="p-4">${product.pricing.daily}</td>
+                      <td className="p-4">${product.pricing.weekly}</td>
+                      <td className="p-4">${product.pricing.monthly}</td>
+                      <td className="p-4">{product.totalPorts || 0}</td>
+                      <td className="p-4">
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs ${
+                            product.status === "active"
+                              ? "bg-green-100 text-green-800"
+                              : "bg-gray-100 text-gray-800"
+                          }`}
+                        >
+                          {product.status}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleEdit(product)}
+                            className="text-blue-400 hover:text-blue-300"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(product)}
+                            className="text-red-400 hover:text-red-300"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -259,7 +326,7 @@ export default function StorePage() {
         {/* Add/Edit Product Modal */}
         {showForm && (
           <Modal
-            isOpen={showForm}
+            open={showForm}
             onClose={() => setShowForm(false)}
             title={editProduct ? "Edit Product" : "Add New Product"}
           >
@@ -276,11 +343,9 @@ export default function StorePage() {
                     weekly: formData.get("weeklyPrice"),
                     monthly: formData.get("monthlyPrice"),
                   },
-                  assignedPorts: formData.getAll("ports").map((portId) => ({
-                    portId,
-                    price: formData.get("portPrice"),
-                    tenure: formData.get("tenure"),
-                  })),
+                  assignedServers: assignedServers
+                    .map((row) => row.serverId)
+                    .filter(Boolean),
                   status: formData.get("status"),
                 });
               }}
@@ -337,7 +402,7 @@ export default function StorePage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-300">
-                      Weekly Price
+                      Weekly Pricevalue=""
                     </label>
                     <input
                       type="number"
@@ -361,20 +426,58 @@ export default function StorePage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300">
-                    Select Ports
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Assign Servers
                   </label>
-                  <select
-                    name="ports"
-                    multiple
-                    className="mt-1 block w-full bg-[#23293a] border border-gray-700 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  >
-                    {digitalProducts.map((port) => (
-                      <option key={port._id} value={port._id}>
-                        {port.portName} - {port.carrier} ({port.proxyType})
-                      </option>
-                    ))}
-                  </select>
+                  {assignedServers.map((row, idx) => (
+                    <div key={idx} className="flex items-center gap-2 mb-2">
+                      <select
+                        name={`assignedServers-${idx}`}
+                        value={row.serverId}
+                        onChange={(e) => {
+                          const updated = [...assignedServers];
+                          updated[idx].serverId = e.target.value;
+                          setAssignedServers(updated);
+                        }}
+                        className="flex-1 bg-[#23293a] border border-gray-700 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        <option value="">Select server...</option>
+                        {servers.map((server) => (
+                          <option key={server._id} value={server._id}>
+                            {server.name || server.ip || server._id}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAssignedServers(
+                            assignedServers.filter((_, i) => i !== idx)
+                          );
+                        }}
+                        disabled={assignedServers.length === 1}
+                        className="bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700 disabled:opacity-50"
+                        title="Remove"
+                      >
+                        -
+                      </button>
+                      {idx === assignedServers.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAssignedServers([
+                              ...assignedServers,
+                              { serverId: "" },
+                            ])
+                          }
+                          className="bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700"
+                          title="Add"
+                        >
+                          +
+                        </button>
+                      )}
+                    </div>
+                  ))}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-300">
@@ -417,7 +520,7 @@ export default function StorePage() {
         {/* Delete Confirmation Modal */}
         {deleteConfirmation && (
           <Modal
-            isOpen={!!deleteConfirmation}
+            open={!!deleteConfirmation}
             onClose={() => setDeleteConfirmation(null)}
             title="Delete Product"
           >

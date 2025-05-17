@@ -3,12 +3,70 @@ import mongoConnect from "@/lib/mongoConnect";
 import { userModel } from "@/models/user.model";
 import bcrypt from "bcryptjs";
 import { digitalProductModel } from "@/models/digital.product.model";
+import { cookies } from "next/headers";
+import jwt from "jsonwebtoken";
+
 const SALT_ROUNDS = 10;
+
 
 // IMPORTANT: Add authentication/authorization middleware here
 // to ensure only admins can access these endpoints.
 
 // --- Helper Functions for CRUD Operations ---
+
+async function authenticateAdmin(request) {
+  const cookieStore = await cookies();
+  const auth_token = cookieStore.get("auth_token")?.value;
+
+  if (!auth_token) {
+    return NextResponse.json(
+      { message: "Unauthorized: Missing token", data: null, error: true },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
+    if (!decoded || !decoded.userId) {
+      return NextResponse.json(
+        { message: "Invalid token payload", data: null, error: true },
+        { status: 401 }
+      );
+    }
+
+    await mongoConnect();
+    const user = await userModel.findById(decoded.userId);
+
+    if (!user) {
+      return NextResponse.json(
+        { message: "User not found", data: null, error: true },
+        { status: 404 }
+      );
+    }
+
+    if (!user.isAdmin) {
+      return NextResponse.json(
+        {
+          message: "Access denied: Admin privileges required",
+          data: null,
+          error: true,
+        },
+        { status: 403 }
+      );
+    }
+
+    return { userId: decoded.userId, isValid: true };
+  } catch (error) {
+    return NextResponse.json(
+      {
+        message: `Authentication failed: ${error.message}`,
+        data: null,
+        error: true,
+      },
+      { status: 401 }
+    );
+  }
+}
 
 async function handleGet(request) {
   const { searchParams } = new URL(request.url);
@@ -137,9 +195,39 @@ async function handleDelete(request) {
       { status: 400 }
     );
   }
+
+  const authResult = await authenticateAdmin(request);
+  if (!authResult.isValid) {
+    return authResult;
+  }
+
+  let password = null;
+  try {
+    const body = await request.json();
+    password = body.password;
+  } catch (e) {
+    return NextResponse.json({ data: null, error: true, message: "Password required." }, { status: 400 });
+  }
+  if (!password) {
+    return NextResponse.json({ data: null, error: true, message: "Password required." }, { status: 400 });
+  }
+
+  
+  if (!authResult.userId) {
+    return NextResponse.json({ data: null, error: true, message: "Admin email required." }, { status: 400 });
+  }
+  const admin = await userModel.findOne({ _id: authResult.userId, isAdmin: true });
+  if (!admin) {
+    return NextResponse.json({ data: null, error: true, message: "Admin not found or not authorized." }, { status: 403 });
+  }
+  const isMatch = await bcrypt.compare(password, admin.password);
+  if (!isMatch) {
+    return NextResponse.json({ data: null, error: true, message: "Incorrect password." }, { status: 401 });
+  }
+
   const deletedUser = await userModel.findByIdAndDelete(userId);
   if (!deletedUser) {
-    return NextResponse.json({ message: "User not found" }, { status: 404 });
+    return NextResponse.json({ data: null, error: true, message: "User not found" }, { status: 404 });
   }
   // Delete all related ports
   const ports = await digitalProductModel.find({ userId: userId });
@@ -159,6 +247,10 @@ async function handleDelete(request) {
 
 export async function GET(request) {
   try {
+    const authResult = await authenticateAdmin(request);
+    if (!authResult.isValid) {
+      return authResult;
+    }
     await mongoConnect();
     return await handleGet(request);
   } catch (error) {
@@ -171,6 +263,10 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const authResult = await authenticateAdmin(request);
+    if (!authResult.isValid) {
+      return authResult;
+    }
     await mongoConnect();
     return await handlePost(request);
   } catch (error) {
@@ -183,6 +279,10 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
+    const authResult = await authenticateAdmin(request);
+    if (!authResult.isValid) {
+      return authResult;
+    }
     await mongoConnect();
     return await handlePut(request);
   } catch (error) {

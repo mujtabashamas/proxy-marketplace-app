@@ -1,5 +1,47 @@
 import { privateAxios } from "@/lib/axios";
 
+// --- Products ---
+export const getAdminProducts = async (params = {}) => {
+  try {
+    const query = new URLSearchParams(params).toString();
+    const url = query ? `/admin/product?${query}` : "/admin/product";
+    const response = await privateAxios.get(url);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const createAdminProduct = async (productData) => {
+  try {
+    const response = await privateAxios.post("/admin/product", productData);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const updateAdminProduct = async (productId, updateData) => {
+  try {
+    const response = await privateAxios.put(
+      `/admin/product/${productId}`,
+      updateData
+    );
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const deleteAdminProduct = async (productId) => {
+  try {
+    const response = await privateAxios.delete(`/admin/product/${productId}`);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
 // --- Analytics ---
 export const getAdminAnalytics = async () => {
   try {
@@ -67,9 +109,11 @@ export const updateAdminUser = async (userId, updateData) => {
   }
 };
 
-export const deleteAdminUser = async (userId) => {
+export const deleteAdminUser = async (userId, password) => {
   try {
-    const response = await privateAxios.delete(`/admin/user?userId=${userId}`);
+    const response = await privateAxios.delete(`/admin/user?userId=${userId}`, {
+      data: { password },
+    });
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
@@ -233,6 +277,41 @@ export const updateAdminSettings = async (settings) => {
     // settings can include: daily, weekly, monthly, uploadLimit, downloadLimit, quota
     const response = await privateAxios.patch("/admin/setting", settings);
     // returns { pricing, defaultSettings }
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const achieveAdminPort = async (portID, archieved) => {
+  try {
+    const response = await privateAxios.post(`/admin/port/archieve`, {
+      portID,
+      archieved,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const achieveAdminModem = async (modemID, archieved) => {
+  try {
+    const response = await privateAxios.post(`/admin/modem/archieve`, {
+      modemID,
+      archieved,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+// --- Unassigned Servers ---
+export const getAdminUnassignedServers = async () => {
+  try {
+    const url = "/admin/server/unassigned-servers";
+    const response = await privateAxios.get(url);
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";

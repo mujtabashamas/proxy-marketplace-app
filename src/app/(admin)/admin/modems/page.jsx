@@ -9,6 +9,7 @@ import {
   getAdminModems,
   rebootAdminModem,
   deleteAdminModem,
+  achieveAdminModem,
   // updateAdminModem,
 } from "@/lib/api-clients/admin";
 
@@ -20,6 +21,7 @@ export default function AdminUserPage() {
   const [editModem, setEditModem] = useState(null);
   const [search, setSearch] = useState("");
   const [viewDetails, setViewDetails] = useState(null);
+  const [achievingModem, setAchievingModem] = useState(false);
 
   useEffect(() => {
     fetchModems();
@@ -87,6 +89,26 @@ export default function AdminUserPage() {
       setError("Failed to delete modem");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAchieve = async (modem) => {
+    if (!window.confirm("Are you sure you want to achieve this modem?")) return;
+
+    setAchievingModem(true);
+    try {
+      const response = await achieveAdminModem(modem._id, !modem.isArchived);
+
+      if (response.error) {
+        throw new Error(response.message || "Failed to achieve modem");
+      }
+
+      setError({ type: "success", message: "Modem achieved successfully" });
+      fetchModems(); // Refresh the modems list
+    } catch (err) {
+      setError({ type: "error", message: err.message });
+    } finally {
+      setAchievingModem(false);
     }
   };
 
@@ -168,6 +190,7 @@ export default function AdminUserPage() {
               onViewDetails={setViewDetails}
               onDelete={handleDelete}
               onReboot={handleReboot}
+              onAchieve={handleAchieve}
             />
           )}
         </section>

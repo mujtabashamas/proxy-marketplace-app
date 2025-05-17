@@ -31,6 +31,11 @@ const serverSchema = new mongoose.Schema(
         ref: "DigitalProduct",
       },
     ],
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      default: null,
+    },
   },
   { timestamps: true }
 );

@@ -4,6 +4,7 @@ import mongoConnect from "@/lib/mongoConnect";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { productModel } from "@/models/product.model";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { userModel } from "@/models/user.model";
 import { transferModel } from "@/models/transfer.model";
@@ -62,7 +63,7 @@ export async function POST(request) {
 
     console.log(duration);
     // Find product
-    const product = await digitalProductModel.findById(productId);
+    const product = await productModel.findById(productId);
 
     if (!product) {
       return NextResponse.json(
@@ -71,32 +72,12 @@ export async function POST(request) {
       );
     }
 
-    // Check if product is already purchased by user
-    if (user.digitalProducts.includes(productId)) {
-      return NextResponse.json(
-        { message: "You already own this product", data: null, error: true },
-        { status: 400 }
-      );
-    }
-
-    // Check if product is available (not assigned to another user)
-    if (product.userId) {
-      return NextResponse.json(
-        {
-          message: "Product is not available for purchase",
-          data: null,
-          error: true,
-        },
-        { status: 400 }
-      );
-    }
-
     const balance = await getUserBalance(user.nowPaymentAccountId);
     const balanceAmount =
       balance.data?.result?.balances?.["usdtbsc"]?.amount || user.balance;
 
     // Check if user has enough balance
-    if (balanceAmount < product.prices[duration]) {
+    if (balanceAmount < product.pricing[duration]) {
       return NextResponse.json(
         { message: "Insufficient balance", data: null, error: true },
         { status: 400 }
@@ -141,30 +122,61 @@ export async function POST(request) {
 
     await transferData.save();
 
+    // Find and assign a digital product from assigned servers
+    let assignedDigitalProduct = null;
+    for (const serverId of product.assignedServers) {
+      const digitalProduct = await digitalProductModel.findOne({
+        serverId,
+        userId: null,
+      });
+      if (digitalProduct) {
+        digitalProduct.userId = user._id;
+        digitalProduct.expiry = new Date(
+          new Date().getTime() +
+            (duration === "daily"
+              ? 1 * 24 * 60 * 60 * 1000
+              : duration === "weekly"
+              ? 7 * 24 * 60 * 60 * 1000
+              : duration === "monthly"
+              ? 30 * 24 * 60 * 60 * 1000
+              : 0)
+        );
+        await digitalProduct.save();
+        assignedDigitalProduct = digitalProduct;
+        break;
+      }
+    }
+    if (!assignedDigitalProduct) {
+      return NextResponse.json(
+        {
+          message: "No available proxy for this product",
+          data: null,
+          error: true,
+        },
+        { status: 400 }
+      );
+    }
+
     // Update user balance and add product to user's products
-    user.balance = balanceAmount - product.prices[duration];
-    user.digitalProducts.push(productId);
+    user.balance = balanceAmount - product.pricing[duration];
+    user.digitalProducts.push(assignedDigitalProduct._id);
     user.transferId = transferData._id;
-    user.subscriptionExpiryDate = new Date(
-      new Date().getTime() +
-        (duration === "daily"
-          ? 1 * 24 * 60 * 60 * 1000
-          : duration === "weekly"
-          ? 7 * 24 * 60 * 60 * 1000
-          : duration === "monthly"
-          ? 30 * 24 * 60 * 60 * 1000
-          : 0)
-    );
     await user.save();
 
-    // Update product with user ID
-    product.userId = user._id;
+    // Update product with new assigned port
+    product.assignedPorts.push({
+      userId: user._id,
+      price: product.pricing[duration],
+      tenure: duration,
+      portId: assignedDigitalProduct._id,
+    });
     await product.save();
 
     return NextResponse.json({
       message: "Digital product purchased successfully",
       data: {
         product,
+        assignedDigitalProduct,
         transferId: transferResponse.data.id,
         transfer: transferData,
         remainingBalance: user.balance,

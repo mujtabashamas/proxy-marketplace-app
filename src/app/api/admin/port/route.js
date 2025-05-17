@@ -368,6 +368,7 @@ export async function POST(request) {
       PROXY_VALID_BEFORE: body?.PROXY_VALID_BEFORE || null,
       bandlimin: body?.bandlimin || 0,
       bandlimout: body?.bandlimout || 0,
+      QUOTA_TYPE: body?.QUOTA_TYPE || "daily",
       bw_quota: body?.bw_quota || 0,
       white_list: body?.white_list,
     };
@@ -463,6 +464,7 @@ export async function POST(request) {
         bandwidthlimin: portData?.bandlimin || existingProduct?.bandlimin || 0,
         bandwidthlimout:
           portData?.bandlimout || existingProduct?.bandlimout || 0,
+        quotaType: portData?.QUOTA_TYPE || existingProduct?.QUOTA_TYPE || "daily",
         bw_quota: portData?.bw_quota || existingProduct?.bw_quota || 0,
         ipWhitelist: portData?.white_list || existingProduct?.ipWhitelist || [],
         isListed:

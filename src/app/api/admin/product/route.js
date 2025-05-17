@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoConnect from "@/lib/mongoConnect";
 import { productModel } from "@/models/product.model";
+import { serverModel } from "@/models/server.model";
 
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
@@ -12,21 +13,31 @@ export async function GET() {
     const auth_token = cookieStore.get("auth_token")?.value;
 
     if (!auth_token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     await mongoConnect();
     const products = await productModel.find({}).sort({ createdAt: -1 });
-    return NextResponse.json(products);
+    return NextResponse.json({
+      data: products,
+      error: false,
+      message: "Products fetched successfully",
+    });
   } catch (error) {
     console.error("Error fetching products:", error);
     return NextResponse.json(
-      { error: "Internal Server Error" },
+      { data: null, error: true, message: "Internal Server Error" },
       { status: 500 }
     );
   }
@@ -39,23 +50,57 @@ export async function POST(request) {
     const auth_token = cookieStore.get("auth_token")?.value;
 
     if (!auth_token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     const body = await request.json();
     await mongoConnect();
 
-    const product = await productModel.create(body);
-    return NextResponse.json(product, { status: 201 });
+    let totalPorts = 0;
+
+    const assignedServers = body.assignedServers.map(async (serverId) => {
+      const server = await serverModel.findById(serverId);
+      console.log("This is server", server);
+      totalPorts += server?.digitalProducts?.length;
+    });
+
+    await Promise.all(assignedServers);
+
+    const product = await productModel.create({
+      ...body,
+      totalPorts,
+    });
+
+    await Promise.all(
+      body.assignedServers.map(async (serverId) => {
+        const server = await serverModel.findById(serverId);
+        server.productId = product._id;
+        await server.save();
+      })
+    );
+
+    return NextResponse.json(
+      {
+        data: product,
+        error: false,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Error creating product:", error);
     return NextResponse.json(
-      { error: "Internal Server Error" },
+      { data: null, error: true, message: "Internal Server Error" },
       { status: 500 }
     );
   }

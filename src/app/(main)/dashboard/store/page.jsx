@@ -2,14 +2,15 @@
 
 import Sidebar from "@/components/dashboard/sidebar";
 import { useEffect, useState } from "react";
-import { getProxies } from "@/lib/api-clients/proxies";
+// import { getProxies } from "@/lib/api-clients/proxies";
 import { getBalance } from "@/lib/api-clients/auth";
 import { FaGlobe, FaMapMarkerAlt, FaKey, FaDollarSign } from "react-icons/fa";
 import { purchaseDigitalProduct } from "@/lib/api-clients/billing";
 import { FiLoader } from "react-icons/fi";
-
+import { getProducts } from "@/lib/api-clients/product";
 export default function StorePage() {
   const [products, setProducts] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showToast, setShowToast] = useState(false);
@@ -18,13 +19,29 @@ export default function StorePage() {
   const [purchaseLoadingId, setPurchaseLoadingId] = useState(null);
   const [buyModal, setBuyModal] = useState({ open: false, proxy: null });
   const [selectedDuration, setSelectedDuration] = useState("daily");
+  const [filterCountry, setFilterCountry] = useState(() =>
+    typeof window !== "undefined"
+      ? localStorage.getItem("storeFilterCountry") || ""
+      : ""
+  );
+  const [filterCarrier, setFilterCarrier] = useState(() =>
+    typeof window !== "undefined"
+      ? localStorage.getItem("storeFilterCarrier") || ""
+      : ""
+  );
+  const [search, setSearch] = useState(() =>
+    typeof window !== "undefined"
+      ? localStorage.getItem("storeSearchName") || ""
+      : ""
+  );
 
   useEffect(() => {
     setLoading(true);
-    getProxies()
+    getProducts()
       .then((res) => {
         if (res.error) throw new Error(res.message);
-        setProducts(res.data.AllProducts || []);
+        setProducts(res.data || []);
+        setAllProducts(res.data || []);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -35,6 +52,37 @@ export default function StorePage() {
       })
       .catch((err) => setError(err.message));
   }, []);
+
+  // Persist filters/search in localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("storeFilterCountry", filterCountry);
+      localStorage.setItem("storeFilterCarrier", filterCarrier);
+      localStorage.setItem("storeSearchName", search);
+    }
+  }, [filterCountry, filterCarrier, search]);
+
+  // Filtering and searching logic
+  const filteredProducts = products.filter((product) => {
+    const matchesCountry = filterCountry
+      ? product.country?.toLowerCase() === filterCountry.toLowerCase()
+      : true;
+    const matchesCarrier = filterCarrier
+      ? product.carrier?.toLowerCase() === filterCarrier.toLowerCase()
+      : true;
+    const matchesSearch = search
+      ? product.name?.toLowerCase().includes(search.toLowerCase())
+      : true;
+    return matchesCountry && matchesCarrier && matchesSearch;
+  });
+
+  // Unique country/carrier lists from allProducts
+  const countryOptions = [
+    ...new Set(allProducts.map((p) => p.country).filter(Boolean)),
+  ];
+  const carrierOptions = [
+    ...new Set(allProducts.map((p) => p.carrier).filter(Boolean)),
+  ];
 
   const handleBuy = (proxy) => {
     setBuyModal({ open: true, proxy });
@@ -68,7 +116,7 @@ export default function StorePage() {
         <Sidebar />
         <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
           {/* Dashboard Header */}
-          <header className="flex items-center justify-between mb-10">
+          <header className="flex flex-col md:flex-row md:items-center md:justify-between mb-10 gap-6">
             <div>
               <h2 className="text-3xl font-extrabold tracking-tight mb-1">
                 Store
@@ -77,97 +125,112 @@ export default function StorePage() {
                 Browse and purchase available proxies with your balance.
               </p>
             </div>
+            <div className="flex flex-wrap gap-3 items-center">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name..."
+                className="bg-[#23293a] text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                style={{ minWidth: 180 }}
+              />
+              <select
+                value={filterCountry}
+                onChange={(e) => setFilterCountry(e.target.value)}
+                className="bg-[#23293a] text-white px-4 py-2 rounded-lg focus:outline-none border border-gray-700"
+              >
+                <option value="">All Countries</option>
+                {countryOptions.map((country) => (
+                  <option key={country} value={country}>
+                    {country}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={filterCarrier}
+                onChange={(e) => setFilterCarrier(e.target.value)}
+                className="bg-[#23293a] text-white px-4 py-2 rounded-lg focus:outline-none border border-gray-700"
+              >
+                <option value="">All Carriers</option>
+                {carrierOptions.map((carrier) => (
+                  <option key={carrier} value={carrier}>
+                    {carrier}
+                  </option>
+                ))}
+              </select>
+            </div>
           </header>
-          {/* Proxies Grid */}
+          {/* Products Grid */}
           <section className="w-full">
             {loading ? (
               <div className="text-gray-400 text-center py-20 text-xl font-semibold">
                 Loading available proxies...
               </div>
-            ) : products.length === 0 ? (
+            ) : filteredProducts.length === 0 ? (
               <div className="text-gray-400 text-center py-20 text-xl font-semibold">
                 No proxies available for purchase.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 pb-16">
-                {products.map((proxy) => (
+                {filteredProducts.map((product) => (
                   <div
-                    key={proxy._id}
-                    className="bg-[#1e2233] rounded-2xl border border-[#23293a] shadow-lg p-6 flex flex-col gap-3 transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl"
+                    key={product._id}
+                    className={`relative rounded-3xl p-8 shadow-xl flex flex-col gap-5 border-2 transition-all duration-200 ${
+                      product.highlighted
+                        ? "border-[#bf3c1f] bg-[#23293a]"
+                        : "border-[#23293a] bg-[#181d28]"
+                    } hover:-translate-y-1 hover:shadow-2xl`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-lg font-bold text-white truncate">
-                        {proxy.portName || "Proxy"}
+                    {product.highlighted && (
+                      <span className="absolute top-5 right-5 bg-[#bf3c1f] text-white text-xs px-3 py-1 rounded-full font-semibold uppercase shadow">
+                        Most Popular
+                      </span>
+                    )}
+                    <div className="flex flex-col items-start gap-1 mb-2">
+                      <span className="text-2xl font-extrabold text-white truncate">
+                        {product.name || "Proxy"}
+                      </span>
+                      <span className="text-gray-400 text-sm">
+                        {product.country} &bull; {product.carrier}
                       </span>
                     </div>
-                    {/* Pricing Details */}
                     <div className="flex flex-wrap gap-2 text-xs text-gray-300 mb-2">
                       <span className="bg-[#23293a]/60 px-2 py-1 rounded-full">
                         Daily:{" "}
                         <span className="text-yellow-400 font-semibold ml-1">
-                          ${proxy.prices?.daily ?? "--"}
+                          ${product.pricing?.daily ?? "--"}
                         </span>
                       </span>
                       <span className="bg-[#23293a]/60 px-2 py-1 rounded-full">
                         Weekly:{" "}
                         <span className="text-yellow-400 font-semibold ml-1">
-                          ${proxy.prices?.weekly ?? "--"}
+                          ${product.pricing?.weekly ?? "--"}
                         </span>
                       </span>
                       <span className="bg-[#23293a]/60 px-2 py-1 rounded-full">
                         Monthly:{" "}
                         <span className="text-yellow-400 font-semibold ml-1">
-                          ${proxy.prices?.monthly ?? "--"}
+                          ${product.pricing?.monthly ?? "--"}
                         </span>
                       </span>
                     </div>
-                    {/* Only show modem nickname/IMEI if available */}
-                    {proxy.modemId && (
-                      <div className="flex flex-wrap gap-2 text-xs text-gray-300 mb-2">
-                        <span className="bg-[#23293a]/60 px-2 py-1 rounded-full">
-                          Modem:{" "}
-                          <span className="text-white ml-1">
-                            {proxy.modemId.nick || proxy.modemId.imei || "--"}
-                          </span>
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex flex-col gap-1 text-gray-200 text-xs bg-[#23293a]/40 rounded-lg p-3 mb-2">
-                      <span className="flex items-center gap-2">
-                        <FaKey className="text-orange-400" />{" "}
-                        <span className="font-mono">HTTP:</span>{" "}
-                        <span className="font-semibold">
-                          {proxy.portHttp || "--"}
-                        </span>
+                    <div className="text-gray-300 mb-2 min-h-[24px]">
+                      Number of Proxies available:{" "}
+                      <span className="text-white ml-1">
+                        {product.totalPorts - product.assignedPorts.length ?? 0}
                       </span>
-                      <span className="flex items-center gap-2">
-                        <FaKey className="text-blue-400" />{" "}
-                        <span className="font-mono">SOCKS5:</span>{" "}
-                        <span className="font-semibold">
-                          {proxy.portSocks5 || "--"}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="text-xs text-gray-400 mb-2 truncate">
-                      Port UID: {proxy.portUID}
                     </div>
                     <button
-                      className={`mt-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg shadow transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-yellow-400/50 ${
-                        balance < (proxy.prices.daily || 0)
-                          ? "opacity-50 cursor-not-allowed"
-                          : ""
+                      className={`w-full font-bold rounded-xl px-4 py-3 mt-auto transition-all text-white cursor-pointer ${
+                        product.highlighted
+                          ? "bg-[#bf3c1f] hover:bg-[#ff7043]"
+                          : "bg-[#ff7043] hover:bg-[#bf3c1f]"
                       }`}
-                      disabled={balance < (proxy.prices.daily || 0)}
-                      onClick={() => handleBuy(proxy)}
+                      onClick={() =>
+                        setBuyModal({ open: true, proxy: product })
+                      }
                     >
-                      {purchaseLoading && purchaseLoadingId === proxy._id ? (
-                        <div className="flex justify-center items-center gap-2">
-                          <FiLoader className="animate-spin" />
-                          <span>Loading...</span>
-                        </div>
-                      ) : (
-                        "Buy Now"
-                      )}
+                      Buy Now
                     </button>
                   </div>
                 ))}
@@ -211,7 +274,7 @@ export default function StorePage() {
                 />
                 <span className="font-semibold">Day</span>
                 <span className="ml-auto text-gray-400">
-                  ${buyModal.proxy.prices?.daily || buyModal.proxy.price || 10}
+                  ${buyModal.proxy.pricing?.daily || buyModal.proxy.price || 10}
                 </span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
@@ -225,7 +288,7 @@ export default function StorePage() {
                 />
                 <span className="font-semibold">Week</span>
                 <span className="ml-auto text-gray-400">
-                  ${buyModal.proxy.prices?.weekly || "--"}
+                  ${buyModal.proxy.pricing?.weekly || "--"}
                 </span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
@@ -239,7 +302,7 @@ export default function StorePage() {
                 />
                 <span className="font-semibold">Month</span>
                 <span className="ml-auto text-gray-400">
-                  ${buyModal.proxy.prices?.monthly || "--"}
+                  ${buyModal.proxy.pricing?.monthly || "--"}
                 </span>
               </label>
             </div>

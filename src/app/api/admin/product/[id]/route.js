@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoConnect from "@/lib/mongoConnect";
 import { productModel } from "@/models/product.model";
+import { serverModel } from "@/models/server.model";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 
@@ -11,26 +12,38 @@ export async function GET(request, { params }) {
     const auth_token = cookieStore.get("auth_token")?.value;
 
     if (!auth_token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     await mongoConnect();
     const product = await productModel.findById(params.id);
 
     if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Product not found" },
+        { status: 404 }
+      );
     }
 
-    return NextResponse.json(product);
+    return NextResponse.json({
+      data: product,
+      error: false,
+    });
   } catch (error) {
     console.error("Error fetching product:", error);
     return NextResponse.json(
-      { error: "Internal Server Error" },
+      { data: null, error: true, message: "Internal Server Error" },
       { status: 500 }
     );
   }
@@ -43,32 +56,48 @@ export async function PUT(request, { params }) {
     const auth_token = cookieStore.get("auth_token")?.value;
 
     if (!auth_token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     const body = await request.json();
     await mongoConnect();
 
+    let totalPorts = 0;
+
+    const assignedServers = body.assignedServers.map(async (serverId) => {
+      const server = await serverModel.findById(serverId);
+      server.productId = params.id;
+      totalPorts += server.digitalProducts.length;
+      await server.save();
+    });
+
+    await Promise.all(assignedServers);
+
     const product = await productModel.findByIdAndUpdate(
       params.id,
-      { ...body, updatedAt: new Date() },
+      { ...body, totalPorts, updatedAt: new Date() },
       { new: true, runValidators: true }
     );
 
-    if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
-    }
-
-    return NextResponse.json(product);
+    return NextResponse.json({
+      data: product,
+      error: false,
+    });
   } catch (error) {
     console.error("Error updating product:", error);
     return NextResponse.json(
-      { error: "Internal Server Error" },
+      { data: null, error: true, message: "Internal Server Error" },
       { status: 500 }
     );
   }
@@ -81,26 +110,39 @@ export async function DELETE(request, { params }) {
     const auth_token = cookieStore.get("auth_token")?.value;
 
     if (!auth_token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     const decoded = jwt.verify(auth_token, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     await mongoConnect();
     const product = await productModel.findByIdAndDelete(params.id);
 
     if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      return NextResponse.json(
+        { data: null, error: true, message: "Product not found" },
+        { status: 404 }
+      );
     }
 
-    return NextResponse.json({ message: "Product deleted successfully" });
+    return NextResponse.json({
+      data: null,
+      error: false,
+      message: "Product deleted successfully",
+    });
   } catch (error) {
     console.error("Error deleting product:", error);
     return NextResponse.json(
-      { error: "Internal Server Error" },
+      { data: null, error: true, message: "Internal Server Error" },
       { status: 500 }
     );
   }

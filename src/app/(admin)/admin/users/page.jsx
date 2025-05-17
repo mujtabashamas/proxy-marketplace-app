@@ -20,6 +20,11 @@ export default function AdminUserPage() {
   const [editUser, setEditUser] = useState(null);
   const [search, setSearch] = useState("");
   const [notification, setNotification] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showDeleteFinalConfirm, setShowDeleteFinalConfirm] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     fetchUsers();
@@ -72,32 +77,49 @@ export default function AdminUserPage() {
     setShowForm(true);
   };
 
-  const handleDelete = async (user) => {
-    if (!window.confirm("Are you sure you want to delete this user?")) return;
+  const handleDelete = (user) => {
+    setUserToDelete(user);
+    setShowDeleteConfirm(true);
+    setDeletePassword("");
+    setDeleteError("");
+  };
 
+  const handleDeleteConfirm = () => {
+    setShowDeleteConfirm(false);
+    setShowDeleteFinalConfirm(true);
+  };
+
+  const handleDeleteFinalConfirm = async () => {
+    if (!userToDelete) return;
     setLoading(true);
+    setDeleteError("");
     try {
-      const response = await deleteAdminUser(user._id);
-
+      const response = await deleteAdminUser(userToDelete._id, deletePassword);
       if (response.error) {
         throw new Error(response.message || "Failed to delete user");
       }
-
-      // Optimistically update UI by removing the user
-      setUsers(users.filter((u) => u._id !== user._id));
+      setUsers(users.filter((u) => u._id !== userToDelete._id));
       setNotification({
         type: "success",
         message: "User deleted successfully",
       });
+      setShowDeleteFinalConfirm(false);
+      setUserToDelete(null);
+      setDeletePassword("");
     } catch (e) {
-      setError(e.message || "Failed to delete user");
-      setNotification({
-        type: "error",
-        message: e.message || "Failed to delete user",
-      });
-    } finally {
+      setDeleteError(e.message || "Incorrect password.");
       setLoading(false);
+      return;
     }
+    setLoading(false);
+  };
+
+  const handleCancelDelete = () => {
+    setShowDeleteConfirm(false);
+    setShowDeleteFinalConfirm(false);
+    setUserToDelete(null);
+    setDeletePassword("");
+    setDeleteError("");
   };
 
   const handleSave = async (form) => {
@@ -254,6 +276,63 @@ export default function AdminUserPage() {
             />
           )}
         </section>
+
+        {/* First confirmation modal */}
+        <Modal open={showDeleteConfirm} onClose={handleCancelDelete}>
+          <div className="flex flex-col items-center">
+            <h2 className="text-xl font-bold mb-4">Delete User</h2>
+            <p className="mb-6">Are you sure you want to delete this user?<br/>This action cannot be undone.</p>
+            <div className="flex gap-4">
+              <button
+                className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg"
+                onClick={handleCancelDelete}
+              >
+                Cancel
+              </button>
+              <button
+                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold"
+                onClick={handleDeleteConfirm}
+              >
+                Yes, Continue
+              </button>
+            </div>
+          </div>
+        </Modal>
+
+        {/* Second (final) confirmation modal */}
+        <Modal open={showDeleteFinalConfirm} onClose={handleCancelDelete}>
+          <div className="flex flex-col items-center">
+            <h2 className="text-xl font-bold mb-4 text-red-500">Final Confirmation</h2>
+            <p className="mb-4">This is your last chance. To delete this user, please enter your admin password:</p>
+            <input
+              type="password"
+              className="mb-3 px-4 py-2 rounded-lg border border-gray-600 bg-[#23293a] text-white w-full max-w-xs focus:outline-none focus:ring-2 focus:ring-red-400"
+              placeholder="Admin password"
+              value={deletePassword}
+              onChange={e => setDeletePassword(e.target.value)}
+              autoFocus
+            />
+            {deleteError && (
+              <div className="text-red-400 mb-2 text-sm">{deleteError}</div>
+            )}
+            <div className="flex gap-4 mt-2">
+              <button
+                className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg"
+                onClick={handleCancelDelete}
+                disabled={loading}
+              >
+                Cancel
+              </button>
+              <button
+                className="bg-red-700 hover:bg-red-800 text-white px-4 py-2 rounded-lg font-semibold"
+                onClick={handleDeleteFinalConfirm}
+                disabled={loading || !deletePassword}
+              >
+                {loading ? "Deleting..." : "Yes, Delete Permanently"}
+              </button>
+            </div>
+          </div>
+        </Modal>
 
         <Modal open={showForm} onClose={() => setShowForm(false)}>
           <AdminUserForm

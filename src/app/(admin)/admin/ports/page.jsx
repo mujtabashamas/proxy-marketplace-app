@@ -8,6 +8,7 @@ import {
   resetAdminPortIP,
   assignAdminPort,
   getAdminUsers,
+  achieveAdminPort,
 } from "@/lib/api-clients/admin";
 import { toast } from "react-hot-toast";
 
@@ -34,6 +35,7 @@ export default function AdminPortsPage() {
   const [servers, setServers] = useState([]);
   const [selectedServer, setSelectedServer] = useState("");
   const [isFiltering, setIsFiltering] = useState(false);
+  const [achievingPort, setAchievingPort] = useState(false);
 
   useEffect(() => {
     fetchPorts();
@@ -165,6 +167,7 @@ export default function AdminPortsPage() {
 
   const handleSaveBandwidth = async (form) => {
     setLoading(true);
+    setShowBandwidthForm(false);
     try {
       const data = {
         portID: editBandwidth.portID,
@@ -178,6 +181,7 @@ export default function AdminPortsPage() {
         bandlimin: `${form.bandwidthlimin}`,
         bandlimout: `${form.bandwidthlimout}`,
         bw_quota: form.bw_quota,
+        QUOTA_TYPE: form.QUOTA_TYPE,
         white_list: form.whitelistIps
           .split("\n")
           .filter((ip) => ip.trim() !== ""),
@@ -332,6 +336,26 @@ export default function AdminPortsPage() {
       window.history.pushState({}, "", `/admin/ports?serverId=${serverId}`);
     } else {
       window.history.pushState({}, "", `/admin/ports`);
+    }
+  };
+
+  const handleAchieve = async (port) => {
+    if (!window.confirm("Are you sure you want to achieve this port?")) return;
+
+    setAchievingPort(true);
+    try {
+      const response = await achieveAdminPort(port._id, !port.isArchived);
+
+      if (response.error) {
+        throw new Error(response.message || "Failed to achieve port");
+      }
+
+      setError({ type: "success", message: "Port achieved successfully" });
+      fetchPorts(); // Refresh the ports list
+    } catch (err) {
+      setError({ type: "error", message: err.message });
+    } finally {
+      setAchievingPort(false);
     }
   };
 
@@ -615,6 +639,14 @@ export default function AdminPortsPage() {
                           Edit
                         </button>
                         <button
+                          onClick={() => handleAchieve(port)}
+                          className={`${
+                            port.isArchived ? "bg-red-600" : "bg-yellow-600"
+                          } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-yellow-700`}
+                        >
+                          {port.isArchived ? "Unachieve" : "Achieve"}
+                        </button>
+                        <button
                           onClick={() => handleEditBandwidth(port)}
                           className="bg-blue-600 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer hover:bg-blue-700 flex items-center"
                         >
@@ -836,26 +868,26 @@ export default function AdminPortsPage() {
                         </h5>
                         <p>
                           <span className="text-gray-400">
-                            Current Month In:
+                            Current Downloads:
                           </span>{" "}
                           {viewDetails.bandwidth.bandwidth_bytes_month_in}
                         </p>
                         <p>
                           <span className="text-gray-400">
-                            Current Month Out:
+                            Current Uploads:
                           </span>{" "}
                           {viewDetails.bandwidth.bandwidth_bytes_month_out}
                         </p>
                         <p>
                           <span className="text-gray-400">
-                            Previous Month In:
+                            Previous Downloads:
                           </span>{" "}
                           {viewDetails.bandwidth.bandwidth_bytes_prevmonth_in ||
                             "0 B"}
                         </p>
                         <p>
                           <span className="text-gray-400">
-                            Previous Month Out:
+                            Previous Uploads:
                           </span>{" "}
                           {viewDetails.bandwidth
                             .bandwidth_bytes_prevmonth_out || "0 B"}
@@ -1272,6 +1304,7 @@ export default function AdminPortsPage() {
                     bandwidthlimin: formData.get("bandwidthlimin"),
                     bandwidthlimout: formData.get("bandwidthlimout"),
                     bw_quota: formData.get("bw_quota"),
+                    QUOTA_TYPE: formData.get("QUOTA_TYPE"),
                     whitelistIps: whitelistIps,
                   };
                   handleSaveBandwidth(data);
@@ -1282,7 +1315,7 @@ export default function AdminPortsPage() {
                   <h4 className="text-lg font-semibold mb-4 text-gray-200">
                     Bandwidth Controls
                   </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                       <label className="block text-gray-400 mb-2 font-medium">
                         Downloads (MB)
@@ -1317,6 +1350,24 @@ export default function AdminPortsPage() {
                         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                           <span className="text-gray-400">MB</span>
                         </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-gray-400 mb-2 font-medium">
+                        Quota Type
+                      </label>
+                      <div className="relative">
+                        <select
+                          name="QUOTA_TYPE"
+                          defaultValue={editBandwidth?.quotaType}
+                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          required
+                        >
+                          <option value="">Select Quota Type</option>
+                          <option value="daily">Daily</option>
+                          <option value="monthly">Monthly</option>
+                          <option value="lifetime">Lifetime</option>
+                        </select>
                       </div>
                     </div>
                     <div>

@@ -5,6 +5,7 @@ export default function AdminModemTable({
   onViewDetails,
   onDelete,
   onReboot,
+  onAchieve,
 }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-[#23293a] bg-[#1e2233] shadow-lg p-6 my-6">
@@ -85,6 +86,13 @@ export default function AdminModemTable({
                   >
                     Settings
                   </button> */}
+                  <button
+                    onClick={() => onAchieve(modem)}
+                    className="bg-blue-600 text-white px-3 py-2 rounded-md text-sm font-semibold cursor-pointer"
+                    title="Achieve"
+                  >
+                    {modem.isArchived ? "Unachieve" : "Achieve"}
+                  </button> 
                   <button
                     onClick={() => onDelete(modem)}
                     className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer"
