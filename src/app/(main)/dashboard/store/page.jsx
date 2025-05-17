@@ -14,6 +14,8 @@ export default function StorePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showToast, setShowToast] = useState(false);
+  const [message, setMessage] = useState(null);
+  const [success, setSuccess] = useState(false);
   const [balance, setBalance] = useState(0);
   const [purchaseLoading, setPurchaseLoading] = useState(false);
   const [purchaseLoadingId, setPurchaseLoadingId] = useState(null);
@@ -101,7 +103,24 @@ export default function StorePage() {
       if (res.error) throw new Error(res.message);
       setPurchaseLoading(false);
       setBuyModal({ open: false, proxy: null });
-      // Optionally refresh products or balance here
+      setMessage(res.message);
+      setSuccess(true);
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 1500);
+      setProducts((prev) =>
+        prev.map((p) =>
+          p._id === res.data.product._id
+            ? { ...p, totalPorts: res.data.product.totalPorts }
+            : p
+        )
+      );
+      setAllProducts((prev) =>
+        prev.map((p) =>
+          p._id === res.data.product._id
+            ? { ...p, totalPorts: res.data.product.totalPorts }
+            : p
+        )
+      );
     } catch (err) {
       setPurchaseLoading(false);
       setError(err.message);
@@ -331,6 +350,11 @@ export default function StorePage() {
       {showToast && error && (
         <div className="fixed bottom-5 right-5 z-50 bg-red-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-fade-in-out pointer-events-none min-w-[220px] flex items-center justify-center">
           {error}
+        </div>
+      )}
+      {showToast && success && (
+        <div className="fixed bottom-5 right-5 z-50 bg-green-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-fade-in-out pointer-events-none min-w-[220px] flex items-center justify-center">
+          {message}
         </div>
       )}
     </>
