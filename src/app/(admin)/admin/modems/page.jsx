@@ -93,7 +93,7 @@ export default function AdminUserPage() {
   };
 
   const handleAchieve = async (modem) => {
-    if (!window.confirm("Are you sure you want to achieve this modem?")) return;
+    if (!window.confirm("Are you sure you want to archive this modem?")) return;
 
     setAchievingModem(true);
     try {
@@ -103,7 +103,7 @@ export default function AdminUserPage() {
         throw new Error(response.message || "Failed to achieve modem");
       }
 
-      setError({ type: "success", message: "Modem achieved successfully" });
+      setError({ type: "success", message: "Modem archive successfully" });
       fetchModems(); // Refresh the modems list
     } catch (err) {
       setError({ type: "error", message: err.message });

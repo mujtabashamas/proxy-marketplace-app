@@ -267,6 +267,7 @@ export default function StorePage() {
                   <th className="text-left p-4">Weekly Price</th>
                   <th className="text-left p-4">Monthly Price</th>
                   <th className="text-left p-4">Total Ports</th>
+                  <th className="text-left p-4">Available Ports</th>
                   <th className="text-left p-4">Status</th>
                   <th className="text-left p-4">Actions</th>
                 </tr>
@@ -288,6 +289,7 @@ export default function StorePage() {
                       <td className="p-4">${product.pricing.weekly}</td>
                       <td className="p-4">${product.pricing.monthly}</td>
                       <td className="p-4">{product.totalPorts || 0}</td>
+                      <td className="p-4">{product.availablePorts || 0}</td>
                       <td className="p-4">
                         <span
                           className={`px-2 py-1 rounded-full text-xs ${
@@ -303,13 +305,13 @@ export default function StorePage() {
                         <div className="flex gap-2">
                           <button
                             onClick={() => handleEdit(product)}
-                            className="text-blue-400 hover:text-blue-300"
+                            className="bg-yellow-600 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-yellow-700"
                           >
                             Edit
                           </button>
                           <button
                             onClick={() => handleDelete(product)}
-                            className="text-red-400 hover:text-red-300"
+                            className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer"
                           >
                             Delete
                           </button>
@@ -402,7 +404,7 @@ export default function StorePage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-300">
-                      Weekly Pricevalue=""
+                      Weekly Price
                     </label>
                     <input
                       type="number"
@@ -540,7 +542,7 @@ export default function StorePage() {
                 <button
                   onClick={confirmDelete}
                   disabled={buttonLoading}
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition disabled:opacity-50"
+                  className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer"
                 >
                   {buttonLoading ? "Deleting..." : "Delete"}
                 </button>

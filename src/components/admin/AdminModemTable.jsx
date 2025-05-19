@@ -88,11 +88,13 @@ export default function AdminModemTable({
                   </button> */}
                   <button
                     onClick={() => onAchieve(modem)}
-                    className="bg-blue-600 text-white px-3 py-2 rounded-md text-sm font-semibold cursor-pointer"
-                    title="Achieve"
+                    className={`${
+                      modem.isArchived ? "bg-red-600" : "bg-blue-600"
+                    } text-white px-3 py-2 rounded-md text-sm font-semibold cursor-pointer`}
+                    title={modem.isArchived ? "Unarchive" : "Archive"}
                   >
-                    {modem.isArchived ? "Unachieve" : "Achieve"}
-                  </button> 
+                    {modem.isArchived ? "Unarchive" : "Archive"}
+                  </button>
                   <button
                     onClick={() => onDelete(modem)}
                     className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer"

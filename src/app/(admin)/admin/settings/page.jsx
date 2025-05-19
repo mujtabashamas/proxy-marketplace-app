@@ -21,6 +21,7 @@ export default function AdminSettingsPage() {
     uploadLimit: 0,
     downloadLimit: 0,
     quota: 0,
+    quotaType: "daily",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -36,6 +37,7 @@ export default function AdminSettingsPage() {
           uploadLimit: res.data.defaultSettings?.uploadLimit ?? 0,
           downloadLimit: res.data.defaultSettings?.downloadLimit ?? 0,
           quota: res.data.defaultSettings?.quota ?? 0,
+          quotaType: res.data.defaultSettings?.quotaType ?? "daily",
         });
       } catch (e) {
         setToast({ type: "error", message: "Failed to load pricing" });
@@ -60,12 +62,13 @@ export default function AdminSettingsPage() {
     setToast(null);
     try {
       const res = await updateAdminSettings({
-        daily: Number(pricing.daily),
-        weekly: Number(pricing.weekly),
-        monthly: Number(pricing.monthly),
+        // daily: Number(pricing.daily),
+        // weekly: Number(pricing.weekly),
+        // monthly: Number(pricing.monthly),
         uploadLimit: Number(defaults.uploadLimit),
         downloadLimit: Number(defaults.downloadLimit),
         quota: Number(defaults.quota),
+        quotaType: defaults.quotaType,
       });
       setPricing(res.data.pricing);
       setDefaults(res.data.defaultSettings);
@@ -87,15 +90,15 @@ export default function AdminSettingsPage() {
             Admin Settings
           </h2>
           <p className="text-gray-400 text-base max-w-lg">
-            Configure system settings and pricing options
+            Configure system settings
           </p>
         </header>
 
         <div className="flex flex-col gap-10 w-full">
           <section className="w-full bg-[#1e2233] rounded-lg shadow-xl border border-[#353a4d] py-10 px-6 md:px-10 mb-2 backdrop-blur-sm relative overflow-hidden">
             <h3 className="text-2xl font-bold mb-6 text-orange-400 flex items-center gap-2">
-              <FiDollarSign className="text-orange-400" /> Proxy Pricing &
-              Defaults
+              <FiDollarSign className="text-orange-400" />
+              Defaults Settings
             </h3>
             {loading ? (
               <div className="flex items-center justify-center py-10">
@@ -106,7 +109,7 @@ export default function AdminSettingsPage() {
               </div>
             ) : (
               <form className="flex flex-col gap-6 w-full">
-                <div>
+                {/* <div>
                   <label className="block text-gray-400 mb-2 flex items-center gap-2">
                     <FiCalendar className="text-orange-400" /> Daily Price ($)
                   </label>
@@ -165,7 +168,7 @@ export default function AdminSettingsPage() {
                       placeholder="Enter monthly price"
                     />
                   </div>
-                </div>
+                </div> */}
                 <div>
                   <label className="block text-gray-400 mb-2 flex items-center gap-2">
                     <FiSettings className="text-orange-400" /> Default Upload
@@ -201,6 +204,24 @@ export default function AdminSettingsPage() {
                 <div>
                   <label className="block text-gray-400 mb-2 flex items-center gap-2">
                     <FiSettings className="text-orange-400" /> Default Bandwidth
+                    Quota Type
+                  </label>
+                  <select
+                    name="quotaType"
+                    value={defaults.quotaType}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 rounded-lg bg-[#23293a] border border-[#353a4d] text-white focus:outline-none focus:ring-2 focus:ring-[#ff7043]/50 transition placeholder-gray-500"
+                    placeholder="Default quota type"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="lifetime">Life Time</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-gray-400 mb-2 flex items-center gap-2">
+                    <FiSettings className="text-orange-400" /> Default Bandwidth
                     Quota (MB)
                   </label>
                   <input
@@ -214,6 +235,7 @@ export default function AdminSettingsPage() {
                     placeholder="Default quota in MB"
                   />
                 </div>
+
                 <button
                   type="button"
                   onClick={handleSave}

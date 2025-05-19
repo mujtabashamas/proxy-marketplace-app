@@ -317,3 +317,12 @@ export const getAdminUnassignedServers = async () => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const updateAdminServerPorts = async (data) => {
+  try {
+    const response = await privateAxios.post(`/admin/server/ports`, data);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

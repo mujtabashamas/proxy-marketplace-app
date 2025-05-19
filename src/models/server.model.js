@@ -34,7 +34,6 @@ const serverSchema = new mongoose.Schema(
     productId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Product",
-      default: null,
     },
   },
   { timestamps: true }

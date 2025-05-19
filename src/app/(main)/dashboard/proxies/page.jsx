@@ -2,12 +2,15 @@
 import React from "react";
 import Sidebar from "@/components/dashboard/sidebar";
 import { useEffect, useState } from "react";
+import { toast } from "@/components/ui/sonner";
 import {
   getProxies,
   getProxyInfo,
   updateProxy,
   resetProxy,
+  updateSubscription,
 } from "@/lib/api-clients/proxies";
+import { FiLoader } from "react-icons/fi";
 
 export default function ProxiesPage() {
   const [proxies, setProxies] = useState([]);
@@ -23,6 +26,13 @@ export default function ProxiesPage() {
   const [monthlyIn, setMonthlyIn] = useState(null);
   const [monthlyOut, setMonthlyOut] = useState(null);
   const [search, setSearch] = useState("");
+  const [selectedDuration, setSelectedDuration] = useState(null);
+
+  const [buyModal, setBuyModal] = useState({ open: false, proxy: null });
+  const [purchaseLoading, setPurchaseLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [success, setSuccess] = useState(false);
+  const [showToast, setShowToast] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -85,12 +95,22 @@ export default function ProxiesPage() {
     setViewDetails(null);
     try {
       const res = await getProxyInfo(proxy.portID);
-      if (res.error) throw new Error(res.message);
       setViewDetails(res.data);
+      if (res.error) throw new Error(res.message);
     } catch (e) {
       setViewError(e.message);
     } finally {
       setViewLoading(false);
+    }
+  };
+
+  const getdomainView = async (proxy) => {
+    try {
+      const res = await getProxyInfo(proxy.portID);
+      return res.data;
+      if (res.error) throw new Error(res.message);
+    } catch (e) {
+      setViewError(e.message);
     }
   };
 
@@ -130,6 +150,51 @@ export default function ProxiesPage() {
       proxy.username?.toLowerCase().includes(q)
     );
   });
+
+  const handleConfirmBuy = async () => {
+    if (!buyModal.proxy) return;
+    if (!selectedDuration) {
+      toast.error("Please select a duration", {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
+      return;
+    }
+    setPurchaseLoading(true);
+    try {
+      const res = await updateSubscription(
+        buyModal.proxy._id,
+        selectedDuration
+      );
+      if (res.error) throw new Error(res.message);
+
+      toast.success("Subscription extended successfully!", {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
+
+      setTimeout(() => {
+        setShowToast(false);
+        setBuyModal({ open: false, proxy: null });
+        setSelectedDuration(null);
+        // Refresh the proxies list
+        fetchProxies();
+      }, 1500);
+    } catch (err) {
+      toast.error(err.message || "Failed to extend subscription", {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
+    } finally {
+      setPurchaseLoading(false);
+    }
+  };
 
   return (
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
@@ -245,12 +310,12 @@ export default function ProxiesPage() {
               <table className="min-w-full divide-y divide-gray-700">
                 <thead>
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                    {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Port UID
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider underline-offset-2">
                       Port Name
-                    </th>
+                    </th> */}
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       HTTP
                     </th>
@@ -271,18 +336,167 @@ export default function ProxiesPage() {
                 <tbody className="divide-y divide-gray-700">
                   {filteredProxies.map((proxy) => (
                     <tr key={proxy._id} className="hover:bg-[#23293a]/50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-200 underline cursor-pointer">
+                      {/* <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-200 underline cursor-pointer">
                         {proxy.portUID}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-bold">
                         {proxy.portName}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-mono">
+                      </td> */}
+                      <td
+                        className="px-6 py-4 whitespace-nowrap text-sm font-mono cursor-pointer hover:underline"
+                        onClick={async () => {
+                          try {
+                            const viewDetail = await getdomainView(proxy);
+                            const textToCopy =
+                              viewDetail.port?.result?.http_creds;
+                            if (textToCopy) {
+                              try {
+                                await navigator.clipboard.writeText(textToCopy);
+                                toast.success(
+                                  "HTTP creds copied to clipboard!",
+                                  {
+                                    style: {
+                                      background: "#1e2233",
+                                      color: "#fff",
+                                    },
+                                  }
+                                );
+                              } catch (clipboardError) {
+                                // Create a temporary textarea element
+                                const textarea =
+                                  document.createElement("textarea");
+                                textarea.value = textToCopy;
+                                textarea.style.position = "fixed";
+                                textarea.style.opacity = "0";
+                                document.body.appendChild(textarea);
+                                textarea.focus();
+                                textarea.select();
+
+                                try {
+                                  document.execCommand("copy");
+                                  toast.success(
+                                    "HTTP creds copied to clipboard!",
+                                    {
+                                      style: {
+                                        background: "#1e2233",
+                                        color: "#fff",
+                                      },
+                                    }
+                                  );
+                                } catch (fallbackError) {
+                                  toast.error(
+                                    "Failed to copy. Please try again.",
+                                    {
+                                      style: {
+                                        background: "#1e2233",
+                                        color: "#fff",
+                                      },
+                                    }
+                                  );
+                                } finally {
+                                  document.body.removeChild(textarea);
+                                }
+                              }
+                            } else {
+                              toast.error("No HTTP creds available to copy.", {
+                                style: {
+                                  background: "#1e2233",
+                                  color: "#fff",
+                                },
+                              });
+                            }
+                          } catch (error) {
+                            toast.error("Failed to fetch credentials.", {
+                              style: {
+                                background: "#1e2233",
+                                color: "#fff",
+                              },
+                            });
+                          }
+                        }}
+                      >
                         {proxy.portHttp || "--"}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-mono">
+
+                      <td
+                        className="px-6 py-4 whitespace-nowrap text-sm font-mono cursor-pointer hover:underline"
+                        onClick={async () => {
+                          try {
+                            const viewDetail = await getdomainView(proxy);
+                            const textToCopy =
+                              viewDetail?.port?.result?.socks5_creds;
+                            if (textToCopy) {
+                              try {
+                                await navigator.clipboard.writeText(textToCopy);
+                                toast.success(
+                                  "SOCKS5 creds copied to clipboard!",
+                                  {
+                                    style: {
+                                      background: "#1e2233",
+                                      color: "#fff",
+                                    },
+                                  }
+                                );
+                              } catch (clipboardError) {
+                                // Create a temporary textarea element
+                                const textarea =
+                                  document.createElement("textarea");
+                                textarea.value = textToCopy;
+                                textarea.style.position = "fixed";
+                                textarea.style.opacity = "0";
+                                document.body.appendChild(textarea);
+                                textarea.focus();
+                                textarea.select();
+
+                                try {
+                                  document.execCommand("copy");
+                                  toast.success(
+                                    "SOCKS5 creds copied to clipboard!",
+                                    {
+                                      style: {
+                                        background: "#1e2233",
+                                        color: "#fff",
+                                      },
+                                    }
+                                  );
+                                } catch (fallbackError) {
+                                  toast.error(
+                                    "Failed to copy. Please try again.",
+                                    {
+                                      style: {
+                                        background: "#1e2233",
+                                        color: "#fff",
+                                      },
+                                    }
+                                  );
+                                } finally {
+                                  document.body.removeChild(textarea);
+                                }
+                              }
+                            } else {
+                              toast.error(
+                                "No SOCKS5 creds available to copy.",
+                                {
+                                  style: {
+                                    background: "#1e2233",
+                                    color: "#fff",
+                                  },
+                                }
+                              );
+                            }
+                          } catch (error) {
+                            toast.error("Failed to fetch credentials.", {
+                              style: {
+                                background: "#1e2233",
+                                color: "#fff",
+                              },
+                            });
+                          }
+                        }}
+                      >
                         {proxy.portSocks5 || "--"}
                       </td>
+
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <span
                           className={`px-3 py-1 rounded-full text-xs font-semibold ${
@@ -296,10 +510,14 @@ export default function ProxiesPage() {
                       </td>
 
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        {proxy.expirationDate
-                          ? new Date(proxy.expirationDate).toLocaleString()
+                        {proxy.expiry
+                          ? new Date(proxy.expiry).toLocaleString("en-US", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })
                           : "--"}
                       </td>
+
                       <td className="px-6 py-4 whitespace-nowrap text-sm flex gap-2">
                         <button
                           onClick={() => handleView(proxy)}
@@ -313,25 +531,44 @@ export default function ProxiesPage() {
                         >
                           Edit
                         </button>
+                        <button
+                          className={`bg-red-600 hover:bg-red-700 w-full font-bold rounded-xl px-4 py-3 mt-auto transition-all text-white cursor-pointer`}
+                          onClick={() =>
+                            setBuyModal({ open: true, proxy: proxy })
+                          }
+                        >
+                          Extend Subscription
+                        </button>
                         {proxy.result?.RESET_SECURE_LINK?.URL && (
-                          <button
-                            onClick={() => handleResetIp(proxy)}
-                            className="bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-400 cursor-pointer hover:bg-purple-800 flex items-center"
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              className="h-4 w-4 mr-1"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
+                          <>
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(
+                                  proxy.result?.RESET_SECURE_LINK?.URL
+                                );
+
+                                toast.success(
+                                  "Rotation link copied to clipboard!",
+                                  {
+                                    style: {
+                                      background: "#1e2233",
+                                      color: "#fff",
+                                    },
+                                  }
+                                );
+                              }}
+                              className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-green-400 cursor-pointer hover:bg-green-800 flex items-center"
                             >
-                              <path
-                                fillRule="evenodd"
-                                d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                            Reset IP
-                          </button>
+                              Copy Rotation Link
+                            </button>
+
+                            <button
+                              onClick={() => handleResetIp(proxy)}
+                              className="bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-400 cursor-pointer hover:bg-purple-800 flex items-center"
+                            >
+                              Reset IP
+                            </button>
+                          </>
                         )}
                       </td>
                     </tr>
@@ -405,27 +642,27 @@ export default function ProxiesPage() {
                   </h4>
                   <p>
                     <span className="text-gray-400">Port Name:</span>{" "}
-                    {viewDetails.port?.portName}
+                    {viewDetails?.port?.portName}
                   </p>
                   <p>
                     <span className="text-gray-400">Port ID:</span>{" "}
-                    {viewDetails.port?.portID}
+                    {viewDetails?.port?.portID}
                   </p>
                   <p>
                     <span className="text-gray-400">Status:</span>
                     <span
                       className={`ml-2 px-2 py-1 rounded text-xs font-semibold ${
-                        viewDetails.port?.isListed
+                        viewDetails?.port?.isListed
                           ? "bg-green-900 text-green-300"
                           : "bg-gray-700 text-gray-300"
                       }`}
                     >
-                      {viewDetails.port?.isListed ? "Listed" : "Unlisted"}
+                      {viewDetails?.port?.isListed ? "Listed" : "Unlisted"}
                     </span>
                   </p>
                   <p>
                     <span className="text-gray-400">IP Address:</span>{" "}
-                    {viewDetails.port?.ipAddress}
+                    {viewDetails?.port?.ipAddress}
                   </p>
                   {/* <p>
                     <span className="text-gray-400">Country:</span>{" "}
@@ -437,7 +674,7 @@ export default function ProxiesPage() {
                   </p> */}
                   <p>
                     <span className="text-gray-400">Carrier:</span>{" "}
-                    {viewDetails.port?.carrier}
+                    {viewDetails?.port?.carrier}
                   </p>
                 </div>
                 {/* Connection Details */}
@@ -447,30 +684,28 @@ export default function ProxiesPage() {
                   </h4>
                   <p>
                     <span className="text-gray-400">HTTP:</span>{" "}
-                    {viewDetails.port?.portHttp}
+                    {viewDetails?.port?.portHttp}
                   </p>
                   <p>
                     <span className="text-gray-400">SOCKS5:</span>{" "}
-                    {viewDetails.port?.portSocks5}
+                    {viewDetails?.port?.portSocks5}
                   </p>
                   <p>
                     <span className="text-gray-400">Username:</span>{" "}
-                    {viewDetails.port?.username}
+                    {viewDetails?.port?.username}
                   </p>
                   <p>
                     <span className="text-gray-400">Password:</span>{" "}
-                    {viewDetails.port?.password}
+                    {viewDetails?.port?.password}
                   </p>
                   <p>
                     <span className="text-gray-400">Rotation Enabled:</span>{" "}
-                    {viewDetails.port?.rotationEnabled ? "Yes" : "No"}
+                    {viewDetails?.port?.rotationEnabled ? "Yes" : "No"}
                   </p>
                   <p>
                     <span className="text-gray-400">Expiration:</span>{" "}
-                    {viewDetails.port?.expirationDate
-                      ? new Date(
-                          viewDetails.port.expirationDate
-                        ).toLocaleString()
+                    {viewDetails?.port?.expiry
+                      ? new Date(viewDetails?.port.expiry).toLocaleString()
                       : "--"}
                   </p>
                 </div>
@@ -674,6 +909,78 @@ export default function ProxiesPage() {
             </div>
           </div>
         )}
+
+        {buyModal.open && buyModal.proxy && (
+          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+            <div className="bg-[#181d28] rounded-xl p-8 max-w-sm w-full border border-[#23293a] shadow-2xl">
+              <h3 className="text-xl font-bold mb-4 text-yellow-400">
+                Select Duration
+              </h3>
+              <div className="flex flex-col gap-3 mb-6">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="duration"
+                    value="daily"
+                    checked={selectedDuration === "daily"}
+                    onChange={() => setSelectedDuration("daily")}
+                    className="accent-yellow-500"
+                  />
+                  <span className="font-semibold">Day</span>
+                  <span className="ml-auto text-gray-400">
+                    ${buyModal.proxy.prices?.daily || "--"}
+                  </span>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="duration"
+                    value="weekly"
+                    checked={selectedDuration === "weekly"}
+                    onChange={() => setSelectedDuration("weekly")}
+                    className="accent-yellow-500"
+                  />
+                  <span className="font-semibold">Week</span>
+                  <span className="ml-auto text-gray-400">
+                    ${buyModal.proxy.prices?.weekly || "--"}
+                  </span>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="duration"
+                    value="monthly"
+                    checked={selectedDuration === "monthly"}
+                    onChange={() => setSelectedDuration("monthly")}
+                    className="accent-yellow-500"
+                  />
+                  <span className="font-semibold">Month</span>
+                  <span className="ml-auto text-gray-400">
+                    ${buyModal.proxy.prices?.monthly || "--"}
+                  </span>
+                </label>
+              </div>
+              <div className="flex gap-4 justify-end">
+                <button
+                  onClick={() => setBuyModal({ open: false, proxy: null })}
+                  className="bg-gray-700 text-white px-4 py-2 rounded"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConfirmBuy}
+                  className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
+                  disabled={purchaseLoading}
+                >
+                  {purchaseLoading ? (
+                    <FiLoader className="animate-spin inline-block mr-2" />
+                  ) : null}
+                  Confirm
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
       <a
         href="https://t.me/your_channel"
@@ -831,6 +1138,7 @@ function ResetIpForm({ proxy, onClose, onReset }) {
       const res = await resetProxy(imei);
       if (res.success) {
         setSuccess("IP reset successfully!");
+        onClose();
         if (onReset) onReset();
       } else {
         setError(res.error || res.message || "Failed to reset IP");

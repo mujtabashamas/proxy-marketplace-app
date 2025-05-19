@@ -73,11 +73,26 @@ export async function PUT(request, { params }) {
     const body = await request.json();
     await mongoConnect();
 
+    let availablePorts = 0;
     let totalPorts = 0;
 
     const assignedServers = body.assignedServers.map(async (serverId) => {
-      const server = await serverModel.findById(serverId);
+      const server = await serverModel
+        .findById(serverId)
+        .populate("digitalProducts");
       server.productId = params.id;
+
+      const digitalProducts = await digitalProductModel.find({
+        serverId: serverId,
+      });
+      digitalProducts.forEach(async (digitalProduct) => {
+        digitalProduct.prices = body.prices;
+        digitalProduct.productId = params.id;
+        await digitalProduct.save();
+      });
+      availablePorts += server.digitalProducts.filter(
+        (product) => product.isListed
+      ).length;
       totalPorts += server.digitalProducts.length;
       await server.save();
     });
@@ -86,7 +101,7 @@ export async function PUT(request, { params }) {
 
     const product = await productModel.findByIdAndUpdate(
       params.id,
-      { ...body, totalPorts, updatedAt: new Date() },
+      { ...body, availablePorts, totalPorts, updatedAt: new Date() },
       { new: true, runValidators: true }
     );
 

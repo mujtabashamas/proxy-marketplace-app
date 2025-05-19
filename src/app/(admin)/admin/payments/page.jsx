@@ -97,7 +97,9 @@ export default function AdminPaymentPage() {
             <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
               <span className="text-[#ff7043] font-bold text-lg">Revenue</span>
               <span className="text-2xl font-bold">
-                {analytics.totalRevenue ?? "--"}
+                {analytics?.totalRevenue
+                  ? Number(analytics.totalRevenue).toFixed(2)
+                  : "--"}
               </span>
             </div>
           </section>

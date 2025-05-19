@@ -644,7 +644,7 @@ export default function AdminPortsPage() {
                             port.isArchived ? "bg-red-600" : "bg-yellow-600"
                           } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-yellow-700`}
                         >
-                          {port.isArchived ? "Unachieve" : "Achieve"}
+                          {port.isArchived ? "Unarchive" : "Archive"}
                         </button>
                         <button
                           onClick={() => handleEditBandwidth(port)}
@@ -1096,7 +1096,7 @@ export default function AdminPortsPage() {
                 <div className="grid grid-cols-2 gap-4">
                   {!editPort ? (
                     <>
-                      <div>
+                      {/* <div>
                         <label className="block text-gray-400 mb-1">
                           Port Id
                         </label>
@@ -1105,7 +1105,7 @@ export default function AdminPortsPage() {
                           name="portID"
                           className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
                         />
-                      </div>
+                      </div> */}
                       <div>
                         <label className="block text-gray-400 mb-1">IMEI</label>
                         <select
@@ -1134,10 +1134,9 @@ export default function AdminPortsPage() {
                     </label>
                     <input
                       type="text"
-                      name="portName"
-                      defaultValue={editPort?.portName}
+                      name="portID"
+                      defaultValue={editPort?.portID}
                       className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                      required
                     />
                   </div>
                   <div>

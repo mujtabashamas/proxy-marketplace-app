@@ -10,7 +10,7 @@ import { serverModel } from "@/models/server.model";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { randomUUID } from "crypto";
 import crypto from "crypto";
-
+import { settingModel } from "@/models/setting.model";
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
   const cookieStore = await cookies();
@@ -296,7 +296,7 @@ export async function POST(request) {
     let {
       portID,
       IMEI,
-      portName,
+      // portName,
       http_port,
       socks_port,
       proxy_login,
@@ -357,23 +357,44 @@ export async function POST(request) {
       );
     }
 
+    // Check if a digital product already exists for this port
+    const existingProduct = await digitalProductModel.findOne({
+      portID: portID,
+    });
+
+    const setting = await settingModel.findOne({});
+
     const portData = {
       portID,
       IMEI,
-      portName,
+      portName: portID,
       http_port,
       socks_port,
       proxy_login,
       proxy_password,
       PROXY_VALID_BEFORE: body?.PROXY_VALID_BEFORE || null,
-      bandlimin: body?.bandlimin || 0,
-      bandlimout: body?.bandlimout || 0,
-      QUOTA_TYPE: body?.QUOTA_TYPE || "daily",
-      bw_quota: body?.bw_quota || 0,
-      white_list: body?.white_list,
+      bandlimin:
+        body?.bandlimin ||
+        existingProduct?.bandlimin ||
+        setting.defaultSettings.downloadLimit ||
+        0,
+      bandlimout:
+        body?.bandlimout ||
+        existingProduct?.bandlimout ||
+        setting.defaultSettings.uploadLimit ||
+        0,
+      QUOTA_TYPE:
+        body?.QUOTA_TYPE ||
+        existingProduct?.QUOTA_TYPE ||
+        setting.defaultSettings.quotaType ||
+        "daily",
+      bw_quota:
+        body?.bw_quota ||
+        existingProduct?.bw_quota ||
+        setting.defaultSettings.quota ||
+        0,
+      white_list: body?.white_list || [],
     };
-
-    console.log("this is body :", body);
 
     if (
       !portData.IMEI &&
@@ -411,8 +432,6 @@ export async function POST(request) {
       baseURL: server.url,
     };
 
-    console.log(auth);
-
     // Step 1: Store the port data
     const storeResult = await ProxySDK.storePort(auth, portData);
 
@@ -435,11 +454,6 @@ export async function POST(request) {
     if (modem) {
       // Extract domain from server URL or use default
       const domain = server?.url || "example.com";
-
-      // Check if a digital product already exists for this port
-      const existingProduct = await digitalProductModel.findOne({
-        portID: portData.portID,
-      });
 
       // Prepare digital product data
       const digitalProductData = {
@@ -464,7 +478,8 @@ export async function POST(request) {
         bandwidthlimin: portData?.bandlimin || existingProduct?.bandlimin || 0,
         bandwidthlimout:
           portData?.bandlimout || existingProduct?.bandlimout || 0,
-        quotaType: portData?.QUOTA_TYPE || existingProduct?.QUOTA_TYPE || "daily",
+        quotaType:
+          portData?.QUOTA_TYPE || existingProduct?.QUOTA_TYPE || "daily",
         bw_quota: portData?.bw_quota || existingProduct?.bw_quota || 0,
         ipWhitelist: portData?.white_list || existingProduct?.ipWhitelist || [],
         isListed:

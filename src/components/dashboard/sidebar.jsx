@@ -18,7 +18,11 @@ import { getBalance, logout } from "@/lib/api-clients/auth";
 const menu = [
   { href: "/dashboard", label: "Analytics", icon: <FiBarChart2 /> },
   { href: "/dashboard/proxies", label: "Proxies", icon: <FiServer /> },
-  { href: "/dashboard/billing", label: "Billing", icon: <FiCreditCard /> },
+  {
+    href: "/dashboard/transactions",
+    label: "Transactions",
+    icon: <FiCreditCard />,
+  },
   { href: "/dashboard/store", label: "Store", icon: <FiShoppingCart /> },
   { href: "/dashboard/account", label: "Account", icon: <FiUser /> },
 ];

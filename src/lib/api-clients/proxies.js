@@ -45,3 +45,15 @@ export const resetProxy = async (IMEI) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const updateSubscription = async (productId, duration) => {
+  try {
+    const response = await privateAxios.post(`/proxies/extend-subscription`, {
+      productId,
+      duration,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

@@ -206,7 +206,7 @@ export async function syncServerAll(server) {
               // region: port.region || "Florida",
               ipAddress: domain,
               portID: port.portID,
-              portName: port.portName || "Unknown",
+              portName: port.portID,
               portHttp: parseInt(port.HTTP_PORT) || 0,
               portSocks5: parseInt(port.SOCKS_PORT) || 0,
               username: port.LOGIN || "proxy",
@@ -217,8 +217,40 @@ export async function syncServerAll(server) {
               bandwidthlimin: settings.defaultSettings.downloadLimit || 0,
               bandwidthlimout: settings.defaultSettings.uploadLimit || 0,
               bw_quota: settings.defaultSettings.quota || 0,
-              pricing: settings.pricing || {},
+              quotaType: settings.defaultSettings.quotaType || "daily",
+              // pricing: settings.pricing || {},
             };
+
+            const portData = {
+              portID: port?.portID,
+              IMEI: imei,
+              portName: port?.portID,
+              http_port: portDetails.portHttp,
+              socks_port: portDetails.portSocks5,
+              proxy_login: port?.LOGIN,
+              proxy_password: port?.PASSWORD,
+              PROXY_VALID_BEFORE: null,
+              bandlimin:
+                port?.bandlimin || settings.defaultSettings.downloadLimit || 0,
+              bandlimout:
+                port?.bandlimout || settings.defaultSettings.uploadLimit || 0,
+              QUOTA_TYPE:
+                port?.QUOTA_TYPE ||
+                settings.defaultSettings.quotaType ||
+                "daily",
+              bw_quota: port?.bw_quota || settings.defaultSettings.quota || 0,
+            };
+
+            console.log(auth, portData);
+
+            // Step 1: Store the port data
+            const storeResult = await ProxySDK.storePort(auth, portData);
+            if (storeResult.error) {
+              console.error(
+                `[syncServerAll] Error storing port for modem ${modem.imei}:`,
+                storeResult
+              );
+            }
             const existingProduct = await digitalProductModel.findOne({
               portHttp: portDetails.portHttp,
             });

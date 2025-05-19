@@ -13,6 +13,7 @@ import {
   updateAdminServer,
   deleteAdminServer,
   getAdminServerSync,
+  updateAdminServerPorts,
 } from "@/lib/api-clients/admin";
 
 export default function AdminUserPage() {
@@ -31,7 +32,8 @@ export default function AdminUserPage() {
   const [deleteError, setDeleteError] = useState("");
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncSuccess, setSyncSuccess] = useState(false);
-
+  const [showSettings, setShowSettings] = useState(false);
+  const [editBandwidth, setEditBandwidth] = useState(null);
   // Auto-refresh every 5s unless modal open
   useEffect(() => {
     let interval;
@@ -190,6 +192,31 @@ export default function AdminUserPage() {
     }
   };
 
+  const handleSettings = (server) => {
+    setShowSettings(true);
+    setEditBandwidth(server);
+  };
+
+  const handleSaveBandwidth = async (form) => {
+    setLoading(true);
+    setShowSettings(false);
+    try {
+      const data = {
+        assignedServers: [editBandwidth._id],
+        bandlimin: `${form.bandwidthlimin}`,
+        bandlimout: `${form.bandwidthlimout}`,
+        bw_quota: form.bw_quota,
+        QUOTA_TYPE: form.QUOTA_TYPE,
+      };
+      await updateAdminServerPorts(data);
+      fetchServers(search, true);
+    } catch (e) {
+      setError("Failed to save bandwidth");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Analytics Card
   const AnalyticsCard = () => (
     <div className="flex gap-6 mb-6">
@@ -285,6 +312,7 @@ export default function AdminUserPage() {
                 onDelete={handleDelete}
                 onViewDetails={handleViewDetails}
                 statusColor={statusColor}
+                onSettings={handleSettings}
               />
             </>
           )}
@@ -371,6 +399,162 @@ export default function AdminUserPage() {
             </form>
           </div>
         </Modal>
+        {showSettings && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-[#181d28] rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+              <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-[#ff7043] to-[#ff5722] bg-clip-text text-transparent">
+                  Port Settings
+                </h3>
+                <button
+                  onClick={() => {
+                    setEditBandwidth(null);
+                    setShowSettings(false);
+                  }}
+                  className="text-gray-400 hover:text-white"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-6 w-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const formData = new FormData(e.target);
+
+                  const data = {
+                    bandwidthlimin: formData.get("bandwidthlimin"),
+                    bandwidthlimout: formData.get("bandwidthlimout"),
+                    bw_quota: formData.get("bw_quota"),
+                    QUOTA_TYPE: formData.get("QUOTA_TYPE"),
+                  };
+                  handleSaveBandwidth(data);
+                }}
+                className="space-y-6"
+              >
+                <div className="bg-[#23293a]/30 p-5 rounded-xl border border-gray-700">
+                  <h4 className="text-lg font-semibold mb-4 text-gray-200">
+                    Bandwidth Controls
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-gray-400 mb-2 font-medium">
+                        Downloads (MB)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          name="bandwidthlimin"
+                          defaultValue={0}
+                          min="0"
+                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          required
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                          <span className="text-gray-400">MB</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-gray-400 mb-2 font-medium">
+                        Uploads (MB)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          name="bandwidthlimout"
+                          defaultValue={0}
+                          min="0"
+                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          required
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                          <span className="text-gray-400">MB</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-gray-400 mb-2 font-medium">
+                        Quota Type
+                      </label>
+                      <div className="relative">
+                        <select
+                          name="QUOTA_TYPE"
+                          defaultValue={editBandwidth?.quotaType}
+                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          required
+                        >
+                          <option value="">Select Quota Type</option>
+                          <option value="daily">Daily</option>
+                          <option value="monthly">Monthly</option>
+                          <option value="lifetime">Lifetime</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-gray-400 mb-2 font-medium">
+                        Quota (MB)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          name="bw_quota"
+                          defaultValue={0}
+                          min="0"
+                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                          required
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                          <span className="text-gray-400">MB</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-xs text-gray-400 mt-2">
+                      <span className="bg-blue-900/50 text-blue-300 px-2 py-1 rounded-md mr-1">
+                        Tip:
+                      </span>
+                      Set to 0 for unlimited bandwidth
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-700">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditBandwidth(null);
+                      setShowSettings(false);
+                    }}
+                    className="bg-gray-700 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-gray-600 transition focus:outline-none focus:ring-2 focus:ring-gray-500"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="bg-gradient-to-r from-[#ff7043] to-[#ff5722] text-white px-5 py-2.5 rounded-lg font-medium hover:from-[#ff5722] hover:to-[#f4511e] transition focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
+                  >
+                    Save Settings
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

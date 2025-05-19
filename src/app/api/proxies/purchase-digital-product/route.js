@@ -128,6 +128,7 @@ export async function POST(request) {
       const digitalProduct = await digitalProductModel.findOne({
         serverId,
         userId: null,
+        isListed: true,
       });
       if (digitalProduct) {
         digitalProduct.userId = user._id;
@@ -144,6 +145,15 @@ export async function POST(request) {
         await digitalProduct.save();
         assignedDigitalProduct = digitalProduct;
         break;
+      } else {
+        return NextResponse.json(
+          {
+            message: "No available proxy for this product",
+            data: null,
+            error: true,
+          },
+          { status: 400 }
+        );
       }
     }
     if (!assignedDigitalProduct) {
@@ -170,7 +180,7 @@ export async function POST(request) {
       tenure: duration,
       portId: assignedDigitalProduct._id,
     });
-    product.totalPorts = product.totalPorts - 1;
+    product.availablePorts = product.availablePorts - 1;
     await product.save();
 
     return NextResponse.json({

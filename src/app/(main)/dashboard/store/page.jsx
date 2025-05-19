@@ -110,14 +110,14 @@ export default function StorePage() {
       setProducts((prev) =>
         prev.map((p) =>
           p._id === res.data.product._id
-            ? { ...p, totalPorts: res.data.product.totalPorts }
+            ? { ...p, availablePorts: res.data.product.availablePorts }
             : p
         )
       );
       setAllProducts((prev) =>
         prev.map((p) =>
           p._id === res.data.product._id
-            ? { ...p, totalPorts: res.data.product.totalPorts }
+            ? { ...p, availablePorts: res.data.product.availablePorts }
             : p
         )
       );
@@ -236,7 +236,7 @@ export default function StorePage() {
                     <div className="text-gray-300 mb-2 min-h-[24px]">
                       Number of Proxies available:{" "}
                       <span className="text-white ml-1">
-                        {product.totalPorts}
+                        {product.availablePorts}
                       </span>
                     </div>
                     <button

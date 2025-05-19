@@ -54,7 +54,10 @@ export async function GET(request) {
   try {
     await mongoConnect();
 
-    const products = await productModel.find({ totalPorts: { $gt: 0 } });
+    const products = await productModel.find({
+      status: "active",
+      availablePorts: { $gt: 0 },
+    });
 
     console.log("This is products", products);
 

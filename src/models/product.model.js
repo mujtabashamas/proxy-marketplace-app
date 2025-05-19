@@ -31,6 +31,11 @@ const ProductSchema = new Schema({
     required: true,
     default: 0,
   },
+  availablePorts: {
+    type: Number,
+    required: true,
+    default: 0,
+  },
   assignedPorts: [
     {
       userId: { type: Schema.Types.ObjectId, ref: "User", default: null },

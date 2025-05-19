@@ -155,24 +155,13 @@ async function handleGetServers(request) {
       totalDigitalProducts,
     };
 
-    if (totalServers === 1 && totalModems === 0 && totalDigitalProducts === 0) {
-      await settingModel.findOneAndUpdate(
-        { syncAll: true },
-        {
-          $set: {
-            syncAll: false,
-          },
-        }
-      );
-    }
-
     const syncAll = await settingModel.findOne({ syncAll: true });
 
     return NextResponse.json({
       message: "Servers fetched successfully",
       data: enrichedServers,
       summary,
-      syncAll: syncAll?.syncAll,
+      syncAll: syncAll?.syncAll || false,
       error: false,
     });
   } catch (error) {

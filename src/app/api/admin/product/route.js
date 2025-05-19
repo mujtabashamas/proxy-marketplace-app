@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoConnect from "@/lib/mongoConnect";
 import { productModel } from "@/models/product.model";
 import { serverModel } from "@/models/server.model";
-
+import { digitalProductModel } from "@/models/digital.product.model";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 
@@ -28,7 +28,30 @@ export async function GET() {
     }
 
     await mongoConnect();
-    const products = await productModel.find({}).sort({ createdAt: -1 });
+    let products = await productModel.find({}).sort({ createdAt: -1 });
+
+    let availablePorts = 0;
+    let totalPorts = 0;
+
+    const assignedServers = products.map(async (product) => {
+      await product.assignedServers.map(async (serverId) => {
+        const server = await serverModel
+          .findById(serverId)
+          .populate("digitalProducts");
+        availablePorts += server?.digitalProducts?.filter(
+          (product) => product.isListed
+        ).length;
+        totalPorts += server?.digitalProducts?.length;
+        product.availablePorts = availablePorts;
+        product.totalPorts = totalPorts;
+        await product.save();
+      });
+    });
+
+    await Promise.all(assignedServers);
+
+    products = await productModel.find({}).sort({ createdAt: -1 });
+
     return NextResponse.json({
       data: products,
       error: false,
@@ -67,11 +90,17 @@ export async function POST(request) {
     const body = await request.json();
     await mongoConnect();
 
+    let availablePorts = 0;
     let totalPorts = 0;
 
     const assignedServers = body.assignedServers.map(async (serverId) => {
-      const server = await serverModel.findById(serverId);
-      console.log("This is server", server);
+      const server = await serverModel
+        .findById(serverId)
+        .populate("digitalProducts");
+
+      availablePorts += server?.digitalProducts?.filter(
+        (product) => product.isListed
+      ).length;
       totalPorts += server?.digitalProducts?.length;
     });
 
@@ -79,6 +108,7 @@ export async function POST(request) {
 
     const product = await productModel.create({
       ...body,
+      availablePorts,
       totalPorts,
     });
 
@@ -87,6 +117,15 @@ export async function POST(request) {
         const server = await serverModel.findById(serverId);
         server.productId = product._id;
         await server.save();
+
+        const digitalProducts = await digitalProductModel.find({
+          serverId: serverId,
+        });
+        digitalProducts.forEach(async (digitalProduct) => {
+          digitalProduct.prices = body.prices;
+          digitalProduct.productId = product._id;
+          await digitalProduct.save();
+        });
       })
     );
 

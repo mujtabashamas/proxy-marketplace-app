@@ -47,6 +47,7 @@ const DigitalProductSchema = new Schema({
     enum: ["daily", "monthly", "lifetime"],
     default: "daily",
   },
+  productId: { type: Schema.Types.ObjectId, ref: "Product", default: null },
   isArchived: { type: Boolean, default: false },
   isListed: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
