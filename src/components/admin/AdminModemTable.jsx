@@ -6,6 +6,8 @@ export default function AdminModemTable({
   onDelete,
   onReboot,
   onAchieve,
+  onResetByUsb,
+  isArchived = false,
 }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-[#23293a] bg-[#1e2233] shadow-lg p-6 my-6">
@@ -28,7 +30,9 @@ export default function AdminModemTable({
                 colSpan={5}
                 className="px-7 py-12 text-center text-gray-400 text-xl"
               >
-                No modems found.
+                {isArchived
+                  ? "No archived modems found."
+                  : "No active modems found."}
               </td>
             </tr>
           )}
@@ -87,13 +91,22 @@ export default function AdminModemTable({
                     Settings
                   </button> */}
                   <button
+                    onClick={() => onResetByUsb(modem)}
+                    className="bg-green-600 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-green-700"
+                    title="Reset by USB"
+                  >
+                    Reset by USB
+                  </button>
+                  <button
                     onClick={() => onAchieve(modem)}
                     className={`${
-                      modem.isArchived ? "bg-red-600" : "bg-blue-600"
-                    } text-white px-3 py-2 rounded-md text-sm font-semibold cursor-pointer`}
-                    title={modem.isArchived ? "Unarchive" : "Archive"}
+                      isArchived
+                        ? "bg-blue-600 hover:bg-blue-700"
+                        : "bg-red-600 hover:bg-red-700"
+                    } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer`}
+                    title={isArchived ? "Unarchive" : "Archive"}
                   >
-                    {modem.isArchived ? "Unarchive" : "Archive"}
+                    {isArchived ? "Unarchive" : "Archive"}
                   </button>
                   <button
                     onClick={() => onDelete(modem)}

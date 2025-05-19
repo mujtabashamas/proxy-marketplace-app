@@ -36,6 +36,7 @@ export default function AdminPortsPage() {
   const [selectedServer, setSelectedServer] = useState("");
   const [isFiltering, setIsFiltering] = useState(false);
   const [achievingPort, setAchievingPort] = useState(false);
+  const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
 
   useEffect(() => {
     fetchPorts();
@@ -84,6 +85,11 @@ export default function AdminPortsPage() {
       setIsFiltering(false);
     }
   }
+
+  // Filter ports based on the active tab
+  const filteredPorts = ports.filter((port) =>
+    activeTab === "active" ? !port.isArchived : port.isArchived
+  );
 
   async function fetchUsers() {
     try {
@@ -340,17 +346,34 @@ export default function AdminPortsPage() {
   };
 
   const handleAchieve = async (port) => {
-    if (!window.confirm("Are you sure you want to achieve this port?")) return;
+    if (
+      !window.confirm(
+        `Are you sure you want to ${
+          activeTab === "archived" ? "unarchive" : "archive"
+        } this port?`
+      )
+    )
+      return;
 
     setAchievingPort(true);
     try {
       const response = await achieveAdminPort(port._id, !port.isArchived);
 
       if (response.error) {
-        throw new Error(response.message || "Failed to achieve port");
+        throw new Error(
+          response.message ||
+            `Failed to ${
+              activeTab === "archived" ? "unarchive" : "archive"
+            } port`
+        );
       }
 
-      setError({ type: "success", message: "Port achieved successfully" });
+      setError({
+        type: "success",
+        message: `Port ${
+          activeTab === "archived" ? "unarchived" : "archived"
+        } successfully`,
+      });
       fetchPorts(); // Refresh the ports list
     } catch (err) {
       setError({ type: "error", message: err.message });
@@ -436,6 +459,30 @@ export default function AdminPortsPage() {
             </form>
           </div>
         </header>
+        <div className="mb-6">
+          <div className="flex border-b border-[#23293a]">
+            <button
+              className={`py-3 px-6 font-medium text-base transition-colors ${
+                activeTab === "active"
+                  ? "border-b-2 border-[#ff7043] text-[#ff7043]"
+                  : "text-gray-400 hover:text-white"
+              }`}
+              onClick={() => setActiveTab("active")}
+            >
+              Active Ports
+            </button>
+            <button
+              className={`py-3 px-6 font-medium text-base transition-colors ${
+                activeTab === "archived"
+                  ? "border-b-2 border-[#ff7043] text-[#ff7043]"
+                  : "text-gray-400 hover:text-white"
+              }`}
+              onClick={() => setActiveTab("archived")}
+            >
+              Archived Ports
+            </button>
+          </div>
+        </div>
         <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
           {error && (
             <div
@@ -502,6 +549,14 @@ export default function AdminPortsPage() {
             <div className="flex justify-center items-center h-48">
               <span className="text-gray-400 text-lg">No ports found</span>
             </div>
+          ) : filteredPorts.length === 0 ? (
+            <div className="flex justify-center items-center h-48">
+              <span className="text-gray-400 text-lg">
+                {activeTab === "archived"
+                  ? "No archived ports found"
+                  : "No active ports found"}
+              </span>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-700">
@@ -535,7 +590,7 @@ export default function AdminPortsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-700">
-                  {ports.map((port) => (
+                  {filteredPorts.map((port) => (
                     <tr key={port._id} className="hover:bg-[#23293a]/50">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         {port.portUID}
@@ -641,10 +696,12 @@ export default function AdminPortsPage() {
                         <button
                           onClick={() => handleAchieve(port)}
                           className={`${
-                            port.isArchived ? "bg-red-600" : "bg-yellow-600"
-                          } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-yellow-700`}
+                            activeTab === "archived"
+                              ? "bg-blue-600 hover:bg-blue-700"
+                              : "bg-red-600 hover:bg-red-700"
+                          } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer`}
                         >
-                          {port.isArchived ? "Unarchive" : "Archive"}
+                          {activeTab === "archived" ? "Unarchive" : "Archive"}
                         </button>
                         <button
                           onClick={() => handleEditBandwidth(port)}

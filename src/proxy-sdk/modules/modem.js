@@ -396,3 +396,30 @@ export async function resetPortBandwidth(auth, portID) {
     };
   }
 }
+
+export async function resetModemByUsb(auth, imei) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
+  try {
+    const res = await axios.get(
+      `${baseURL}/apix/usb_reset_modem_json?arg=${imei}`,
+      {
+        auth: {
+          username: auth.username,
+          password: auth.password,
+        },
+      }
+    );
+    return {
+      message: "Modem reset by USB successfully",
+      data: res.data,
+      error: null,
+    };
+  } catch (error) {
+    console.error("Error resetting modem by USB:", error.message);
+    return {
+      message: "Failed to reset modem by USB",
+      data: null,
+      error: error.message,
+    };
+  }
+}

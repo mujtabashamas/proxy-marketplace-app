@@ -326,3 +326,12 @@ export const updateAdminServerPorts = async (data) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const resetModemByUsb = async (imei) => {
+  try {
+    const response = await privateAxios.post(`/admin/modem/reset-by-usb`, imei);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

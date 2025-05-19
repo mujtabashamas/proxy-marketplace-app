@@ -10,6 +10,7 @@ import {
   rebootAdminModem,
   deleteAdminModem,
   achieveAdminModem,
+  resetModemByUsb,
   // updateAdminModem,
 } from "@/lib/api-clients/admin";
 
@@ -22,6 +23,7 @@ export default function AdminUserPage() {
   const [search, setSearch] = useState("");
   const [viewDetails, setViewDetails] = useState(null);
   const [achievingModem, setAchievingModem] = useState(false);
+  const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
 
   useEffect(() => {
     fetchModems();
@@ -63,6 +65,11 @@ export default function AdminUserPage() {
       setLoading(false);
     }
   }
+
+  // Filter modems based on the active tab
+  const filteredModems = modems.filter((modem) =>
+    activeTab === "active" ? !modem.isArchived : modem.isArchived
+  );
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -144,6 +151,17 @@ export default function AdminUserPage() {
     }
   };
 
+  const handleResetByUsb = async (modem) => {
+    setLoading(true);
+    try {
+      const res = await resetModemByUsb(modem.imei);
+    } catch (e) {
+      setError("Failed to reset modem by USB");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
       <AdminSidebar />
@@ -180,17 +198,43 @@ export default function AdminUserPage() {
             </button> */}
           </form>
         </header>
+        <div className="mb-6">
+          <div className="flex border-b border-[#23293a]">
+            <button
+              className={`py-3 px-6 font-medium text-base transition-colors ${
+                activeTab === "active"
+                  ? "border-b-2 border-[#ff7043] text-[#ff7043]"
+                  : "text-gray-400 hover:text-white"
+              }`}
+              onClick={() => setActiveTab("active")}
+            >
+              Active Modems
+            </button>
+            <button
+              className={`py-3 px-6 font-medium text-base transition-colors ${
+                activeTab === "archived"
+                  ? "border-b-2 border-[#ff7043] text-[#ff7043]"
+                  : "text-gray-400 hover:text-white"
+              }`}
+              onClick={() => setActiveTab("archived")}
+            >
+              Archived Modems
+            </button>
+          </div>
+        </div>
         <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
           {error && <span className="text-red-400 text-lg mb-4">{error}</span>}
           {loading ? (
             <span className="text-gray-400 text-lg">Loading modems...</span>
           ) : (
             <AdminModemTable
-              modems={modems}
+              modems={filteredModems}
               onViewDetails={setViewDetails}
               onDelete={handleDelete}
               onReboot={handleReboot}
               onAchieve={handleAchieve}
+              onResetByUsb={handleResetByUsb}
+              isArchived={activeTab === "archived"}
             />
           )}
         </section>

@@ -88,7 +88,7 @@ export default function AdminServerForm({
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-gray-300">Password</span>
+        <span className="text-gray-300">Server Password</span>
         <input
           name="password"
           type="password"
