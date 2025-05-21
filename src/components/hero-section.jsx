@@ -134,26 +134,26 @@ export function HeroSection() {
 
   return (
     <>
-      <section className='relative min-h-[90vh] py-8 overflow-hidden bg-gradient-to-r from-[#ff8c69]/40 to-[#1a1e2b]'>
+      <section className='relative min-h-[100vh] py-12 lg:py-20 overflow-hidden bg-gradient-to-r from-[#ff8c69]/40 to-[#1a1e2b]'>
         {/* Simple background pattern */}
         <div className='absolute inset-0 grid-pattern opacity-[0.05]'></div>
 
-        <Container className='relative z-10 mt-12'>
-          <div className='flex flex-col lg:flex-row items-center gap-8 mt-8'>
+        <Container className='relative z-10 mt-4 lg:mt-8'>
+          <div className='flex flex-col lg:flex-row items-center gap-8 mt-0 lg:mt-4'>
             <div className='flex-1'>
               <div className='max-w-xl'>
-                <h1 className='text-3xl md:text-4xl lg:text-5xl font-extrabold leading-tight text-[#f8fafc] '>
+                <h1 className='text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight text-[#f8fafc]'>
                   Premium, Reliable &{' '}
                   <span className='text-[#bf3c1f]'>Secure</span>
                   <br />
                   <span className='text-[#bf3c1f]'>5G Mobile Proxies</span>
                 </h1>
-                <p className='mt-4 text-lg text-white leading-relaxed'>
+                <p className='mt-6 text-xl text-white leading-relaxed'>
                   Secure, high-performance proxy solutions for businesses and
                   individuals with global coverage and 24/7 support.
                 </p>
 
-                <div className='mt-6 flex flex-wrap gap-4'>
+                <div className='mt-8 flex flex-wrap gap-4'>
                   <Button
                     size='lg'
                     className='bg-[#bf3c1f] hover:bg-[#a83519] text-[#f8fafc] transition-all duration-200 h-11 px-6'
@@ -188,8 +188,8 @@ export function HeroSection() {
           </div>
 
           {/* Feature cards - more compact, single row on desktop */}
-          <div className='mt-32'>
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+          <div className='mt-16 lg:mt-24'>
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
               {[
                 {
                   icon: (
@@ -215,17 +215,17 @@ export function HeroSection() {
               ].map((item, index) => (
                 <div
                   key={index}
-                  className='group flex flex-col p-4 rounded-lg bg-gradient-to-br from-[#181d28]/100 to-[#23293a]/60 hover:bg-[#bf3c1f] transition-all duration-300 min-h-[110px]'
+                  className='group flex flex-col p-6 rounded-xl bg-gradient-to-br from-[#181d28]/100 to-[#23293a]/60 hover:bg-[#bf3c1f] transition-all duration-300 min-h-[140px] border border-[#2a3142] hover:border-[#bf3c1f]/30'
                 >
                   <div className='flex items-center gap-3 mb-2'>
-                    <div className='shrink-0 p-2 rounded-md bg-[#242d3d] transition-colors'>
+                    <div className='shrink-0 p-2.5 rounded-lg bg-[#1f2635] group-hover:bg-white/10 transition-all duration-300'>
                       {item.icon}
                     </div>
-                    <h3 className='text-[#f8fafc] font-semibold text-base group-hover:text-white transition-colors'>
+                    <h3 className='text-[#f8fafc] font-semibold text-lg group-hover:text-white transition-colors'>
                       {item.text}
                     </h3>
                   </div>
-                  <p className='text-[#959ba8] text-sm group-hover:text-white/90 transition-colors pl-[44px]'>
+                  <p className='text-[#b4bac7] text-base group-hover:text-white/90 transition-colors pl-[52px] -mt-1'>
                     {item.description}
                   </p>
                 </div>
@@ -234,8 +234,8 @@ export function HeroSection() {
           </div>
 
           {/* Social Platforms Ticker - icons only, not clickable, single row, scrollable, icon and text side by side with more spacing */}
-          <div className='mt-8'>
-            <div className='relative w-full max-w-7xl mx-auto overflow-hidden rounded-lg shadow-lg bg-gradient-to-br from-[#181d28]/100 to-[#23293a]/60 backdrop-blur p-2'>
+          <div className='mt-16 lg:mt-20'>
+            <div className='relative w-full max-w-7xl mx-auto overflow-hidden rounded-xl shadow-2xl bg-gradient-to-br from-[#181d28]/90 to-[#1e2330]/90 backdrop-blur-sm p-3 border border-[#2a3142]'>
               <div className='overflow-hidden'>
                 <div
                   ref={scrollContainerRef}
@@ -245,16 +245,16 @@ export function HeroSection() {
                   {socialPlatforms.map((platform, index) => (
                     <div
                       key={index}
-                      className='flex items-center min-w-[148px] gap-4 px-2'
+                      className='flex items-center min-w-[160px] gap-4 px-3'
                       style={{ color: platform.color }}
                     >
                       <div
-                        className='flex items-center justify-center w-10 h-10 rounded-full'
+                        className='flex items-center justify-center w-12 h-12 rounded-full shadow-md'
                         style={{ backgroundColor: `${platform.color}20` }}
                       >
                         {platform.icon}
                       </div>
-                      <span className='font-medium text-base text-center whitespace-nowrap'>
+                      <span className='font-semibold text-lg text-center whitespace-nowrap'>
                         {platform.name}
                       </span>
                     </div>
