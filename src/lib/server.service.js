@@ -176,7 +176,7 @@ export async function syncServerAll(server) {
       }
       let modemDoc = await modemModel.findOne({ imei });
 
-      if (modemDoc.isArchived) {
+      if (modemDoc?.isArchived) {
         console.warn(`[syncServerAll] Skipping archived modem:`, modem);
         continue;
       }
@@ -231,10 +231,10 @@ export async function syncServerAll(server) {
             };
 
             const existingProduct = await digitalProductModel.findOne({
-              portHttp: portDetails.portHttp,
+              portID: port.portID,
             });
 
-            if (existingProduct.isArchived) {
+            if (existingProduct?.isArchived) {
               console.warn(
                 `[syncServerAll] Skipping archived product:`,
                 existingProduct

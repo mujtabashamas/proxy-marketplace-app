@@ -74,8 +74,11 @@ export async function GET(request) {
     // --- Fetch Transactions ---
     const transactions = await transactionModel
       .find({ userId: userId })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .populate("productId");
     // .select("-result -userId -amount -currency"); // Select fields to return, exclude sensitive/internal ones
+
+    console.log(transactions);
 
     // --- 4. Return Response ---
     return NextResponse.json({
