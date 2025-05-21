@@ -174,6 +174,13 @@ export async function syncServerAll(server) {
         });
         continue;
       }
+      let modemDoc = await modemModel.findOne({ imei });
+
+      if (modemDoc.isArchived) {
+        console.warn(`[syncServerAll] Skipping archived modem:`, modem);
+        continue;
+      }
+
       const modemData = {
         imei,
         nick,
@@ -183,7 +190,7 @@ export async function syncServerAll(server) {
         android: modem.android || {},
         sourceServer: server._id,
       };
-      let modemDoc = await modemModel.findOne({ imei });
+
       if (modemDoc) {
         await modemModel.findByIdAndUpdate(modemDoc._id, { $set: modemData });
       } else {
@@ -201,6 +208,7 @@ export async function syncServerAll(server) {
             const domain = port.http_creds
               ? port.http_creds.split(":")[1].replace("//", "")
               : "example.com";
+
             const portDetails = {
               // country: port.country || "USA",
               carrier: port.carrier || modem.provider || "Unknown",
@@ -221,6 +229,18 @@ export async function syncServerAll(server) {
               quotaType: settings.defaultSettings.quotaType || "daily",
               // pricing: settings.pricing || {},
             };
+
+            const existingProduct = await digitalProductModel.findOne({
+              portHttp: portDetails.portHttp,
+            });
+
+            if (existingProduct.isArchived) {
+              console.warn(
+                `[syncServerAll] Skipping archived product:`,
+                existingProduct
+              );
+              continue;
+            }
 
             const portData = {
               portID: port?.portID,
@@ -249,9 +269,7 @@ export async function syncServerAll(server) {
                 storeResult
               );
             }
-            const existingProduct = await digitalProductModel.findOne({
-              portHttp: portDetails.portHttp,
-            });
+
             if (existingProduct) {
               await digitalProductModel.findByIdAndUpdate(existingProduct._id, {
                 $set: {

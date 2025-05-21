@@ -46,8 +46,6 @@ export default function Sidebar() {
       try {
         const data = await getBalance();
         setBalanceData({ balance: data.data.balance, loading: false });
-
-        setBalanceData({ balance: 0, loading: false });
       } catch (error) {
         console.error("Failed to fetch balance:", error);
         setBalanceData({ balance: 0, loading: false });

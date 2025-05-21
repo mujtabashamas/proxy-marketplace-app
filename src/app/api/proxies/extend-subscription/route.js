@@ -13,6 +13,7 @@ import {
   createTransfer,
   getUserBalance,
 } from "@/lib/nowpayment.service";
+import { transactionModel } from "@/models/transaction.model";
 
 export async function POST(request) {
   try {
@@ -164,6 +165,24 @@ export async function POST(request) {
       return port;
     });
     await product.save();
+
+    // Log transaction
+    await transactionModel.create({
+      userId: user._id,
+      productId: product._id,
+      digitalProductId: assignedDigitalProduct._id,
+      type: "extend",
+      amount: product.pricing[duration],
+      currency: "USD",
+      duration:
+        duration === "daily" ? "day" : duration === "weekly" ? "week" : "month",
+      status: "success",
+      assignedPort: assignedDigitalProduct._id,
+      serverId: assignedDigitalProduct.serverId,
+      meta: {
+        expiry: assignedDigitalProduct.expiry,
+      },
+    });
 
     return NextResponse.json({
       message: "Subscription extended successfully",

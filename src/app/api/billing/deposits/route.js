@@ -4,6 +4,7 @@ import { paymentModel } from "@/models/payment.model"; // Import payment model
 import { userModel } from "@/models/user.model"; // Needed for auth check
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
+import { transactionModel } from "@/models/transaction.model";
 
 export async function GET(request) {
   let userId; // For logging in catch block
@@ -70,12 +71,16 @@ export async function GET(request) {
         status: { $in: ["finished", "waiting"] }, // Filter by status 'finished'
       })
       .sort({ createdAt: -1 }); // Sort by newest first
+    // --- Fetch Transactions ---
+    const transactions = await transactionModel
+      .find({ userId: userId })
+      .sort({ createdAt: -1 });
     // .select("-result -userId -amount -currency"); // Select fields to return, exclude sensitive/internal ones
 
     // --- 4. Return Response ---
     return NextResponse.json({
-      message: "Deposit history fetched successfully",
-      data: deposits, // Array of finished payment documents
+      message: "Deposit and transaction history fetched successfully",
+      data: { deposits, transactions },
       error: false,
     });
   } catch (error) {

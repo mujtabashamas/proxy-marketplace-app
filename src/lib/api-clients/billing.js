@@ -65,3 +65,12 @@ export const purchaseDigitalProduct = async (productId, duration) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const getTransactions = async () => {
+  try {
+    const response = await privateAxios.get("/billing/deposits");
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

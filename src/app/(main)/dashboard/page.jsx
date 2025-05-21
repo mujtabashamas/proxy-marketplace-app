@@ -69,7 +69,7 @@ export default function AnalyticsPage() {
       .then((res) => setBalance(res.data.balance))
       .catch(() => setBalance(null));
     getDeposits()
-      .then((res) => setDeposits(res.data || []))
+      .then((res) => setDeposits(res.data.deposits || []))
       .catch(() => setDeposits([]))
       .finally(() => setBillingLoading(false));
   }, []);

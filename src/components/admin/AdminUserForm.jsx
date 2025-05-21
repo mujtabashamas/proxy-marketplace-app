@@ -201,7 +201,7 @@ export default function AdminUserForm({ initial, onSave, onCancel }) {
           <option value="admin">Admin</option>
         </select>
       </label>
-      <label className="flex flex-col gap-1">
+      {/* <label className="flex flex-col gap-1">
         <span className="text-gray-300">Status</span>
         <select
           name="status"
@@ -212,7 +212,7 @@ export default function AdminUserForm({ initial, onSave, onCancel }) {
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </select>
-      </label>
+      </label> */}
       <div className="flex gap-4 mt-2">
         <button
           type="submit"

@@ -97,47 +97,47 @@ export async function GET(request) {
     }
 
     // --- 5. Parse Balance & Update DB ---
-    const nowPaymentsBalances = balanceResponse.data?.result?.balances; // This is now an OBJECT
-    let targetBalanceAmount = 0; // Default to 0
+    // const nowPaymentsBalances = balanceResponse.data?.result?.balances; // This is now an OBJECT
+    // let targetBalanceAmount = 0; // Default to 0
 
     // Access the balance for the primary currency (e.g., 'usdtbsc') directly by key
-    const targetCurrency = "usdtbsc"; // Or make this configurable
-    const targetBalanceData = nowPaymentsBalances?.[targetCurrency]; // Access using bracket notation
+    // const targetCurrency = "usdtbsc"; // Or make this configurable
+    // const targetBalanceData = nowPaymentsBalances?.[targetCurrency]; // Access using bracket notation
 
-    if (targetBalanceData && targetBalanceData.amount !== undefined) {
-      const numericAmount = parseFloat(targetBalanceData.amount); // Amount might be number or string
-      if (!isNaN(numericAmount)) {
-        targetBalanceAmount = numericAmount;
-      } else {
-        console.warn(
-          `Could not parse balance amount '${targetBalanceData.amount}' for user ${userId} and currency ${targetCurrency}`
-        );
-      }
-    } else {
-      console.log(
-        `No balance found for currency ${targetCurrency} for user ${userId} in NowPayments response object.`
-      );
-    }
+    // if (targetBalanceData && targetBalanceData.amount !== undefined) {
+    //   const numericAmount = parseFloat(targetBalanceData.amount); // Amount might be number or string
+    //   if (!isNaN(numericAmount)) {
+    //     targetBalanceAmount = numericAmount;
+    //   } else {
+    //     console.warn(
+    //       `Could not parse balance amount '${targetBalanceData.amount}' for user ${userId} and currency ${targetCurrency}`
+    //     );
+    //   }
+    // } else {
+    //   console.log(
+    //     `No balance found for currency ${targetCurrency} for user ${userId} in NowPayments response object.`
+    //   );
+    // }
 
     // Update the user's balance field in the database if it differs
-    if (user.balance !== targetBalanceAmount) {
-      console.log(
-        `Updating balance for user ${userId} from ${user.balance} to ${targetBalanceAmount}`
-      );
-      user.balance = targetBalanceAmount;
-      await user.save();
-    } else {
-      console.log(
-        `Balance for user ${userId} (${targetBalanceAmount}) is already up-to-date.`
-      );
-    }
+    // if (user.balance !== targetBalanceAmount) {
+    //   console.log(
+    //     `Updating balance for user ${userId} from ${user.balance} to ${targetBalanceAmount}`
+    //   );
+    //   user.balance = targetBalanceAmount;
+    //   await user.save();
+    // } else {
+    //   console.log(
+    //     `Balance for user ${userId} (${targetBalanceAmount}) is already up-to-date.`
+    //   );
+    // }
 
     // --- 6. Return Response ---
     return NextResponse.json({
       message: "User balance fetched successfully",
       data: {
         balance: user.balance, // Return the updated (or current) numeric balance for the target currency
-        balances: nowPaymentsBalances, // Return the full balances object from NowPayments
+        // balances: nowPaymentsBalances, // Return the full balances object from NowPayments
       },
       error: false,
     });

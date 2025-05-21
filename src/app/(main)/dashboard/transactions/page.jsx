@@ -7,6 +7,7 @@ import {
   getDeposits,
   updatePaymentStatus,
   getSubscriptionStatus,
+  getTransactions,
 } from "@/lib/api-clients/billing";
 import { toast } from "sonner";
 import Loader from "@/components/loader";
@@ -19,6 +20,7 @@ export default function BillingPage() {
   const [statusType, setStatusType] = useState(null);
   const [refreshStatus, setRefreshStatus] = useState(false);
   const [deposits, setDeposits] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [showDepositModal, setShowDepositModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
   const [confirmationType, setConfirmationType] = useState(null);
@@ -77,22 +79,37 @@ export default function BillingPage() {
     }
   }, [remaining]);
 
-  // Fetch deposits and status
+  // Fetch deposits and transactions
   useEffect(() => {
     async function fetchData() {
       setError(null);
       setLoading(true);
       try {
-        // Fetch deposits
-        const depositsResult = await getDeposits();
-        if (depositsResult?.data) {
-          setDeposits(depositsResult.data);
+        // Fetch both deposits and transactions
+        const result = await getTransactions();
+        if (result?.data) {
+          // Merge and sort by date
+          const deposits = (result.data.deposits || []).map((d) => ({
+            ...d,
+            _type: "Payment",
+          }));
+          const txs = (result.data.transactions || []).map((t) => ({
+            ...t,
+            _type: "Proxy Purchase",
+          }));
+          const merged = [...deposits, ...txs].sort(
+            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+          );
+          setDeposits(deposits);
+          setTransactions(merged);
         } else {
           setDeposits([]);
+          setTransactions([]);
         }
       } catch (err) {
         setError("Could not fetch data.");
         setDeposits([]);
+        setTransactions([]);
       } finally {
         setLoading(false);
       }
@@ -102,15 +119,13 @@ export default function BillingPage() {
   }, [refreshStatus]);
 
   async function checkExpiredPayments() {
-    const depositsResult = await getDeposits();
-    for (const deposit of depositsResult.data) {
+    const depositsResult = await getTransactions();
+    for (const deposit of depositsResult.data?.deposits || []) {
       if (
         deposit.status === "waiting" &&
         deposit.result?.expiration_estimate_date
       ) {
-        console.log("working", deposit.result.expiration_estimate_date);
         const expiryDate = new Date(deposit.result.expiration_estimate_date);
-        console.log(new Date() > expiryDate);
         if (new Date() > expiryDate) {
           await updatePaymentStatus(deposit._id, "expired");
           setRefreshStatus((prev) => !prev);
@@ -405,7 +420,7 @@ export default function BillingPage() {
         <header className="flex items-center justify-between mb-10">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight mb-1">
-              Billing & Balance
+              Transactions & Balance
             </h2>
             <p className="text-gray-400 text-base">
               Manage your balance and payments
@@ -463,101 +478,117 @@ export default function BillingPage() {
                     Date
                   </th>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
+                    Type
+                  </th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
                     Amount
                   </th>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
                     Status
                   </th>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
-                    Network
-                  </th>
-                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
-                    Expires
-                  </th>
-                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
-                    Actions
+                    Details
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#23293a]">
-                {deposits.length === 0 ? (
+                {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center text-gray-500 py-8">
-                      No deposits found.
+                    <td colSpan={5} className="text-center text-gray-500 py-8">
+                      No transactions found.
                     </td>
                   </tr>
                 ) : (
-                  deposits.map((deposit) => (
+                  transactions.map((item) => (
                     <tr
-                      key={deposit._id}
+                      key={item._id}
                       className="hover:bg-[#23293a] transition-colors"
                     >
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-                        {deposit.createdAt
-                          ? new Date(deposit.createdAt).toLocaleString()
+                        {item.createdAt
+                          ? new Date(item.createdAt).toLocaleString()
                           : "--"}
                       </td>
+                      <td className="px-4 py-2 font-semibold capitalize whitespace-nowrap">
+                        {item._type}
+                      </td>
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-                        {deposit.amount ?? "--"}{" "}
-                        {deposit.currency?.toUpperCase() ?? "--"}
+                        {item.amount ?? item.price ?? "--"}{" "}
+                        {item.currency?.toUpperCase?.() ?? "USD"}
                       </td>
                       <td className="px-4 py-2 font-semibold capitalize whitespace-nowrap">
                         <span
                           className={
-                            deposit.status === "finished"
+                            item.status === "finished" ||
+                            item.status === "success"
                               ? "text-green-400"
-                              : deposit.status === "waiting"
+                              : item.status === "waiting"
                               ? "text-yellow-400"
-                              : deposit.status === "failed" ||
-                                deposit.status === "expired"
+                              : item.status === "failed" ||
+                                item.status === "expired"
                               ? "text-red-500"
                               : "text-gray-300"
                           }
                         >
-                          {deposit.status ?? "--"}
+                          {item.status ?? item.type ?? "--"}
                         </span>
                       </td>
-                      <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-                        {deposit.result?.network?.toUpperCase() || "--"}
-                      </td>
-                      <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-                        {deposit.result?.expiration_estimate_date
-                          ? new Date(
-                              deposit.result.expiration_estimate_date
-                            ).toLocaleString()
-                          : "--"}
-                      </td>
-                      <td className="px-4 py-2">
-                        {deposit.status === "waiting" && (
-                          <button
-                            onClick={() => {
-                              setShowDepositModal(false);
-                              setStatusType("payment");
-                              setStatus(deposit ?? {});
-                            }}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-[#23293a] transition-colors"
-                            title="View payment details"
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              strokeWidth={1.5}
-                              stroke="currentColor"
-                              className="w-5 h-5 text-[#ff7043]"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"
-                              />
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-                              />
-                            </svg>
-                          </button>
+                      <td className="px-4 py-2 text-xs">
+                        {item._type === "Payment" ? (
+                          <>
+                            Network:{" "}
+                            {item.result?.network?.toUpperCase?.() || "-"}
+                            <br />
+                            {item.result?.invoice_id && (
+                              <>
+                                Invoice:{" "}
+                                <span className="font-mono">
+                                  {item.result.invoice_id}
+                                </span>
+                                <br />
+                              </>
+                            )}
+                            {item.status === "waiting" && (
+                              <button
+                                onClick={() => {
+                                  setShowDepositModal(false);
+                                  setStatusType("payment");
+                                  setStatus(item ?? {});
+                                }}
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-[#23293a] transition-colors"
+                                title="View payment details"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="w-5 h-5 text-[#ff7043]"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"
+                                  />
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                                  />
+                                </svg>
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-mono">
+                              Type:{" "}
+                              {item.type === "purchase" ? "Purchase" : "Extend"}
+                            </span>
+                            <br />
+                            {item.duration ? `Duration: ${item.duration}` : ""}
+                          </>
                         )}
                       </td>
                     </tr>
