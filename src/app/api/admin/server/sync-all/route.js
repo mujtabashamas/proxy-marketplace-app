@@ -11,28 +11,23 @@ export async function GET() {
     const servers = await serverModel.find();
 
     // Process each server one by one
-    for (const server of servers) {
-      try {
-        // Use the syncServerAll function to process each server
-        // This will handle updating server status internally
-        await syncServerAll(server);
-      } catch (error) {
-        console.error(`Error processing server ${server.name}:`, error);
-        // Update server status to failed if there's an error
-        await serverModel.findByIdAndUpdate(server._id, {
-          $set: {
-            status: "Failed",
-            failedReason: error.message || "Unknown error",
-          },
-        });
-      }
+    const settings = await settingModel.findOne({});
+
+    if (settings?.syncAll) {
+      return NextResponse.json({
+        message: "Server synchronization process completed",
+        data: settings?.syncAll || false,
+        error: false,
+      });
     }
 
-    const syncAll = await settingModel.findOne({ syncAll: true });
+    for (const server of servers) {
+      syncServerAll(server);
+    }
 
     return NextResponse.json({
       message: "Server synchronization process completed",
-      data: syncAll?.syncAll || false,
+      data: settings?.syncAll || false,
       error: false,
     });
   } catch (error) {

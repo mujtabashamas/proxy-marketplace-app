@@ -97,8 +97,7 @@ export default function AdminSettingsPage() {
         <div className="flex flex-col gap-10 w-full">
           <section className="w-full bg-[#1e2233] rounded-lg shadow-xl border border-[#353a4d] py-10 px-6 md:px-10 mb-2 backdrop-blur-sm relative overflow-hidden">
             <h3 className="text-2xl font-bold mb-6 text-orange-400 flex items-center gap-2">
-              <FiDollarSign className="text-orange-400" />
-              Defaults Settings
+              Default Settings
             </h3>
             {loading ? (
               <div className="flex items-center justify-center py-10">
