@@ -11,6 +11,7 @@ import { digitalProductModel } from "@/models/digital.product.model";
 import { randomUUID } from "crypto";
 import crypto from "crypto";
 import { settingModel } from "@/models/setting.model";
+import { productModel } from "@/models/product.model";
 // Admin authentication middleware function
 async function authenticateAdmin(request) {
   const cookieStore = await cookies();
@@ -497,6 +498,29 @@ export async function POST(request) {
         await digitalProductModel.findByIdAndUpdate(existingProduct._id, {
           $set: digitalProductData,
         });
+        if (body.isListed === "on") {
+          const product = await productModel.findById(
+            existingProduct.productId
+          );
+          if (product) {
+            await productModel.findByIdAndUpdate(existingProduct.productId, {
+              $set: {
+                availablePorts: product.availablePorts + 1,
+              },
+            });
+          }
+        } else {
+          const product = await productModel.findById(
+            existingProduct.productId
+          );
+          if (product) {
+            await productModel.findByIdAndUpdate(existingProduct.productId, {
+              $set: {
+                availablePorts: product.availablePorts - 1,
+              },
+            });
+          }
+        }
       } else {
         // Create new digital product
         const newDigitalProduct = await digitalProductModel.create(

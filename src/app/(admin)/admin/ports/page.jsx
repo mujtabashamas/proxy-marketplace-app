@@ -37,6 +37,8 @@ export default function AdminPortsPage() {
   const [isFiltering, setIsFiltering] = useState(false);
   const [achievingPort, setAchievingPort] = useState(false);
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
+  const [selectedDuration, setSelectedDuration] = useState("daily");
+  const [toastError, setToastError] = useState("");
 
   useEffect(() => {
     fetchPorts();
@@ -286,19 +288,19 @@ export default function AdminPortsPage() {
       return;
     }
 
-    console.log(selectedUserId);
-
     setAssigningPort(true);
     try {
-      const response = await assignAdminPort(assignPort.portID, selectedUserId);
-
+      const response = await assignAdminPort(
+        assignPort.portID,
+        selectedUserId,
+        selectedDuration
+      );
       if (response.error) {
         throw new Error(response.message || "Failed to assign port");
       }
-
       setError({ type: "success", message: "Port assigned successfully" });
       setShowAssignForm(false);
-      fetchPorts(); // Refresh the ports list
+      fetchPorts();
     } catch (err) {
       setError({ type: "error", message: err.message });
     } finally {
@@ -386,6 +388,12 @@ export default function AdminPortsPage() {
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
       <AdminSidebar />
       <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
+        {/* Toast error notification */}
+        {toastError && (
+          <div className="fixed top-6 right-6 z-50 bg-red-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-fade-in-out pointer-events-none min-w-[220px] flex items-center justify-center">
+            {toastError}
+          </div>
+        )}
         <header className="flex items-center justify-between mb-10">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight mb-1">
@@ -645,7 +653,16 @@ export default function AdminPortsPage() {
                           </div>
                         ) : (
                           <button
-                            onClick={() => handleOpenAssignForm(port)}
+                            onClick={() => {
+                              if (!port?.isListed) {
+                                setToastError(
+                                  "Cannot assign: Port must be listed first."
+                                );
+                                setTimeout(() => setToastError(""), 1500);
+                                return;
+                              }
+                              handleOpenAssignForm(port);
+                            }}
                             className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded-md text-xs font-semibold transition"
                           >
                             Assign User
@@ -1260,6 +1277,9 @@ export default function AdminPortsPage() {
                           Listed Status
                         </label>
                         <div className="flex items-center">
+                          <span className="text-sm mr-2 text-gray-400">
+                            Unlisted
+                          </span>
                           <div className="relative inline-block w-10 mr-2 align-middle select-none">
                             <input
                               type="checkbox"
@@ -1273,9 +1293,7 @@ export default function AdminPortsPage() {
                               className="block h-6 overflow-hidden bg-gray-700 rounded-full cursor-pointer"
                             ></label>
                           </div>
-                          <span className="text-sm text-gray-400">
-                            {editPort?.isListed ? "Listed" : "Unlisted"}
-                          </span>
+                          <span className="text-sm text-gray-400">Listed</span>
                         </div>
                       </div>
                     </>
@@ -1657,6 +1675,18 @@ export default function AdminPortsPage() {
                           {user.email ? `(${user.email})` : ""}
                         </option>
                       ))}
+                    </select>
+                    <label className="block text-gray-400 mt-4 mb-2">
+                      Select Duration
+                    </label>
+                    <select
+                      value={selectedDuration}
+                      onChange={(e) => setSelectedDuration(e.target.value)}
+                      className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent"
+                    >
+                      <option value="daily">Daily</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
                     </select>
                   </>
                 ) : (

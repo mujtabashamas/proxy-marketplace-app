@@ -129,7 +129,8 @@ export async function syncPortsForModem(modem) {
 export async function syncServerAll(server) {
   await mongoConnect();
 
-  const settings = await settingModel.findOne();
+  let settings = await settingModel.findOne();
+  if (!settings) settings = await settingModel.create({ syncAll: false });
   if (settings.syncAll) return;
 
   await settingModel.findOneAndUpdate(
@@ -240,9 +241,6 @@ export async function syncServerAll(server) {
                 "daily",
               bw_quota: port?.bw_quota || settings.defaultSettings.quota || 0,
             };
-
-            console.log(auth, portData);
-
             // Step 1: Store the port data
             const storeResult = await ProxySDK.storePort(auth, portData);
             if (storeResult.error) {

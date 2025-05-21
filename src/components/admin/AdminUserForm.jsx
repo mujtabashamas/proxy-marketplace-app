@@ -148,16 +148,7 @@ export default function AdminUserForm({ initial, onSave, onCancel }) {
           </div>
 
           <div className="flex flex-col gap-3 mt-3">
-            <label className="text-gray-300 text-sm">Adjust Balance</label>
             <div className="flex gap-2">
-              <select
-                value={adjustmentType}
-                onChange={(e) => setAdjustmentType(e.target.value)}
-                className="bg-[#181d28] border-none rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
-              >
-                <option value="add">Add</option>
-                <option value="remove">Remove</option>
-              </select>
               <div className="relative flex-1">
                 <input
                   type="number"

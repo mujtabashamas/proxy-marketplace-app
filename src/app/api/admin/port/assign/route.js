@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoConnect from "@/lib/mongoConnect";
 import { digitalProductModel } from "@/models/digital.product.model";
+import { productModel } from "@/models/product.model";
 import { userModel } from "@/models/user.model";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
@@ -70,7 +71,7 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const { portID, userId, assign = true } = body;
+    const { portID, userId, assign = true, duration } = body;
 
     if (!portID) {
       return NextResponse.json(
@@ -116,7 +117,17 @@ export async function POST(request) {
 
       // Assign port to user
       port.userId = userId;
+      let ms = 0;
+      if (duration === "day" || duration === "daily")
+        ms = 1 * 24 * 60 * 60 * 1000;
+      else if (duration === "week" || duration === "weekly")
+        ms = 7 * 24 * 60 * 60 * 1000;
+      else if (duration === "month" || duration === "monthly")
+        ms = 30 * 24 * 60 * 60 * 1000;
+      port.expiry = new Date(Date.now() + ms);
       await port.save();
+
+      console.log("port", duration);
 
       // Add port to user's digitalProducts array if not already there
       const portExists = user.digitalProducts.some(
@@ -126,6 +137,21 @@ export async function POST(request) {
       if (!portExists) {
         user.digitalProducts.push(port._id);
         await user.save();
+      }
+
+      // Update the product model to add the port to the assignedPorts array
+      const product = await productModel.findById(port.productId);
+      if (product) {
+        let tenure = duration;
+        let price = product.pricing?.[duration] || 0;
+        product.assignedPorts.push({
+          userId: user._id,
+          price,
+          tenure,
+          portId: port._id,
+        });
+        product.availablePorts = Math.max(0, (product.availablePorts || 1) - 1);
+        await product.save();
       }
 
       return NextResponse.json({
@@ -162,6 +188,17 @@ export async function POST(request) {
           (productId) => productId.toString() !== port._id.toString()
         );
         await currentUser.save();
+      }
+
+      // Update the product model to add the port to the assignedPorts array
+      const product = await productModel.findById(port.productId);
+      if (product) {
+        product.assignedPorts = product.assignedPorts.filter(
+          (assignedPort) =>
+            assignedPort.portId.toString() !== port._id.toString()
+        );
+        product.availablePorts = Math.max(0, (product.availablePorts || 1) + 1);
+        await product.save();
       }
 
       return NextResponse.json({

@@ -4,6 +4,7 @@ import { productModel } from "@/models/product.model";
 import { serverModel } from "@/models/server.model";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
+import { digitalProductModel } from "@/models/digital.product.model";
 
 // GET single product
 export async function GET(request, { params }) {
@@ -73,6 +74,8 @@ export async function PUT(request, { params }) {
     const body = await request.json();
     await mongoConnect();
 
+    const { id } = await params;
+
     let availablePorts = 0;
     let totalPorts = 0;
 
@@ -80,30 +83,45 @@ export async function PUT(request, { params }) {
       const server = await serverModel
         .findById(serverId)
         .populate("digitalProducts");
-      server.productId = params.id;
+      server.productId = id;
 
       const digitalProducts = await digitalProductModel.find({
         serverId: serverId,
       });
-      digitalProducts.forEach(async (digitalProduct) => {
-        digitalProduct.prices = body.prices;
-        digitalProduct.productId = params.id;
+      for (const digitalProduct of digitalProducts) {
+        digitalProduct.prices = body.pricing;
+        digitalProduct.productId = id;
         await digitalProduct.save();
-      });
+      }
       availablePorts += server.digitalProducts.filter(
-        (product) => product.isListed
+        (product) => product.isListed && product.userId === null
       ).length;
       totalPorts += server.digitalProducts.length;
       await server.save();
     });
 
     await Promise.all(assignedServers);
+    console.log("this is the body :", body);
 
-    const product = await productModel.findByIdAndUpdate(
-      params.id,
-      { ...body, availablePorts, totalPorts, updatedAt: new Date() },
-      { new: true, runValidators: true }
-    );
+    const product = await productModel.findById(id);
+
+    if (product) {
+      product.pricing = body.pricing;
+      product.name = body.name;
+      product.country = body.country;
+      product.carrier = body.carrier;
+      product.assignedServers = body.assignedServers;
+      product.availablePorts = availablePorts;
+      product.totalPorts = totalPorts;
+      product.status = body.status;
+      product.updatedAt = new Date();
+      await product.save();
+    } else {
+      return NextResponse.json(
+        { data: null, error: true, message: "Error updating product" },
+        { status: 404 }
+      );
+    }
 
     return NextResponse.json({
       data: product,

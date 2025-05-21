@@ -177,7 +177,7 @@ async function handleCreateServer(request) {
   const body = await request.json();
   try {
     // Basic validation
-    const requiredFields = ["name", "url", "username", "password"];
+    const requiredFields = ["name", "url", "domain", "username", "password"];
 
     const missingFields = requiredFields.filter(
       (field) => !body.hasOwnProperty(field)
@@ -187,6 +187,44 @@ async function handleCreateServer(request) {
       return NextResponse.json(
         {
           message: `Missing required fields: ${missingFields.join(", ")}`,
+          data: null,
+          error: true,
+        },
+        { status: 400 }
+      );
+    }
+
+    // Check if the server URL is live/working before saving
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const basicAuth =
+        "Basic " +
+        Buffer.from(`${body.username}:${body.password}`).toString("base64");
+      const res = await fetch(body.url, {
+        method: "GET",
+        signal: controller.signal,
+        headers: {
+          Authorization: basicAuth,
+        },
+      });
+
+      clearTimeout(timeout);
+      if (!res.ok) {
+        return NextResponse.json(
+          {
+            message: `Server URL is not reachable (status: ${res.status})`,
+            data: null,
+            error: true,
+          },
+          { status: 400 }
+        );
+      }
+    } catch (err) {
+      console.error("Fetch error:", err);
+      return NextResponse.json(
+        {
+          message: `Server URL is not reachable or timed out: ${err.message}`,
           data: null,
           error: true,
         },
@@ -225,7 +263,7 @@ async function handleUpdateServer(request) {
   const body = await request.json();
   const { id, ...updates } = body;
   // Only allow name, username, and password to be updated
-  const allowedFields = ["name", "username", "password"];
+  const allowedFields = ["name", "url", "domain", "username", "password"];
   const filteredUpdates = {};
   for (const key of allowedFields) {
     if (updates[key] !== undefined) filteredUpdates[key] = updates[key];

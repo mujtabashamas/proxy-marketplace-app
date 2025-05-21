@@ -34,6 +34,7 @@ export default function AdminUserPage() {
   const [syncSuccess, setSyncSuccess] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [editBandwidth, setEditBandwidth] = useState(null);
+  const [toastError, setToastError] = useState("");
   // Auto-refresh every 5s unless modal open
   useEffect(() => {
     let interval;
@@ -105,6 +106,8 @@ export default function AdminUserPage() {
     setEditServer({
       _id: server._id,
       name: server.name,
+      url: server.url,
+      domain: server.domain,
       username: server.username,
       password: server.password,
     });
@@ -164,12 +167,22 @@ export default function AdminUserPage() {
       if (editServer) {
         await updateAdminServer({ id: editServer._id, ...form });
       } else {
-        await createAdminServer(form);
+        const res = await createAdminServer(form);
+        if (res.error) {
+          setToastError(res.message || "Failed to add server");
+          setShowForm(false);
+          setTimeout(() => setToastError(""), 3500);
+          setButtonLoading(false);
+          setLoading(false);
+          return;
+        }
       }
       setShowForm(false);
       fetchServers(search, true);
     } catch (e) {
-      setError("Failed to save server");
+      setToastError("Failed to add server");
+      setShowForm(false);
+      setTimeout(() => setToastError(""), 3500);
     } finally {
       setButtonLoading(false);
       setLoading(false);
@@ -245,6 +258,12 @@ export default function AdminUserPage() {
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
       <AdminSidebar />
       <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
+        {/* Toast error notification */}
+        {toastError && (
+          <div className="fixed top-6 right-6 z-50 bg-red-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-fade-in-out pointer-events-none min-w-[220px] flex items-center justify-center">
+            {toastError}
+          </div>
+        )}
         <header className="flex items-center justify-between mb-10">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight mb-1">
@@ -322,7 +341,7 @@ export default function AdminUserPage() {
             initial={editServer}
             onSave={handleSave}
             onCancel={() => setShowForm(false)}
-            onlyFields={["name", "username", "password"]}
+            onlyFields={["name", "url", "domain", "username", "password"]}
             loading={buttonLoading}
           />
         </Modal>

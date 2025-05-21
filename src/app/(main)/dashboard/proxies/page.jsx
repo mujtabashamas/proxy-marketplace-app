@@ -521,50 +521,40 @@ export default function ProxiesPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm flex gap-2">
                         <button
                           onClick={() => handleView(proxy)}
-                          className="bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer"
+                          className="bg-[#23293a] hover:bg-[#181d28] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#23293a] cursor-pointer"
                         >
                           View
                         </button>
                         <button
                           onClick={() => handleEdit(proxy)}
-                          className="bg-yellow-600 text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 cursor-pointer hover:bg-yellow-700"
+                          className="bg-[#bf3c1f] hover:bg-[#ff7043] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#bf3c1f] cursor-pointer"
                         >
                           Edit
                         </button>
                         <button
-                          className={`bg-red-600 hover:bg-red-700 w-full font-bold rounded-xl px-4 py-3 mt-auto transition-all text-white cursor-pointer`}
-                          onClick={() =>
-                            setBuyModal({ open: true, proxy: proxy })
-                          }
+                          className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
+                          style={{ minWidth: 0, width: 'auto', maxWidth: '160px' }}
+                          onClick={() => setBuyModal({ open: true, proxy: proxy })}
                         >
-                          Extend Subscription
+                          Extend
                         </button>
                         {proxy.result?.RESET_SECURE_LINK?.URL && (
                           <>
                             <button
                               onClick={() => {
-                                navigator.clipboard.writeText(
-                                  proxy.result?.RESET_SECURE_LINK?.URL
-                                );
-
-                                toast.success(
-                                  "Rotation link copied to clipboard!",
-                                  {
-                                    style: {
-                                      background: "#1e2233",
-                                      color: "#fff",
-                                    },
-                                  }
-                                );
+                                navigator.clipboard.writeText(proxy.result?.RESET_SECURE_LINK?.URL);
+                                toast.success("Rotation link copied to clipboard!", {
+                                  style: { background: "#1e2233", color: "#fff" },
+                                });
                               }}
-                              className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-green-400 cursor-pointer hover:bg-green-800 flex items-center"
+                              className="bg-[#23293a] hover:bg-[#181d28] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#23293a] cursor-pointer flex items-center"
                             >
                               Copy Rotation Link
                             </button>
 
                             <button
                               onClick={() => handleResetIp(proxy)}
-                              className="bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-400 cursor-pointer hover:bg-purple-800 flex items-center"
+                              className="bg-[#ff7043] hover:bg-[#bf3c1f] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] cursor-pointer flex items-center"
                             >
                               Reset IP
                             </button>

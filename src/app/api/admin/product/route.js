@@ -39,7 +39,7 @@ export async function GET() {
           .findById(serverId)
           .populate("digitalProducts");
         availablePorts += server?.digitalProducts?.filter(
-          (product) => product.isListed
+          (product) => product.isListed && product.userId === null
         ).length;
         totalPorts += server?.digitalProducts?.length;
         product.availablePorts = availablePorts;

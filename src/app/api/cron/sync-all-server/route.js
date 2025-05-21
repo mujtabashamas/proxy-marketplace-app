@@ -73,14 +73,19 @@ export async function GET() {
                 carrier: port.carrier || modem.provider || "Unknown",
                 // region: port.region || "Florida",
                 ipAddress: domain,
+                portID: port.portID,
+                portName: port.portID,
                 portHttp: parseInt(port.HTTP_PORT) || 0,
                 portSocks5: parseInt(port.SOCKS_PORT) || 0,
                 username: port.LOGIN || "proxy",
                 password: port.PASSWORD || "proxy",
                 proxyType: "mobile",
-                expirationDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
                 status: "active",
                 result: port || {},
+                bandwidthlimin: settings.defaultSettings.downloadLimit || 0,
+                bandwidthlimout: settings.defaultSettings.uploadLimit || 0,
+                bw_quota: settings.defaultSettings.quota || 0,
+                quotaType: settings.defaultSettings.quotaType || "daily",
               };
               const portId = port.portID || `${imei}-${portDetails.portHttp}`;
               const existingProduct = await digitalProductModel.findOne({

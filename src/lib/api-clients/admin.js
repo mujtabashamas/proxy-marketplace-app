@@ -238,11 +238,12 @@ export const resetAdminPortIP = async (imei) => {
   }
 };
 
-export const assignAdminPort = async (portID, userId) => {
+export const assignAdminPort = async (portID, userId, duration) => {
   try {
     const response = await privateAxios.post(`/admin/port/assign`, {
       portID,
       userId,
+      duration,
     });
     return response.data;
   } catch (error) {
