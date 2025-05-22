@@ -281,7 +281,11 @@ export default function AdminUserPage() {
         <Modal open={showDeleteConfirm} onClose={handleCancelDelete}>
           <div className="flex flex-col items-center">
             <h2 className="text-xl font-bold mb-4">Delete User</h2>
-            <p className="mb-6">Are you sure you want to delete this user?<br/>This action cannot be undone.</p>
+            <p className="mb-6">
+              Are you sure you want to delete this user?
+              <br />
+              This action cannot be undone.
+            </p>
             <div className="flex gap-4">
               <button
                 className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg"
@@ -302,14 +306,19 @@ export default function AdminUserPage() {
         {/* Second (final) confirmation modal */}
         <Modal open={showDeleteFinalConfirm} onClose={handleCancelDelete}>
           <div className="flex flex-col items-center">
-            <h2 className="text-xl font-bold mb-4 text-red-500">Final Confirmation</h2>
-            <p className="mb-4">This is your last chance. To delete this user, please enter your admin password:</p>
+            <h2 className="text-xl font-bold mb-4 text-red-500">
+              Final Confirmation
+            </h2>
+            <p className="mb-4">
+              This is your last chance. To delete this user, please enter your
+              admin password:
+            </p>
             <input
               type="password"
               className="mb-3 px-4 py-2 rounded-lg border border-gray-600 bg-[#23293a] text-white w-full max-w-xs focus:outline-none focus:ring-2 focus:ring-red-400"
               placeholder="Admin password"
               value={deletePassword}
-              onChange={e => setDeletePassword(e.target.value)}
+              onChange={(e) => setDeletePassword(e.target.value)}
               autoFocus
             />
             {deleteError && (

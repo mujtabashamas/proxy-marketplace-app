@@ -5,9 +5,9 @@ import bcrypt from "bcryptjs";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
+import { transactionModel } from "@/models/transaction.model";
 
 const SALT_ROUNDS = 10;
-
 
 // IMPORTANT: Add authentication/authorization middleware here
 // to ensure only admins can access these endpoints.
@@ -160,6 +160,8 @@ async function handlePut(request) {
     updateData.fullName = updateBody.name;
   }
 
+  console.log(updateBody);
+
   // Copy other fields
   if (updateBody.email) updateData.email = updateBody.email;
   if (updateBody.role) {
@@ -167,13 +169,26 @@ async function handlePut(request) {
     updateData.isAdmin = updateBody.role === "admin"; // Update isAdmin flag based on role
   }
   if (updateBody.status) updateData.status = updateBody.status;
-  if (updateBody.balance) updateData.balance = updateBody.balance;
+  if (updateBody.balance >= 0) updateData.balance = updateBody.balance;
 
   const updatedUser = await userModel.findByIdAndUpdate(
     userId,
     { $set: updateData },
     { new: true, runValidators: true }
   );
+
+  if (updateBody.balanceAdjustment) {
+    const transaction = await transactionModel.create({
+      userId: userId,
+      amount: updateBody.balanceAdjustment,
+      type: `Credit ${
+        updateBody.adjustmentType === "add" ? "Added" : "Removed"
+      }`,
+      notes: updateBody.creditNotes,
+      currency: "USD",
+    });
+    await transaction.save();
+  }
 
   if (!updatedUser) {
     return NextResponse.json({ message: "User not found" }, { status: 404 });
@@ -206,28 +221,52 @@ async function handleDelete(request) {
     const body = await request.json();
     password = body.password;
   } catch (e) {
-    return NextResponse.json({ data: null, error: true, message: "Password required." }, { status: 400 });
+    return NextResponse.json(
+      { data: null, error: true, message: "Password required." },
+      { status: 400 }
+    );
   }
   if (!password) {
-    return NextResponse.json({ data: null, error: true, message: "Password required." }, { status: 400 });
+    return NextResponse.json(
+      { data: null, error: true, message: "Password required." },
+      { status: 400 }
+    );
   }
 
-  
   if (!authResult.userId) {
-    return NextResponse.json({ data: null, error: true, message: "Admin email required." }, { status: 400 });
+    return NextResponse.json(
+      { data: null, error: true, message: "Admin email required." },
+      { status: 400 }
+    );
   }
-  const admin = await userModel.findOne({ _id: authResult.userId, isAdmin: true });
+  const admin = await userModel.findOne({
+    _id: authResult.userId,
+    isAdmin: true,
+  });
   if (!admin) {
-    return NextResponse.json({ data: null, error: true, message: "Admin not found or not authorized." }, { status: 403 });
+    return NextResponse.json(
+      {
+        data: null,
+        error: true,
+        message: "Admin not found or not authorized.",
+      },
+      { status: 403 }
+    );
   }
   const isMatch = await bcrypt.compare(password, admin.password);
   if (!isMatch) {
-    return NextResponse.json({ data: null, error: true, message: "Incorrect password." }, { status: 401 });
+    return NextResponse.json(
+      { data: null, error: true, message: "Incorrect password." },
+      { status: 401 }
+    );
   }
 
   const deletedUser = await userModel.findByIdAndDelete(userId);
   if (!deletedUser) {
-    return NextResponse.json({ data: null, error: true, message: "User not found" }, { status: 404 });
+    return NextResponse.json(
+      { data: null, error: true, message: "User not found" },
+      { status: 404 }
+    );
   }
   // Delete all related ports
   const ports = await digitalProductModel.find({ userId: userId });

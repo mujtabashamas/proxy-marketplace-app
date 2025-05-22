@@ -107,7 +107,7 @@ export default function AdminUserPage() {
       _id: server._id,
       name: server.name,
       url: server.url,
-      domain: server.domain,
+      ip: server.ip,
       username: server.username,
       password: server.password,
     });
@@ -341,7 +341,7 @@ export default function AdminUserPage() {
             initial={editServer}
             onSave={handleSave}
             onCancel={() => setShowForm(false)}
-            onlyFields={["name", "url", "domain", "username", "password"]}
+            onlyFields={["name", "url", "ip", "username", "password"]}
             loading={buttonLoading}
           />
         </Modal>

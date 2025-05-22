@@ -10,16 +10,19 @@ const transactionSchema = new mongoose.Schema(
     productId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Product",
-      required: true,
     },
     digitalProductId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "DigitalProduct",
     },
-    type: { type: String, enum: ["purchase", "extend"], required: true },
+    type: {
+      type: String,
+      enum: ["purchase", "extend", "Credit Added", "Credit Removed", "Refund"],
+      required: true,
+    },
     amount: { type: Number, required: true },
     currency: { type: String, default: "USD" },
-    duration: { type: String, enum: ["day", "week", "month"], required: true },
+    duration: { type: String, enum: ["day", "week", "month"] },
     status: {
       type: String,
       enum: ["success", "failed", "pending"],
@@ -31,6 +34,7 @@ const transactionSchema = new mongoose.Schema(
     },
     serverId: { type: mongoose.Schema.Types.ObjectId, ref: "Server" },
     meta: { type: Object },
+    notes: { type: String },
   },
   { timestamps: true }
 );

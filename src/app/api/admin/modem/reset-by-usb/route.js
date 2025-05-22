@@ -11,6 +11,8 @@ export async function POST(request) {
     // Get the IMEI from the request body
     const imei = await request.json();
 
+    console.log(imei);
+
     if (!imei) {
       return NextResponse.json(
         { message: "IMEI is required", error: true },

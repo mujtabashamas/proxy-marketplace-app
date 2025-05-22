@@ -475,26 +475,23 @@ export default function BillingPage() {
               <thead>
                 <tr>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
-                    Product Name
+                    Date
                   </th>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
-                    Country
+                    Transaction Type
                   </th>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
-                    Carrier
+                    Amount
                   </th>
-                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">Date</th>
-<th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">Type</th>
-<th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">Amount</th>
-<th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">Status</th>
-
-<th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">Details</th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
+                    Details
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#23293a]">
                 {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center text-gray-500 py-8">
+                    <td colSpan={4} className="text-center text-gray-500 py-8">
                       No transactions found.
                     </td>
                   </tr>
@@ -504,44 +501,20 @@ export default function BillingPage() {
                       key={item._id}
                       className="hover:bg-[#23293a] transition-colors"
                     >
-                     
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-  {item.createdAt ? new Date(item.createdAt).toLocaleString() : "--"}
-</td>
-<td className="px-4 py-2 font-semibold capitalize whitespace-nowrap">
-  {item._type}
-</td>
-<td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-  {item.amount ?? item.price ?? "--"} {item.currency?.toUpperCase?.() ?? "USD"}
-</td>
-<td className="px-4 py-2 font-semibold capitalize whitespace-nowrap">
-  <span
-    className={
-                            item.status === "finished" ||
-                            item.status === "success"
-                              ? "text-green-400"
-                              : item.status === "waiting"
-                              ? "text-yellow-400"
-                              : item.status === "failed" ||
-                                item.status === "expired"
-                              ? "text-red-500"
-                              : "text-gray-300"
-                          }
-                        >
-                          {item.status ?? item.type ?? "--"}
-                        </span>
+                        {item.createdAt
+                          ? new Date(item.createdAt).toLocaleString()
+                          : "--"}
+                      </td>
+                      <td className="px-4 py-2 font-semibold capitalize whitespace-nowrap">
+                        {item.type ? item.type : item._type || "-"}
                       </td>
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-  {item._type === "Proxy Purchase" ? (item.productId?.name || "--") : "--"}
-</td>
-<td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-  {item._type === "Proxy Purchase" ? (item.productId?.country || "--") : "--"}
-</td>
-<td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-  {item._type === "Proxy Purchase" ? (item.productId?.carrier || "--") : "--"}
-</td>
-<td className="px-4 py-2 text-xs">
-  {item._type === "Payment" ? (
+                        {item.amount ?? item.price ?? "--"}{" "}
+                        {item.currency?.toUpperCase?.() ?? "USD"}
+                      </td>
+                      <td className="px-4 py-2 text-xs">
+                        {item._type === "Payment" ? (
                           <>
                             Network:{" "}
                             {item.result?.network?.toUpperCase?.() || "-"}

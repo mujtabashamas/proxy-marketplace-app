@@ -11,7 +11,7 @@ export default function AdminServerForm({
   const [form, setForm] = useState({
     name: "",
     url: "",
-    domain: "",
+    ip: "",
     username: "",
     password: "",
     ...initial,
@@ -21,7 +21,7 @@ export default function AdminServerForm({
     setForm({
       name: "",
       url: "",
-      domain: "",
+      ip: "",
       username: "",
       password: "",
       ...initial,
@@ -77,15 +77,15 @@ export default function AdminServerForm({
           />
         </label>
       )}
-      {/* Domain field: always shown, required, editable unless viewOnly */}
+      {/* IP field: always shown, required, editable unless viewOnly */}
       <label className="flex flex-col gap-1">
-        <span className="text-gray-300">Domain</span>
+        <span className="text-gray-300">Server IP</span>
         <input
-          name="domain"
-          value={form.domain}
+          name="ip"
+          value={form.ip}
           onChange={handleChange}
           className="bg-[#181d28] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none"
-          placeholder="e.g. example.com"
+          placeholder="e.g. 192.168.1.1"
           required
           disabled={viewOnly}
         />

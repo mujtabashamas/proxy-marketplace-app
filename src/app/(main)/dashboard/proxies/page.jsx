@@ -10,6 +10,8 @@ import {
   resetProxy,
   updateSubscription,
 } from "@/lib/api-clients/proxies";
+
+import { resetModemByUsb } from "@/lib/api-clients/admin";
 import { FiLoader } from "react-icons/fi";
 
 export default function ProxiesPage() {
@@ -33,6 +35,11 @@ export default function ProxiesPage() {
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
   const [showToast, setShowToast] = useState(false);
+
+  const [usbResetProxy, setUsbResetProxy] = useState(null);
+  const [usbResetStep, setUsbResetStep] = useState(0);
+  const [usbResetLoading, setUsbResetLoading] = useState(false);
+  const [usbResetError, setUsbResetError] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -196,6 +203,51 @@ export default function ProxiesPage() {
     }
   };
 
+  // Handler to start USB reset process
+  const handleUsbReset = (proxy) => {
+    setUsbResetProxy(proxy);
+    setUsbResetStep(1);
+    setUsbResetError(null);
+  };
+
+  // Handler for confirmation steps
+  const confirmUsbReset = async () => {
+    if (usbResetStep === 1) {
+      setUsbResetStep(2);
+    } else if (usbResetStep === 2 && usbResetProxy) {
+      setUsbResetLoading(true);
+      setUsbResetError(null);
+      try {
+        const imei =
+          usbResetProxy.modemId?.imei ||
+          usbResetProxy.IMEI ||
+          usbResetProxy.imei;
+        const res = await resetModemByUsb(imei);
+        if (res.success) {
+          toast.success("USB reset triggered successfully!", {
+            style: { background: "#1e2233", color: "#fff" },
+          });
+          setUsbResetProxy(null);
+          setUsbResetStep(0);
+        } else {
+          setUsbResetError(
+            res.error || res.message || "Failed to reset via USB"
+          );
+        }
+      } catch (e) {
+        setUsbResetError(e.message);
+      } finally {
+        setUsbResetLoading(false);
+      }
+    }
+  };
+
+  const closeUsbReset = () => {
+    setUsbResetProxy(null);
+    setUsbResetStep(0);
+    setUsbResetError(null);
+  };
+
   return (
     <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
       <Sidebar />
@@ -310,21 +362,18 @@ export default function ProxiesPage() {
               <table className="min-w-full divide-y divide-gray-700">
                 <thead>
                   <tr>
-                    {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Port UID
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      IP Address
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider underline-offset-2">
-                      Port Name
-                    </th> */}
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       HTTP
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       SOCKS5
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                    {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Status
-                    </th>
+                    </th> */}
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Expiry
                     </th>
@@ -336,12 +385,9 @@ export default function ProxiesPage() {
                 <tbody className="divide-y divide-gray-700">
                   {filteredProxies.map((proxy) => (
                     <tr key={proxy._id} className="hover:bg-[#23293a]/50">
-                      {/* <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-200 underline cursor-pointer">
-                        {proxy.portUID}
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-mono">
+                        {proxy.ipAddress || "--"}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold">
-                        {proxy.portName}
-                      </td> */}
                       <td
                         className="px-6 py-4 whitespace-nowrap text-sm font-mono cursor-pointer hover:underline"
                         onClick={async () => {
@@ -497,7 +543,7 @@ export default function ProxiesPage() {
                         {proxy.portSocks5 || "--"}
                       </td>
 
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      {/* <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <span
                           className={`px-3 py-1 rounded-full text-xs font-semibold ${
                             proxy.isListed
@@ -507,7 +553,7 @@ export default function ProxiesPage() {
                         >
                           {proxy.isListed ? "Listed" : "Unlisted"}
                         </span>
-                      </td>
+                      </td> */}
 
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {proxy.expiry
@@ -533,8 +579,14 @@ export default function ProxiesPage() {
                         </button>
                         <button
                           className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
-                          style={{ minWidth: 0, width: 'auto', maxWidth: '160px' }}
-                          onClick={() => setBuyModal({ open: true, proxy: proxy })}
+                          style={{
+                            minWidth: 0,
+                            width: "auto",
+                            maxWidth: "160px",
+                          }}
+                          onClick={() =>
+                            setBuyModal({ open: true, proxy: proxy })
+                          }
                         >
                           Extend
                         </button>
@@ -542,10 +594,18 @@ export default function ProxiesPage() {
                           <>
                             <button
                               onClick={() => {
-                                navigator.clipboard.writeText(proxy.result?.RESET_SECURE_LINK?.URL);
-                                toast.success("Rotation link copied to clipboard!", {
-                                  style: { background: "#1e2233", color: "#fff" },
-                                });
+                                navigator.clipboard.writeText(
+                                  proxy.result?.RESET_SECURE_LINK?.URL
+                                );
+                                toast.success(
+                                  "Rotation link copied to clipboard!",
+                                  {
+                                    style: {
+                                      background: "#1e2233",
+                                      color: "#fff",
+                                    },
+                                  }
+                                );
                               }}
                               className="bg-[#23293a] hover:bg-[#181d28] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#23293a] cursor-pointer flex items-center"
                             >
@@ -556,7 +616,13 @@ export default function ProxiesPage() {
                               onClick={() => handleResetIp(proxy)}
                               className="bg-[#ff7043] hover:bg-[#bf3c1f] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] cursor-pointer flex items-center"
                             >
-                              Reset IP
+                              Rotate IP
+                            </button>
+                            <button
+                              onClick={() => handleUsbReset(proxy)}
+                              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer flex items-center"
+                            >
+                              USB Reset
                             </button>
                           </>
                         )}
@@ -624,49 +690,7 @@ export default function ProxiesPage() {
                   Close
                 </button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                {/* Basic Info */}
-                <div className="bg-[#23293a]/50 p-4 rounded-lg">
-                  <h4 className="text-gray-300 text-lg font-semibold mb-3">
-                    Basic Info
-                  </h4>
-                  <p>
-                    <span className="text-gray-400">Port Name:</span>{" "}
-                    {viewDetails?.port?.portName}
-                  </p>
-                  <p>
-                    <span className="text-gray-400">Port ID:</span>{" "}
-                    {viewDetails?.port?.portID}
-                  </p>
-                  <p>
-                    <span className="text-gray-400">Status:</span>
-                    <span
-                      className={`ml-2 px-2 py-1 rounded text-xs font-semibold ${
-                        viewDetails?.port?.isListed
-                          ? "bg-green-900 text-green-300"
-                          : "bg-gray-700 text-gray-300"
-                      }`}
-                    >
-                      {viewDetails?.port?.isListed ? "Listed" : "Unlisted"}
-                    </span>
-                  </p>
-                  <p>
-                    <span className="text-gray-400">IP Address:</span>{" "}
-                    {viewDetails?.port?.ipAddress}
-                  </p>
-                  {/* <p>
-                    <span className="text-gray-400">Country:</span>{" "}
-                    {viewDetails.port?.country}
-                  </p> */}
-                  {/* <p>
-                    <span className="text-gray-400">Region:</span>{" "}
-                    {viewDetails.port?.region}
-                  </p> */}
-                  <p>
-                    <span className="text-gray-400">Carrier:</span>{" "}
-                    {viewDetails?.port?.carrier}
-                  </p>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-1 gap-6 mb-6">
                 {/* Connection Details */}
                 <div className="bg-[#23293a]/50 p-4 rounded-lg">
                   <h4 className="text-gray-300 text-lg font-semibold mb-3">
@@ -774,74 +798,6 @@ export default function ProxiesPage() {
                   </div>
                 </div>
               </div>
-              {/* IP Rotation Log */}
-              <div className="bg-[#23293a]/50 p-4 rounded-lg mb-6">
-                <h4 className="text-gray-300 text-lg font-semibold mb-3">
-                  IP Rotation Log
-                </h4>
-                {viewDetails.ipRotationLog &&
-                viewDetails.ipRotationLog.length > 0 ? (
-                  <table className="min-w-full text-xs text-gray-300">
-                    <thead>
-                      <tr>
-                        <th className="px-2 py-1">Start Time</th>
-                        <th className="px-2 py-1">End Time</th>
-                        <th className="px-2 py-1">Old IP</th>
-                        <th className="px-2 py-1">New IP</th>
-                        <th className="px-2 py-1">Total Time (s)</th>
-                        <th className="px-2 py-1">Caller</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {viewDetails.ipRotationLog.map((log, idx) => (
-                        <tr key={idx}>
-                          <td className="px-2 py-1">{log.start_time}</td>
-                          <td className="px-2 py-1">{log.end_time}</td>
-                          <td className="px-2 py-1">{log.old_ip}</td>
-                          <td className="px-2 py-1">{log.new_ip}</td>
-                          <td className="px-2 py-1">{log.total_time}</td>
-                          <td className="px-2 py-1">{log.CALLER}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <span className="text-gray-400">
-                    No IP rotation logs available
-                  </span>
-                )}
-              </div>
-              {/* Top Hosts */}
-              <div className="bg-[#23293a]/50 p-4 rounded-lg mb-6">
-                <h4 className="text-gray-300 text-lg font-semibold mb-3">
-                  Top Hosts
-                </h4>
-                {viewDetails.topHosts &&
-                Object.keys(viewDetails.topHosts).length > 0 ? (
-                  <table className="min-w-full text-xs text-gray-300">
-                    <thead>
-                      <tr>
-                        <th className="px-2 py-1">Host</th>
-                        <th className="px-2 py-1">Requests</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(viewDetails.topHosts).map(
-                        ([host, count]) => (
-                          <tr key={host}>
-                            <td className="px-2 py-1">{host}</td>
-                            <td className="px-2 py-1">{count}</td>
-                          </tr>
-                        )
-                      )}
-                    </tbody>
-                  </table>
-                ) : (
-                  <span className="text-gray-400">
-                    No top hosts data available
-                  </span>
-                )}
-              </div>
               {/* Connection Strings */}
               <div className="bg-[#23293a]/50 p-4 rounded-lg">
                 <h4 className="text-gray-300 text-lg font-semibold mb-3">
@@ -886,10 +842,10 @@ export default function ProxiesPage() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
               <h3 className="text-xl font-bold mb-4 text-purple-400">
-                Reset IP
+                Rotate IP
               </h3>
               <p className="text-gray-300 mb-4">
-                Are you sure you want to reset the IP for this proxy?
+                Are you sure you want to rotate the IP for this proxy?
               </p>
               <ResetIpForm
                 proxy={resetIpProxy}
@@ -968,6 +924,72 @@ export default function ProxiesPage() {
                   Confirm
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* USB Reset Double Confirmation Modal */}
+        {usbResetProxy && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full flex flex-col items-center">
+              {usbResetStep === 1 ? (
+                <>
+                  <h3 className="text-xl font-bold mb-4 text-blue-400">
+                    USB Reset Confirmation
+                  </h3>
+                  <p className="text-gray-300 mb-4">
+                    Are you sure you want to trigger a <b>USB reset</b> for this
+                    proxy? This action is advanced and may disrupt connectivity.
+                  </p>
+                  <div className="flex gap-4 mt-2">
+                    <button
+                      onClick={closeUsbReset}
+                      className="bg-gray-700 text-white px-4 py-2 rounded"
+                      disabled={usbResetLoading}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={confirmUsbReset}
+                      className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                      disabled={usbResetLoading}
+                    >
+                      Continue
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-xl font-bold mb-4 text-red-400">
+                    Final Confirmation
+                  </h3>
+                  <p className="text-gray-300 mb-4">
+                    <b>
+                      This will immediately trigger a USB reset on the modem.
+                    </b>{" "}
+                    Are you absolutely sure?
+                  </p>
+                  {usbResetError && (
+                    <div className="text-red-400 mb-2">{usbResetError}</div>
+                  )}
+                  <div className="flex gap-4 mt-2">
+                    <button
+                      onClick={closeUsbReset}
+                      className="bg-gray-700 text-white px-4 py-2 rounded"
+                      disabled={usbResetLoading}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={confirmUsbReset}
+                      className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                      disabled={usbResetLoading}
+                    >
+                      {usbResetLoading ? "Resetting..." : "Yes, USB Reset"}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}

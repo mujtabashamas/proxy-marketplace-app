@@ -42,6 +42,7 @@ export default function Sidebar() {
   });
 
   useEffect(() => {
+    let intervalId;
     const fetchBalance = async () => {
       try {
         const data = await getBalance();
@@ -53,6 +54,9 @@ export default function Sidebar() {
     };
 
     fetchBalance();
+    intervalId = setInterval(fetchBalance, 10000); // Refresh every 10 seconds
+
+    return () => clearInterval(intervalId);
   }, []);
 
   const handleLogout = async () => {

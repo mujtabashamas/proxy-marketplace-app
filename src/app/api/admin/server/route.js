@@ -177,7 +177,7 @@ async function handleCreateServer(request) {
   const body = await request.json();
   try {
     // Basic validation
-    const requiredFields = ["name", "url", "domain", "username", "password"];
+    const requiredFields = ["name", "url", "ip", "username", "password"];
 
     const missingFields = requiredFields.filter(
       (field) => !body.hasOwnProperty(field)
@@ -263,7 +263,7 @@ async function handleUpdateServer(request) {
   const body = await request.json();
   const { id, ...updates } = body;
   // Only allow name, username, and password to be updated
-  const allowedFields = ["name", "url", "domain", "username", "password"];
+  const allowedFields = ["name", "url", "ip", "username", "password"];
   const filteredUpdates = {};
   for (const key of allowedFields) {
     if (updates[key] !== undefined) filteredUpdates[key] = updates[key];
