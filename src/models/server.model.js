@@ -4,7 +4,7 @@ const serverSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
     url: { type: String, required: true, unique: true },
-    ip: { type: String, required: true },
+    nickname: { type: String },
     username: { type: String, required: true },
     password: { type: String, required: true },
     status: {

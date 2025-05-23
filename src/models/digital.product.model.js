@@ -10,7 +10,7 @@ const DigitalProductSchema = new Schema({
   // country: { type: String, default: "USA" }, // USA, UK, etc.
   carrier: { type: String }, // T-Mobile, EE, etc.
   // region: { type: String, default: "California" }, // State or city
-  ipAddress: { type: String, required: true }, // IP or URL (e.g., example.com)
+  ipAddress: { type: String }, // IP or URL (e.g., example.com)
   portHttp: { type: Number, required: true }, // HTTP port (8xxx)
   portSocks5: { type: Number, required: true }, // SOCKS5 port (5xxx)
   username: { type: String, required: true },

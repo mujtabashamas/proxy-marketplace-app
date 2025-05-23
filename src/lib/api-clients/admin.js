@@ -336,3 +336,14 @@ export const resetModemByUsb = async (imei) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const getAdminTransactions = async (params = {}) => {
+  try {
+    const query = new URLSearchParams(params).toString();
+    const url = query ? `/admin/transaction?${query}` : `/admin/transaction`;
+    const response = await privateAxios.get(url);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};

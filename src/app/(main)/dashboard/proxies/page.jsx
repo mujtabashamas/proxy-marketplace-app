@@ -40,6 +40,7 @@ export default function ProxiesPage() {
   const [usbResetStep, setUsbResetStep] = useState(0);
   const [usbResetLoading, setUsbResetLoading] = useState(false);
   const [usbResetError, setUsbResetError] = useState(null);
+  const [showNickname, setShowNickname] = useState({});
 
   useEffect(() => {
     setLoading(true);
@@ -386,7 +387,19 @@ export default function ProxiesPage() {
                   {filteredProxies.map((proxy) => (
                     <tr key={proxy._id} className="hover:bg-[#23293a]/50">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-mono">
-                        {proxy.ipAddress || "--"}
+                        <div
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setShowNickname((prev) => ({
+                              ...prev,
+                              [proxy._id]: !prev[proxy._id],
+                            }));
+                          }}
+                        >
+                          {showNickname[proxy._id]
+                            ? proxy.serverId?.nickname || proxy.ipAddress
+                            : proxy.ipAddress || "--"}
+                        </div>
                       </td>
                       <td
                         className="px-6 py-4 whitespace-nowrap text-sm font-mono cursor-pointer hover:underline"

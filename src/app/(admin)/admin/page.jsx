@@ -34,7 +34,7 @@ export default function AnalyticsPage() {
               Dashboard Analytics
             </h2>
             <p className="text-gray-400 text-base">
-              Overview of your proxy usage and billing activity
+              Overview of your proxy usage and Balance activity
             </p>
           </div>
         </header>

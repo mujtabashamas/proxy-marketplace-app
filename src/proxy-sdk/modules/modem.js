@@ -300,6 +300,7 @@ export async function purgePort(auth, portID) {
 
 export async function storePort(auth, portData) {
   const baseURL = normalizeBaseUrl(auth.baseURL);
+
   try {
     const res = await axios.post(
       `${baseURL}/crud/store_port`,

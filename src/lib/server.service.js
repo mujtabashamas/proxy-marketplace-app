@@ -159,13 +159,16 @@ export async function syncServerAll(server) {
   const modems = modemResponse.data;
   const portsResponse = await ProxySDK.listActivePorts(auth);
   const portsByImei = portsResponse.data || {};
+  console.log(modems, ": and :", portsResponse);
 
   // check modems in the database for the server, and if any is missing in the modems delete them,
   // also delete it ports/digital product
   const modemDocs = await modemModel.find({ sourceServer: server._id });
   for (const modemDoc of modemDocs) {
     if (!modems.find((modem) => modem.modem_details.IMEI === modemDoc.imei)) {
-      let digitalProducts = await digitalProductModel.find({ modemId: modemDoc._id });
+      let digitalProducts = await digitalProductModel.find({
+        modemId: modemDoc._id,
+      });
       for (const digitalProduct of digitalProducts) {
         await digitalProductModel.deleteOne({ _id: digitalProduct._id });
         await serverModel.findByIdAndUpdate(server._id, {
@@ -179,8 +182,12 @@ export async function syncServerAll(server) {
     }
   }
 
+  let i = 0;
+
   for (const modem of modems) {
     try {
+      i += 1;
+
       const imei = modem?.modem_details?.IMEI;
       const nick = modem?.modem_details?.NICK;
       if (!imei) {
@@ -223,10 +230,14 @@ export async function syncServerAll(server) {
       // Immediately fetch and save ports for this modem
       const modemPorts = portsByImei[imei] || [];
       if (modemPorts.length > 0) {
-        console.log(`[syncServerAll] Found ${modemPorts.length} ports for modem: ${imei}`);
+        console.log(
+          `[syncServerAll] Found ${modemPorts.length} ports for modem: ${imei}`
+        );
         for (const port of modemPorts) {
           try {
-            console.log(`[syncServerAll] Processing modem ${imei} port: ${port.portID}`);
+            console.log(
+              `[syncServerAll] Processing modem ${imei} port: ${port.portID}`
+            );
             const domain = port.http_creds
               ? port.http_creds.split(":")[1].replace("//", "")
               : "example.com";
@@ -284,14 +295,14 @@ export async function syncServerAll(server) {
               bw_quota: port?.bw_quota || settings.defaultSettings.quota || 0,
             };
             // Step 1: Store the port data
-            // const storeResult = await ProxySDK.storePort(auth, portData);
-            // console.log(storeResult);
-            // if (storeResult.error) {
-            //   console.error(
-            //     `[syncServerAll] Error storing port for modem ${modem.imei}: `,
-            //     storeResult
-            //   );
-            // }
+            const storeResult = await ProxySDK.storePort(auth, portData);
+            console.log(storeResult);
+            if (storeResult.error) {
+              console.error(
+                `[syncServerAll] Error storing port for modem ${modem.imei}: `,
+                storeResult
+              );
+            }
 
             if (existingProduct) {
               await digitalProductModel.findByIdAndUpdate(existingProduct._id, {
@@ -307,8 +318,7 @@ export async function syncServerAll(server) {
                 ...portDetails,
                 portUID: `XenPort_${randomUUID()
                   .replace(/-/g, "")
-                  .slice(0, 5)
-                  } `,
+                  .slice(0, 5)} `,
                 modemId: modemDoc._id,
                 serverId: server._id,
                 lastUpdated: new Date(),
@@ -332,7 +342,9 @@ export async function syncServerAll(server) {
         }
 
         // same for ports in the modem and database
-        const portsDocs = await digitalProductModel.find({ modemId: modemDoc._id });
+        const portsDocs = await digitalProductModel.find({
+          modemId: modemDoc._id,
+        });
         for (const portDoc of portsDocs) {
           if (!modemPorts.find((port) => port.portID === portDoc.portID)) {
             await digitalProductModel.deleteOne({ _id: portDoc._id });
@@ -350,8 +362,6 @@ export async function syncServerAll(server) {
       await serverModel.findByIdAndUpdate(server._id, {
         $set: { status: "Completed", failedReason: null },
       });
-
-      return true;
     } catch (error) {
       // Ignore errors for modems
       console.error(

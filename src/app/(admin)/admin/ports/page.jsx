@@ -37,7 +37,10 @@ export default function AdminPortsPage() {
   const [isFiltering, setIsFiltering] = useState(false);
   const [achievingPort, setAchievingPort] = useState(false);
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
-  const [selectedDuration, setSelectedDuration] = useState("daily");
+  const [selectedDuration, setSelectedDuration] = useState({
+    type: "daily",
+    value: 1,
+  });
   const [toastError, setToastError] = useState("");
 
   useEffect(() => {
@@ -491,6 +494,7 @@ export default function AdminPortsPage() {
             </button>
           </div>
         </div>
+
         <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
           {error && (
             <div
@@ -590,7 +594,10 @@ export default function AdminPortsPage() {
                       Assigned To
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Expiry
+                      Proxy Expiry
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      Port Expiry
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Actions
@@ -668,6 +675,11 @@ export default function AdminPortsPage() {
                             Assign User
                           </button>
                         )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        {port.expiry
+                          ? new Date(port.expiry).toLocaleString()
+                          : "-"}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {port.expirationDate
@@ -1659,36 +1671,79 @@ export default function AdminPortsPage() {
                 </p>
 
                 {users && users.length > 0 ? (
-                  <>
-                    <label className="block text-gray-400 mb-2">
-                      Select User
-                    </label>
-                    <select
-                      value={selectedUserId}
-                      onChange={(e) => setSelectedUserId(e.target.value)}
-                      className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent"
-                    >
-                      <option value="">Select a user</option>
-                      {users.map((user) => (
-                        <option key={user._id} value={user._id}>
-                          {user.fullName || user.email || "User"}{" "}
-                          {user.email ? `(${user.email})` : ""}
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-1">
+                        Select User
+                      </label>
+                      <select
+                        value={selectedUserId}
+                        onChange={(e) => setSelectedUserId(e.target.value)}
+                        className="w-full bg-[#1e2430] border border-gray-700 rounded-md px-3 py-2 text-white text-sm focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-colors"
+                      >
+                        <option value="" className="text-gray-500">
+                          Select a user
                         </option>
-                      ))}
-                    </select>
-                    <label className="block text-gray-400 mt-4 mb-2">
-                      Select Duration
-                    </label>
-                    <select
-                      value={selectedDuration}
-                      onChange={(e) => setSelectedDuration(e.target.value)}
-                      className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent"
-                    >
-                      <option value="daily">Daily</option>
-                      <option value="weekly">Weekly</option>
-                      <option value="monthly">Monthly</option>
-                    </select>
-                  </>
+                        {users.map((user) => (
+                          <option
+                            key={user._id}
+                            value={user._id}
+                            className="bg-[#1e2430]"
+                          >
+                            {user.fullName || user.email || "User"}
+                            {user.email ? ` (${user.email})` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-1">
+                          Duration Value
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={selectedDuration.value}
+                          onChange={(e) =>
+                            setSelectedDuration({
+                              ...selectedDuration,
+                              value: e.target.value,
+                            })
+                          }
+                          className="w-full bg-[#1e2430] border border-gray-700 rounded-md px-3 py-2 text-white text-sm focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-colors"
+                          placeholder="Enter duration"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-1">
+                          Duration Type
+                        </label>
+                        <select
+                          value={selectedDuration.type}
+                          onChange={(e) =>
+                            setSelectedDuration({
+                              ...selectedDuration,
+                              type: e.target.value,
+                            })
+                          }
+                          className="w-full bg-[#1e2430] border border-gray-700 rounded-md px-3 py-2 text-white text-sm focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-colors"
+                        >
+                          <option value="daily" className="bg-[#1e2430]">
+                            Day(s)
+                          </option>
+                          <option value="weekly" className="bg-[#1e2430]">
+                            Week(s)
+                          </option>
+                          <option value="monthly" className="bg-[#1e2430]">
+                            Month(s)
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
                 ) : (
                   <div className="bg-red-900/30 text-red-300 p-4 rounded-lg mb-4">
                     <p className="flex items-center">

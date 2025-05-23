@@ -118,12 +118,11 @@ export async function POST(request) {
       // Assign port to user
       port.userId = userId;
       let ms = 0;
-      if (duration === "day" || duration === "daily")
-        ms = 1 * 24 * 60 * 60 * 1000;
-      else if (duration === "week" || duration === "weekly")
-        ms = 7 * 24 * 60 * 60 * 1000;
-      else if (duration === "month" || duration === "monthly")
-        ms = 30 * 24 * 60 * 60 * 1000;
+      if (duration.type === "daily") ms = duration.value * 24 * 60 * 60 * 1000;
+      else if (duration.type === "weekly")
+        ms = duration.value * 7 * 24 * 60 * 60 * 1000;
+      else if (duration.type === "monthly")
+        ms = duration.value * 30 * 24 * 60 * 60 * 1000;
       port.expiry = new Date(Date.now() + ms);
       await port.save();
 
@@ -142,8 +141,8 @@ export async function POST(request) {
       // Update the product model to add the port to the assignedPorts array
       const product = await productModel.findById(port.productId);
       if (product) {
-        let tenure = duration;
-        let price = product.pricing?.[duration] || 0;
+        let tenure = `${duration.value} ${duration.type}`;
+        let price = product.pricing?.[duration.type] || 0;
         product.assignedPorts.push({
           userId: user._id,
           price,

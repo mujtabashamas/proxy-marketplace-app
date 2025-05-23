@@ -169,7 +169,7 @@ export async function GET(request) {
         message: "Ports fetched successfully",
         data: {
           ports: digitalProducts,
-          modem: modem,
+          modems: [modem],
         },
         error: false,
       });
@@ -435,6 +435,8 @@ export async function POST(request) {
 
     // Step 1: Store the port data
     const storeResult = await ProxySDK.storePort(auth, portData);
+
+    console.log(portData, auth, storeResult);
 
     if (storeResult.error) {
       return NextResponse.json(

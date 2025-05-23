@@ -41,11 +41,13 @@ export async function GET(request) {
         _id: { $in: user.digitalProducts },
       })
       .populate("modemId")
+      .populate("serverId")
       .sort({ createdAt: -1 });
 
     const allProducts = await digitalProductModel
       .find({ userId: null, isListed: true })
-      .populate("modemId");
+      .populate("modemId")
+      .populate("serverId");
 
     return NextResponse.json({
       message: "digital products fetched successfully",
