@@ -33,6 +33,13 @@ const userSchema = new mongoose.Schema(
         ref: "DigitalProduct",
       },
     ],
+    assignedModems: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Modem",
+        default: null,
+      },
+    ],
   },
   { timestamps: true }
 );

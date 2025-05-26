@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { userModel } from "@/models/user.model";
+import { productModel } from "@/models/product.model";
+import { serverModel } from "@/models/server.model";
 import { modemModel } from "@/models/modem.model";
 
 export async function GET(request) {
@@ -42,6 +44,7 @@ export async function GET(request) {
       })
       .populate("modemId")
       .populate("serverId")
+      .populate("productId")
       .sort({ createdAt: -1 });
 
     const allProducts = await digitalProductModel

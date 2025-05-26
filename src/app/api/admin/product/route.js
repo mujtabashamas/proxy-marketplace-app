@@ -99,7 +99,7 @@ export async function POST(request) {
         .populate("digitalProducts");
 
       availablePorts += server?.digitalProducts?.filter(
-        (product) => product.isListed
+        (product) => product.isListed && product.userId === null
       ).length;
       totalPorts += server?.digitalProducts?.length;
     });

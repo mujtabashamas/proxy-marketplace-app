@@ -12,6 +12,7 @@ import {
   storePort,
   getTopHosts,
   resetPortBandwidth,
+  setRotationTime
 } from "./modules/modem.js";
 
 const ProxySDK = {
@@ -28,6 +29,7 @@ const ProxySDK = {
   storePort,
   getTopHosts,
   resetPortBandwidth,
+  setRotationTime
 };
 
 export default ProxySDK;

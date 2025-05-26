@@ -51,6 +51,7 @@ const DigitalProductSchema = new Schema({
   isArchived: { type: Boolean, default: false },
   isListed: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
+  OS: { type: String, default: "" },
 });
 
 export const digitalProductModel =

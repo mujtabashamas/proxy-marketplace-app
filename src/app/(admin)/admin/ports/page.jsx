@@ -193,6 +193,7 @@ export default function AdminPortsPage() {
         bandlimout: `${form.bandwidthlimout}`,
         bw_quota: form.bw_quota,
         QUOTA_TYPE: form.QUOTA_TYPE,
+        OS: form.OS,
         white_list: form.whitelistIps
           .split("\n")
           .filter((ip) => ip.trim() !== ""),
@@ -1392,6 +1393,7 @@ export default function AdminPortsPage() {
                     bw_quota: formData.get("bw_quota"),
                     QUOTA_TYPE: formData.get("QUOTA_TYPE"),
                     whitelistIps: whitelistIps,
+                    OS: formData.get("OS"),
                   };
                   handleSaveBandwidth(data);
                 }}
@@ -1475,6 +1477,35 @@ export default function AdminPortsPage() {
                       </div>
                     </div>
                   </div>
+                  
+                  <div className="mt-6">
+                    <label className="block text-gray-400 mb-2 font-medium">
+                      OS Spoofing
+                    </label>
+                    <div className="relative">
+                      <select
+                        name="OS"
+                        defaultValue={editBandwidth?.OS || ""}
+                        className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                      >
+                        <option value="">No spoofing</option>
+                        <option value="android:1">Android, p0f compliant but slow</option>
+                        <option value="android:3">Real Android, almost like Linux</option>
+                        <option value="macosx:3">MacOSX:3</option>
+                        <option value="macosx:4">Real MacOSX 12.6 / iPhone 13 Pro Max</option>
+                        <option value="ios:1">iOS:1, p0f compliant</option>
+                        <option value="ios:2">iOS:2, real iPhone</option>
+                        <option value="windows:1">Real Windows 10</option>
+                      </select>
+                    </div>
+                    <p className="text-xs text-gray-400 mt-2">
+                      <span className="bg-blue-900/50 text-blue-300 px-2 py-1 rounded-md mr-1">
+                        Info:
+                      </span>
+                      OS spoofing changes the TCP/IP fingerprint of the connection
+                    </p>
+                  </div>
+                  
                   <div className="mt-2">
                     <p className="text-xs text-gray-400 mt-2">
                       <span className="bg-blue-900/50 text-blue-300 px-2 py-1 rounded-md mr-1">

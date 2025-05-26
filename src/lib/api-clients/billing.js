@@ -51,13 +51,14 @@ export const updatePaymentStatus = async (paymentId, status) => {
   }
 };
 
-export const purchaseDigitalProduct = async (productId, duration) => {
+export const purchaseDigitalProduct = async (productId, duration, quantity) => {
   try {
     const response = await privateAxios.post(
       "/proxies/purchase-digital-product",
       {
         productId,
         duration,
+        quantity,
       }
     );
     return response.data;

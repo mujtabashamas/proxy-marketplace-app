@@ -36,7 +36,11 @@ export async function POST(request) {
     }
 
     await mongoConnect();
-    const user = await userModel.findById(decoded.userId);
+    const user = await userModel.findById(decoded.userId).populate([
+      "digitalProducts",
+    ]);
+
+    console.log(user);
 
     if (!user) {
       return NextResponse.json(
@@ -46,7 +50,9 @@ export async function POST(request) {
     }
 
     // Get product ID from request body
-    const { productId, duration } = await request.json();
+    const body = await request.json();
+    const { productId, duration, quantity } = body;
+    console.log(body);
 
     if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       return NextResponse.json(
@@ -62,7 +68,6 @@ export async function POST(request) {
       );
     }
 
-    console.log(duration);
     // Find product
     const product = await productModel.findById(productId);
 
@@ -78,7 +83,7 @@ export async function POST(request) {
       balance.data?.result?.balances?.["usdtbsc"]?.amount || user.balance;
 
     // Check if user has enough balance
-    if (balanceAmount < product.pricing[duration]) {
+    if (balanceAmount < product.pricing[duration] * quantity) {
       return NextResponse.json(
         { message: "Insufficient balance", data: null, error: true },
         { status: 400 }
@@ -130,32 +135,24 @@ export async function POST(request) {
         serverId,
         userId: null,
         isListed: true,
+        modemId : {$ne : user.digitalProducts.map((port) => port.modemId)}
       });
       if (digitalProduct) {
-        digitalProduct.userId = user._id;
-        digitalProduct.expiry = new Date(
-          new Date().getTime() +
-            (duration === "daily"
-              ? 1 * 24 * 60 * 60 * 1000
+            digitalProduct.userId = user._id;
+            digitalProduct.expiry = new Date(
+              new Date().getTime() +
+                (duration === "daily"
+                  ? quantity * 24 * 60 * 60 * 1000
               : duration === "weekly"
-              ? 7 * 24 * 60 * 60 * 1000
+              ? quantity * 7 * 24 * 60 * 60 * 1000
               : duration === "monthly"
-              ? 30 * 24 * 60 * 60 * 1000
+              ? quantity * 30 * 24 * 60 * 60 * 1000
               : 0)
         );
         await digitalProduct.save();
         assignedDigitalProduct = digitalProduct;
         break;
-      } else {
-        return NextResponse.json(
-          {
-            message: "No available proxy for this product",
-            data: null,
-            error: true,
-          },
-          { status: 400 }
-        );
-      }
+      } 
     }
     if (!assignedDigitalProduct) {
       return NextResponse.json(
@@ -169,19 +166,20 @@ export async function POST(request) {
     }
 
     // Update user balance and add product to user's products
-    user.balance = balanceAmount - product.pricing[duration];
+    user.balance = balanceAmount - product.pricing[duration] * quantity;
     user.digitalProducts.push(assignedDigitalProduct._id);
+    user.assignedModems.push(assignedDigitalProduct.modemId);
     // user.transferId = transferData._id;
     await user.save();
 
     // Update product with new assigned port
     product.assignedPorts.push({
       userId: user._id,
-      price: product.pricing[duration],
-      tenure: duration,
+      price: product.pricing[duration] * quantity,
+      tenure: `${quantity} ${duration}`,
       portId: assignedDigitalProduct._id,
     });
-    product.availablePorts = product.availablePorts - 1;
+    product.availablePorts = product.availablePorts - quantity;
     await product.save();
 
     // Log transaction
@@ -190,10 +188,9 @@ export async function POST(request) {
       productId: product._id,
       digitalProductId: assignedDigitalProduct._id,
       type: "purchase",
-      amount: product.pricing[duration],
+      amount: product.pricing[duration] * quantity,
       currency: "USD",
-      duration:
-        duration === "daily" ? "day" : duration === "weekly" ? "week" : "month",
+      duration: `${quantity} ${duration}`,
       status: "success",
       assignedPort: assignedDigitalProduct._id,
       serverId: assignedDigitalProduct.serverId,

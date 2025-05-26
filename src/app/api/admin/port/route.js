@@ -328,7 +328,16 @@ export async function POST(request) {
     if (!proxy_login) {
       proxy_login = await generateUnique(
         "proxy_login",
-        () => `user${Math.floor(100 + Math.random() * 900)}`,
+        () => {
+          // Generate a more random username with letters and numbers
+          const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+          const length = 8 + Math.floor(Math.random() * 4); // 8-11 characters
+          let username = 'user_';
+          for (let i = 0; i < length; i++) {
+            username += chars.charAt(Math.floor(Math.random() * chars.length));
+          }
+          return username;
+        },
         digitalProductModel,
         "username"
       );
@@ -336,7 +345,31 @@ export async function POST(request) {
     if (!proxy_password) {
       proxy_password = await generateUnique(
         "proxy_password",
-        () => `pass${Math.floor(1000 + Math.random() * 9000)}`,
+        () => {
+          // Generate a strong random password with mixed case, numbers and special chars
+          const upperChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+          const lowerChars = 'abcdefghijklmnopqrstuvwxyz';
+          const numbers = '0123456789';
+          const specialChars = '!@#$%^&*()-_=+[]{}|;:,.<>?';
+          const allChars = upperChars + lowerChars + numbers + specialChars;
+          
+          const length = 12 + Math.floor(Math.random() * 4); // 12-15 characters
+          let password = '';
+          
+          // Ensure at least one of each type
+          password += upperChars.charAt(Math.floor(Math.random() * upperChars.length));
+          password += lowerChars.charAt(Math.floor(Math.random() * lowerChars.length));
+          password += numbers.charAt(Math.floor(Math.random() * numbers.length));
+          password += specialChars.charAt(Math.floor(Math.random() * specialChars.length));
+          
+          // Fill the rest randomly
+          for (let i = 4; i < length; i++) {
+            password += allChars.charAt(Math.floor(Math.random() * allChars.length));
+          }
+          
+          // Shuffle the password characters
+          return password.split('').sort(() => 0.5 - Math.random()).join('');
+        },
         digitalProductModel,
         "password"
       );
@@ -394,6 +427,7 @@ export async function POST(request) {
         existingProduct?.bw_quota ||
         setting.defaultSettings.quota ||
         0,
+      OS: body?.OS || existingProduct?.OS || "",
       white_list: body?.white_list || [],
     };
 
@@ -485,6 +519,7 @@ export async function POST(request) {
           portData?.QUOTA_TYPE || existingProduct?.QUOTA_TYPE || "daily",
         bw_quota: portData?.bw_quota || existingProduct?.bw_quota || 0,
         ipWhitelist: portData?.white_list || existingProduct?.ipWhitelist || [],
+        OS: portData?.OS || existingProduct?.OS || "",
         isListed:
           body?.isListed === "off"
             ? false

@@ -424,3 +424,39 @@ export async function resetModemByUsb(auth, imei) {
     };
   }
 }
+
+export async function setRotationTime   (auth, imei,name, rotationTime) {
+  const baseURL = normalizeBaseUrl(auth.baseURL);
+  try {
+    const res = await axios.post(
+      `${baseURL}/crud/store_modem`,
+      qs.stringify({ data: JSON.stringify({
+        IMEI: imei,
+        name: name,
+        AUTO_IP_ROTATION: rotationTime,
+      }) }),
+      {
+        auth: {
+          username: auth.username,
+          password: auth.password,
+        },
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+      }
+    );
+    return {
+      message: "Rotation time set successfully",
+      data: res.data,
+      error: null,
+    };
+  } catch (error) {
+    console.error("Error setting rotation time:", error.message);
+    return {
+      message: "Failed to set rotation time",
+      data: null,
+      error:  error.message,
+    };
+  }
+}
+  

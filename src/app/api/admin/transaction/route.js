@@ -89,9 +89,9 @@ export async function GET(req) {
     const transactions = await transactionModel
       .find(query)
       .populate("userId", "fullName email")
-      .populate("productId", "name")
-      .populate("digitalProductId", "portName")
-      .populate("serverId", "name")
+      // .populate("productId", "name")
+      // .populate("digitalProductId", "portName")
+      // .populate("serverId", "name")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)

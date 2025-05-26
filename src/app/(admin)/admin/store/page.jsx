@@ -37,10 +37,25 @@ export default function StorePage() {
   const [sortDirection, setSortDirection] = useState("asc");
   const [buttonLoading, setButtonLoading] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [nameSortOrder, setNameSortOrder] = useState('asc'); // or 'desc'
 
   useEffect(() => {
     fetchProducts(search, true);
   }, []);
+
+  const handleNameSort = () => {
+    setNameSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+  };
+
+  const sortedProducts = [...products].sort((a, b) => {
+    const nameA = (a.product?.name || a.name || '').toLowerCase();
+    const nameB = (b.product?.name || b.name || '').toLowerCase();
+    if (nameSortOrder === 'asc') {
+      return nameA.localeCompare(nameB);
+    } else {
+      return nameB.localeCompare(nameA);
+    }
+  });
 
   // Trigger filtering/search when any filter/search value changes
   useEffect(() => {
@@ -207,6 +222,13 @@ export default function StorePage() {
                   </option>
                 ))}
               </select>
+              <button
+                className="bg-[#23293a] text-white px-4 py-2 rounded-lg focus:outline-none border border-gray-700"
+                onClick={handleNameSort}
+              >
+                Sort By Name
+                {nameSortOrder === 'asc' ? ' ▲' : ' ▼'}
+              </button> 
             </div>
             <button
               onClick={handleAdd}
@@ -280,7 +302,7 @@ export default function StorePage() {
                     </td>
                   </tr>
                 ) : (
-                  products?.map((product) => (
+                  sortedProducts?.map((product) => (
                     <tr key={product._id} className="border-b border-gray-700">
                       <td className="p-4">{product.name}</td>
                       <td className="p-4">{product.country}</td>

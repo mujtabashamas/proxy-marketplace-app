@@ -46,11 +46,12 @@ export const resetProxy = async (IMEI) => {
   }
 };
 
-export const updateSubscription = async (productId, duration) => {
+export const updateSubscription = async (productId, duration, quantity) => {
   try {
     const response = await privateAxios.post(`/proxies/extend-subscription`, {
       productId,
       duration,
+      quantity,
     });
     return response.data;
   } catch (error) {

@@ -42,7 +42,6 @@ const ProductSchema = new Schema({
       price: { type: Number, required: true },
       tenure: {
         type: String,
-        enum: ["daily", "weekly", "monthly"],
         required: true,
       },
       portId: {

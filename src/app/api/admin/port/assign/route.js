@@ -135,6 +135,7 @@ export async function POST(request) {
 
       if (!portExists) {
         user.digitalProducts.push(port._id);
+        user.assignedModems.push(port.modemId);
         await user.save();
       }
 
@@ -179,6 +180,7 @@ export async function POST(request) {
 
       // Unassign port from user
       port.userId = null;
+      port.expiry = null;
       await port.save();
 
       // Remove port from user's digitalProducts array if user exists
@@ -198,6 +200,14 @@ export async function POST(request) {
         );
         product.availablePorts = Math.max(0, (product.availablePorts || 1) + 1);
         await product.save();
+      }
+
+      // digital product update
+      const digitalProduct = await digitalProductModel.findById(port._id);
+      if (digitalProduct) {
+        digitalProduct.userId = null;
+        digitalProduct.expiry = null;
+        await digitalProduct.save();
       }
 
       return NextResponse.json({

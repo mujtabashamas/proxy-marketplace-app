@@ -18,9 +18,9 @@ const auth = {
     // const status = await ProxySDK.getModemStatus("351561160393498");
     // console.log("\nModem Status:", JSON.stringify(status, null, 2));
     // // ✅ Reset modem IP (by IMEI or nickname)
-    const imei = "351561160393498";
-    const reset = await ProxySDK.resetIP(auth, imei);
-    console.log("\nReset IP Result:", JSON.stringify(reset, null, 2));
+   
+    // const reset = await ProxySDK.resetIP(auth, imei);
+    // console.log("\nReset IP Result:", JSON.stringify(reset, null, 2));
     // ✅ Reboot modem (by NICK)
     // const imei = "351561160393498";
     // const reboot = await ProxySDK.rebootModem(imei);
@@ -29,11 +29,21 @@ const auth = {
     // const bandwidth = await ProxySDK.getPortBandwidth("portbHDHBklk");
     // console.log("\nBandwidth:", bandwidth);
     // Rotation log
-    const rotations = await ProxySDK.getIPRotationLog(auth, imei);
-    console.log("\nIP Rotation Log:", rotations);
+    // const rotations = await ProxySDK.getIPRotationLog(auth, imei);
+    // console.log("\nIP Rotation Log:", rotations);
     // Apply modem settings
-    // const applyModem = await ProxySDK.applyModemSettings("351561160393498");
-    // console.log("\nApply Modem Settings:", applyModem);
+    const imei = "351640466767264";
+    const name = "random1024";
+    const rotationTime = 1;
+    const auth = {
+      baseURL: "http://203.0.113.1:38080",
+      username: "proxy",
+      password: "proxy",
+    };  
+    const setRotationTime = await ProxySDK.setRotationTime(auth, imei,name, rotationTime);
+    console.log("\nSet Rotation Time:", setRotationTime);
+    const applyModem = await ProxySDK.applyModemSettings(auth, imei);
+    console.log("\nApply Modem Settings:", applyModem);
     // Apply port settings
     // const applyPort = await ProxySDK.applyPortSettings("portbHDHBklk");
     // console.log("\nApply Port Settings:", applyPort);
@@ -41,15 +51,15 @@ const auth = {
     // const purge = await ProxySDK.purgePort("portTest1234");
     // console.log("\nPurge Port:", purge);
     // Store port object
-    const data = {
-      portID: "newport113",
-      IMEI: "351561160393498",
-      portName: "TestPort321",
-      http_port: 8222,
-      socks_port: 5850,
-      proxy_login: "demo",
-      proxy_password: "REDACTED",
-    };
+    // const data = {
+    //   portID: "newport113",
+    //   IMEI: "351561160393498",
+    //   portName: "TestPort321",
+    //   http_port: 8222,
+    //   socks_port: 5850,
+    //   proxy_login: "demo",
+    //   proxy_password: "REDACTED",
+    // };
     // const storeRes = await ProxySDK.storePort(data);
     // console.log("\nStore Port:", storeRes);
     // const applyPort = await ProxySDK.applyPortSettings("newport113");

@@ -14,6 +14,173 @@ import {
 import { resetModemByUsb } from "@/lib/api-clients/admin";
 import { FiLoader } from "react-icons/fi";
 
+const RotationTimerModal = ({ proxy, step, loading, error, onClose, onConfirm }) => {
+  const [rotationTime, setRotationTime] = useState(0);
+  
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onConfirm(rotationTime);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
+        {step === 1 && (
+          <>
+            <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
+              <h3 className="text-xl font-bold text-white">
+                Set IP Rotation Timer
+              </h3>
+              <button
+                onClick={onClose}
+                className="text-gray-400 hover:text-white"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-6 w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div className="mb-6">
+              <p className="text-gray-300 mb-4">
+                Set automatic IP rotation timer for proxy: <span className="font-semibold text-white">{proxy.name}</span>
+              </p>
+              
+              <form onSubmit={handleSubmit}>
+                <div className="mb-4">
+                  <label className="block text-gray-300 mb-2">
+                    Rotation Interval (minutes)
+                  </label>
+                  <div className="flex items-center">
+                    <input
+                      type="range"
+                      min="0"
+                      max="60"
+                      step="1"
+                      value={rotationTime}
+                      onChange={(e) => setRotationTime(parseInt(e.target.value))}
+                      className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                    />
+                    <span className="ml-4 bg-[#23293a] px-3 py-2 rounded-md text-white min-w-[60px] text-center">
+                      {rotationTime === 0 ? "Off" : `${rotationTime}m`}
+                    </span>
+                  </div>
+                  <p className="text-gray-400 text-sm mt-2">
+                    {rotationTime === 0 
+                      ? "Automatic rotation is disabled" 
+                      : `IP will rotate every ${rotationTime} minute${rotationTime === 1 ? '' : 's'}`}
+                  </p>
+                </div>
+
+                {error && (
+                  <div className="mb-4 p-3 bg-red-900/30 border border-red-700 rounded-md text-red-300">
+                    {error}
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-3 mt-6">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center"
+                  >
+                    Apply Settings
+                  </button>
+                </div>
+              </form>
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <div className="p-6 flex flex-col items-center">
+            <div className="mb-4">
+              <svg
+                className="animate-spin h-10 w-10 text-blue-500"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+            </div>
+            <p className="text-white text-lg font-medium mb-2">
+              Setting rotation timer...
+            </p>
+            <p className="text-gray-400 text-center">
+              Please wait while we configure your proxy settings.
+            </p>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="p-6 flex flex-col items-center">
+            <div className="mb-4 text-green-500">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-16 w-16"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+            <p className="text-white text-lg font-medium mb-2">
+              Rotation timer {rotationTime === 0 ? "disabled" : "set successfully"}!
+            </p>
+            <p className="text-gray-400 text-center mb-6">
+              {rotationTime === 0 
+                ? "Automatic IP rotation has been turned off." 
+                : `Your proxy IP will now rotate every ${rotationTime} minute${rotationTime === 1 ? '' : 's'}.`}
+            </p>
+            <button
+              onClick={onClose}
+              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+            >
+              Close
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export default function ProxiesPage() {
   const [proxies, setProxies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,18 +196,21 @@ export default function ProxiesPage() {
   const [monthlyOut, setMonthlyOut] = useState(null);
   const [search, setSearch] = useState("");
   const [selectedDuration, setSelectedDuration] = useState(null);
+  const [extensionQuantity, setExtensionQuantity] = useState(1);
+  const [showConfirmation, setShowConfirmation] = useState(false);
 
   const [buyModal, setBuyModal] = useState({ open: false, proxy: null });
   const [purchaseLoading, setPurchaseLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [success, setSuccess] = useState(false);
   const [showToast, setShowToast] = useState(false);
-
   const [usbResetProxy, setUsbResetProxy] = useState(null);
   const [usbResetStep, setUsbResetStep] = useState(0);
   const [usbResetLoading, setUsbResetLoading] = useState(false);
   const [usbResetError, setUsbResetError] = useState(null);
   const [showNickname, setShowNickname] = useState({});
+  const [rotationTimerProxy, setRotationTimerProxy] = useState(null);
+  const [rotationTimerStep, setRotationTimerStep] = useState(0);
+  const [rotationTimerLoading, setRotationTimerLoading] = useState(false);
+  const [rotationTimerError, setRotationTimerError] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -159,7 +329,31 @@ export default function ProxiesPage() {
     );
   });
 
-  const handleConfirmBuy = async () => {
+  const calculateNewExpiryDate = () => {
+    if (!buyModal.proxy || !selectedDuration || !extensionQuantity) return null;
+    
+    const currentExpiry = buyModal.proxy.expiry ? new Date(buyModal.proxy.expiry) : new Date();
+    const newExpiry = new Date(currentExpiry);
+    
+    if (selectedDuration === 'daily') {
+      newExpiry.setDate(newExpiry.getDate() + extensionQuantity);
+    } else if (selectedDuration === 'weekly') {
+      newExpiry.setDate(newExpiry.getDate() + (extensionQuantity * 7));
+    } else if (selectedDuration === 'monthly') {
+      newExpiry.setDate(newExpiry.getDate() + (extensionQuantity * 30));
+    }
+    
+    return newExpiry;
+  };
+
+  const calculateTotalPrice = () => {
+    if (!buyModal.proxy || !selectedDuration || !extensionQuantity) return 0;
+    
+    const basePrice = buyModal.proxy.productId?.pricing?.[selectedDuration] || 0;
+    return (basePrice * extensionQuantity).toFixed(2);
+  };
+
+  const handleProceedToBuy = () => {
     if (!buyModal.proxy) return;
     if (!selectedDuration) {
       toast.error("Please select a duration", {
@@ -170,11 +364,30 @@ export default function ProxiesPage() {
       });
       return;
     }
+    if (extensionQuantity < 1) {
+      toast.error("Quantity must be at least 1", {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
+      return;
+    }
+    setShowConfirmation(true);
+  };
+
+  const handleConfirmBuy = async () => {
+    if (!buyModal.proxy) return;
+    if (!selectedDuration || extensionQuantity < 1) {
+      setShowConfirmation(false);
+      return;
+    }
     setPurchaseLoading(true);
     try {
       const res = await updateSubscription(
         buyModal.proxy._id,
-        selectedDuration
+        selectedDuration,
+        extensionQuantity
       );
       if (res.error) throw new Error(res.message);
 
@@ -189,6 +402,8 @@ export default function ProxiesPage() {
         setShowToast(false);
         setBuyModal({ open: false, proxy: null });
         setSelectedDuration(null);
+        setExtensionQuantity(1);
+        setShowConfirmation(false);
         // Refresh the proxies list
         fetchProxies();
       }, 1500);
@@ -209,6 +424,47 @@ export default function ProxiesPage() {
     setUsbResetProxy(proxy);
     setUsbResetStep(1);
     setUsbResetError(null);
+  };
+
+  const handleRotationTimer = (proxy) => {
+    setRotationTimerProxy(proxy);
+    setRotationTimerStep(1);
+    setRotationTimerError(null);
+  };
+
+  const confirmRotationTimer = async (rotationTime) => {
+    if (rotationTimerStep === 1) {
+      setRotationTimerStep(2);
+      setRotationTimerLoading(true);
+      try {
+        const response = await fetch('/api/proxies/rotation-timer', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            id: rotationTimerProxy._id,
+            IMEI: rotationTimerProxy.modemId.imei,
+            name: rotationTimerProxy.modemName || rotationTimerProxy.modemId.nick,
+            rotationTime: rotationTime
+          }),
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.message || 'Failed to set rotation timer');
+        }
+        
+        // Success - keep modal open to show success message
+        setRotationTimerStep(3);
+      } catch (error) {
+        setRotationTimerError(error.message);
+        setRotationTimerStep(1);
+      } finally {
+        setRotationTimerLoading(false);
+      }
+    }
   };
 
   // Handler for confirmation steps
@@ -371,6 +627,12 @@ export default function ProxiesPage() {
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       SOCKS5
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      User Name
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      Password
                     </th>
                     {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Status
@@ -567,6 +829,13 @@ export default function ProxiesPage() {
                           {proxy.isListed ? "Listed" : "Unlisted"}
                         </span>
                       </td> */}
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        {proxy.username}
+                      </td>
+
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        {proxy.password}
+                      </td>
 
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {proxy.expiry
@@ -636,6 +905,12 @@ export default function ProxiesPage() {
                               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer flex items-center"
                             >
                               USB Reset
+                            </button>
+                            <button
+                              onClick={() => handleRotationTimer(proxy)}
+                              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer flex items-center"
+                            >
+                              Rotation Timer
                             </button>
                           </>
                         )}
@@ -871,72 +1146,166 @@ export default function ProxiesPage() {
 
         {buyModal.open && buyModal.proxy && (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-[#181d28] rounded-xl p-8 max-w-sm w-full border border-[#23293a] shadow-2xl">
-              <h3 className="text-xl font-bold mb-4 text-yellow-400">
-                Select Duration
-              </h3>
-              <div className="flex flex-col gap-3 mb-6">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="duration"
-                    value="daily"
-                    checked={selectedDuration === "daily"}
-                    onChange={() => setSelectedDuration("daily")}
-                    className="accent-yellow-500"
-                  />
-                  <span className="font-semibold">Day</span>
-                  <span className="ml-auto text-gray-400">
-                    ${buyModal.proxy.prices?.daily || "--"}
-                  </span>
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="duration"
-                    value="weekly"
-                    checked={selectedDuration === "weekly"}
-                    onChange={() => setSelectedDuration("weekly")}
-                    className="accent-yellow-500"
-                  />
-                  <span className="font-semibold">Week</span>
-                  <span className="ml-auto text-gray-400">
-                    ${buyModal.proxy.prices?.weekly || "--"}
-                  </span>
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="duration"
-                    value="monthly"
-                    checked={selectedDuration === "monthly"}
-                    onChange={() => setSelectedDuration("monthly")}
-                    className="accent-yellow-500"
-                  />
-                  <span className="font-semibold">Month</span>
-                  <span className="ml-auto text-gray-400">
-                    ${buyModal.proxy.prices?.monthly || "--"}
-                  </span>
-                </label>
-              </div>
-              <div className="flex gap-4 justify-end">
-                <button
-                  onClick={() => setBuyModal({ open: false, proxy: null })}
-                  className="bg-gray-700 text-white px-4 py-2 rounded"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleConfirmBuy}
-                  className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
-                  disabled={purchaseLoading}
-                >
-                  {purchaseLoading ? (
-                    <FiLoader className="animate-spin inline-block mr-2" />
-                  ) : null}
-                  Confirm
-                </button>
-              </div>
+            <div className="bg-[#181d28] rounded-xl p-8 max-w-md w-full border border-[#23293a] shadow-2xl">
+              {!showConfirmation ? (
+                <>
+                  <h3 className="text-xl font-bold mb-4 text-yellow-400">
+                    Extend Subscription
+                  </h3>
+                  <div className="flex flex-col gap-5 mb-6">
+                    <div>
+                      <p className="text-gray-300 mb-2">Select Duration Type:</p>
+                      <div className="flex flex-col gap-3">
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="duration"
+                            value="daily"
+                            checked={selectedDuration === "daily"}
+                            onChange={() => setSelectedDuration("daily")}
+                            className="accent-yellow-500"
+                          />
+                          <span className="font-semibold">Day(s)</span>
+                          <span className="ml-auto text-gray-400">
+                            ${buyModal.proxy.productId?.pricing?.daily || "--"}/day
+                          </span>
+                        </label>
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="duration"
+                            value="weekly"
+                            checked={selectedDuration === "weekly"}
+                            onChange={() => setSelectedDuration("weekly")}
+                            className="accent-yellow-500"
+                          />
+                          <span className="font-semibold">Week(s)</span>
+                          <span className="ml-auto text-gray-400">
+                            ${buyModal.proxy.productId?.pricing?.weekly || "--"}/week
+                          </span>
+                        </label>
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="duration"
+                            value="monthly"
+                            checked={selectedDuration === "monthly"}
+                            onChange={() => setSelectedDuration("monthly")}
+                            className="accent-yellow-500"
+                          />
+                          <span className="font-semibold">Month(s)</span>
+                          <span className="ml-auto text-gray-400">
+                            ${buyModal.proxy.productId?.pricing?.monthly || "--"}/month
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                    
+                    {selectedDuration && (
+                      <div>
+                        <p className="text-gray-300 mb-2">Quantity:</p>
+                        <div className="flex items-center">
+                          <button 
+                            onClick={() => extensionQuantity > 1 && setExtensionQuantity(extensionQuantity - 1)}
+                            className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-l-md"
+                            type="button"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="number"
+                            min="1"
+                            value={extensionQuantity}
+                            onChange={(e) => setExtensionQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                            className="bg-[#23293a] border-none text-center w-16 py-1 text-white"
+                          />
+                          <button 
+                            onClick={() => setExtensionQuantity(extensionQuantity + 1)}
+                            className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-r-md"
+                            type="button"
+                          >
+                            +
+                          </button>
+                          <div className="ml-4 text-gray-300">
+                            {selectedDuration === "daily" && `${extensionQuantity} day${extensionQuantity > 1 ? 's' : ''}`}
+                            {selectedDuration === "weekly" && `${extensionQuantity} week${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 7} days)`}
+                            {selectedDuration === "monthly" && `${extensionQuantity} month${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 30} days)`}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-4 justify-end">
+                    <button
+                      onClick={() => setBuyModal({ open: false, proxy: null })}
+                      className="bg-gray-700 text-white px-4 py-2 rounded"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleProceedToBuy}
+                      className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
+                      disabled={!selectedDuration}
+                    >
+                      Proceed
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-xl font-bold mb-4 text-yellow-400">
+                    Confirm Extension
+                  </h3>
+                  <div className="bg-[#23293a]/50 rounded-lg p-4 mb-6">
+                    <div className="flex justify-between mb-2">
+                      <span className="text-gray-300">Proxy:</span>
+                      <span className="font-semibold text-white">{buyModal.proxy.name}</span>
+                    </div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-gray-300">Current Expiry:</span>
+                      <span className="font-semibold text-white">
+                        {buyModal.proxy.expiry ? new Date(buyModal.proxy.expiry).toLocaleDateString() : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-gray-300">Extension:</span>
+                      <span className="font-semibold text-white">
+                        {selectedDuration === "daily" && `${extensionQuantity} day${extensionQuantity > 1 ? 's' : ''}`}
+                        {selectedDuration === "weekly" && `${extensionQuantity} week${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 7} days)`}
+                        {selectedDuration === "monthly" && `${extensionQuantity} month${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 30} days)`}
+                      </span>
+                    </div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-gray-300">New Expiry:</span>
+                      <span className="font-semibold text-green-400">
+                        {calculateNewExpiryDate()?.toLocaleDateString() || 'N/A'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between pt-2 border-t border-gray-700 mt-2">
+                      <span className="text-gray-300">Total Price:</span>
+                      <span className="font-bold text-yellow-400">${calculateTotalPrice()}</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-4 justify-end">
+                    <button
+                      onClick={() => setShowConfirmation(false)}
+                      className="bg-gray-700 text-white px-4 py-2 rounded"
+                    >
+                      Back
+                    </button>
+                    <button
+                      onClick={handleConfirmBuy}
+                      className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
+                      disabled={purchaseLoading}
+                    >
+                      {purchaseLoading ? (
+                        <FiLoader className="animate-spin inline-block mr-2" />
+                      ) : null}
+                      Confirm Purchase
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -1005,6 +1374,21 @@ export default function ProxiesPage() {
               )}
             </div>
           </div>
+        )}
+        {rotationTimerProxy && (
+          <RotationTimerModal
+            proxy={rotationTimerProxy}
+            step={rotationTimerStep}
+            loading={rotationTimerLoading}
+            error={rotationTimerError}
+            onClose={() => {
+              setRotationTimerProxy(null);
+              setRotationTimerStep(0);
+              setRotationTimerLoading(false);
+              setRotationTimerError(null);
+            }}
+            onConfirm={confirmRotationTimer}
+          />
         )}
       </main>
       <a

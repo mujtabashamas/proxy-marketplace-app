@@ -22,7 +22,7 @@ const transactionSchema = new mongoose.Schema(
     },
     amount: { type: Number, required: true },
     currency: { type: String, default: "USD" },
-    duration: { type: String, enum: ["day", "week", "month"] },
+    duration: { type: String },
     status: {
       type: String,
       enum: ["success", "failed", "pending"],

@@ -246,7 +246,7 @@ export default function TransactionsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-white">
-                        ${tx.amount?.toFixed(2) || "0.00"}
+                        ${(tx.amount && !isNaN(tx.amount) ? tx.amount.toFixed(2) : "0.00")}
                       </div>
                       <div className="text-sm text-white">
                         {tx.currency || "USD"}

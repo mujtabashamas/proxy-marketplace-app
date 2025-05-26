@@ -46,7 +46,8 @@ export async function POST(request) {
     }
 
     // Get product ID from request body
-    const { productId, duration } = await request.json();
+    const body = await request.json();
+    const { productId, duration, quantity } = body;
 
     if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       return NextResponse.json(
@@ -62,7 +63,6 @@ export async function POST(request) {
       );
     }
 
-    console.log(duration);
     // Find product
     const digitalProduct = await digitalProductModel.findOne({
       _id: productId,
@@ -73,8 +73,6 @@ export async function POST(request) {
       assignedServers: { $in: [digitalProduct.serverId] },
     });
 
-    console.log(product);
-
     if (!product) {
       return NextResponse.json(
         { message: "Product not found", data: null, error: true },
@@ -84,10 +82,10 @@ export async function POST(request) {
 
     const balance = await getUserBalance(user.nowPaymentAccountId);
     const balanceAmount =
-      balance.data?.result?.balances?.["usdtbsc"]?.amount || user.balance;
+      (balance.data?.result?.balances?.["usdtbsc"]?.amount || 0) + user.balance;
 
     // Check if user has enough balance
-    if (balanceAmount < product.pricing[duration]) {
+    if (balanceAmount < product.pricing[duration] * quantity) {
       return NextResponse.json(
         { message: "Insufficient balance", data: null, error: true },
         { status: 400 }
@@ -138,18 +136,18 @@ export async function POST(request) {
     digitalProduct.expiry = new Date(
       digitalProduct.expiry.getTime() +
         (duration === "daily"
-          ? 1 * 24 * 60 * 60 * 1000
+          ? quantity * 24 * 60 * 60 * 1000
           : duration === "weekly"
-          ? 7 * 24 * 60 * 60 * 1000
+          ? quantity * 7 * 24 * 60 * 60 * 1000
           : duration === "monthly"
-          ? 30 * 24 * 60 * 60 * 1000
+          ? quantity * 30 * 24 * 60 * 60 * 1000
           : 0)
     );
     await digitalProduct.save();
     const assignedDigitalProduct = digitalProduct;
 
     // Update user balance and add product to user's products
-    user.balance = balanceAmount - product.pricing[duration];
+    user.balance = balanceAmount - product.pricing[duration] * quantity;
     // user.transferId = transferData._id;
     await user.save();
 
@@ -158,8 +156,8 @@ export async function POST(request) {
       if (port.portId.toString() === assignedDigitalProduct._id.toString()) {
         return {
           ...port,
-          price: product.pricing[duration],
-          tenure: duration,
+          price: product.pricing[duration] * quantity,
+          tenure: `${quantity} ${duration}`,
         };
       }
       return port;

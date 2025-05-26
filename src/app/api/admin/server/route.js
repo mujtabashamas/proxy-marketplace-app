@@ -195,42 +195,42 @@ async function handleCreateServer(request) {
     }
 
     // Check if the server URL is live/working before saving
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
-      const basicAuth =
-        "Basic " +
-        Buffer.from(`${body.username}:${body.password}`).toString("base64");
-      const res = await fetch(body.url, {
-        method: "GET",
-        signal: controller.signal,
-        headers: {
-          Authorization: basicAuth,
-        },
-      });
+    // try {
+    //   const controller = new AbortController();
+    //   const timeout = setTimeout(() => controller.abort(), 5000);
+    //   const basicAuth =
+    //     "Basic " +
+    //     Buffer.from(`${body.username}:${body.password}`).toString("base64");
+    //   const res = await fetch(body.url, {
+    //     method: "GET",
+    //     signal: controller.signal,
+    //     headers: {
+    //       Authorization: basicAuth,
+    //     },
+    //   });
 
-      clearTimeout(timeout);
-      if (!res.ok) {
-        return NextResponse.json(
-          {
-            message: `Server URL is not reachable (status: ${res.status})`,
-            data: null,
-            error: true,
-          },
-          { status: 400 }
-        );
-      }
-    } catch (err) {
-      console.error("Fetch error:", err);
-      return NextResponse.json(
-        {
-          message: `Server URL is not reachable or timed out: ${err.message}`,
-          data: null,
-          error: true,
-        },
-        { status: 400 }
-      );
-    }
+    //   clearTimeout(timeout);
+    //   if (!res.ok) {
+    //     return NextResponse.json(
+    //       {
+    //         message: `Server URL is not reachable (status: ${res.status})`,
+    //         data: null,
+    //         error: true,
+    //       },
+    //       { status: 400 }
+    //     );
+    //   }
+    // } catch (err) {
+    //   console.error("Fetch error:", err);
+    //   return NextResponse.json(
+    //     {
+    //       message: `Server URL is not reachable or timed out: ${err.message}`,
+    //       data: null,
+    //       error: true,
+    //     },
+    //     { status: 400 }
+    //   );
+    // }
 
     // Create the new server
     const newServer = new serverModel({
@@ -239,6 +239,7 @@ async function handleCreateServer(request) {
     });
 
     await newServer.save();
+    console.log(newServer);
 
     syncServerAll(newServer);
 
