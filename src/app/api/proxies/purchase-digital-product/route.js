@@ -8,6 +8,7 @@ import { productModel } from "@/models/product.model";
 import { digitalProductModel } from "@/models/digital.product.model";
 import { userModel } from "@/models/user.model";
 import { transferModel } from "@/models/transfer.model";
+import { modemModel } from "@/models/modem.model";
 import {
   getNowPaymentsToken,
   createTransfer,
@@ -52,7 +53,6 @@ export async function POST(request) {
     // Get product ID from request body
     const body = await request.json();
     const { productId, duration, quantity } = body;
-    console.log(body);
 
     if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       return NextResponse.json(
@@ -135,7 +135,6 @@ export async function POST(request) {
         serverId,
         userId: null,
         isListed: true,
-        modemId : {$ne : user.digitalProducts.map((port) => port.modemId)}
       });
       if (digitalProduct) {
             digitalProduct.userId = user._id;
@@ -165,10 +164,13 @@ export async function POST(request) {
       );
     }
 
+    console.log(assignedDigitalProduct);
+
     // Update user balance and add product to user's products
     user.balance = balanceAmount - product.pricing[duration] * quantity;
     user.digitalProducts.push(assignedDigitalProduct._id);
     user.assignedModems.push(assignedDigitalProduct.modemId);
+    user.isSubscribed = true;
     // user.transferId = transferData._id;
     await user.save();
 

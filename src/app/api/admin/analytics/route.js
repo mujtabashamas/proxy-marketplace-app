@@ -5,6 +5,8 @@ import { transferModel } from "@/models/transfer.model";
 import { paymentModel } from "@/models/payment.model";
 // payment.model might not be needed if amount is on transferModel
 // import { paymentModel } from "@/models/payment.model";
+import { transactionModel } from "@/models/transaction.model";
+
 
 export async function GET(request) {
   try {
@@ -52,9 +54,16 @@ export async function GET(request) {
       totalRevenue,
     };
 
+    const transactions = await transactionModel.find({});
+    const users = await userModel.find({});
+
     return NextResponse.json({
       message: "Admin analytics fetched successfully",
-      data: analyticsData,
+      data: {
+        analyticsData,
+        transactions,
+        users,
+      },
       error: false,
     });
   } catch (error) {

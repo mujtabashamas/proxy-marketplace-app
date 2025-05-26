@@ -136,6 +136,7 @@ export async function POST(request) {
       if (!portExists) {
         user.digitalProducts.push(port._id);
         user.assignedModems.push(port.modemId);
+        user.isSubscribed = true;
         await user.save();
       }
 
@@ -187,6 +188,9 @@ export async function POST(request) {
       if (currentUser) {
         currentUser.digitalProducts = currentUser.digitalProducts.filter(
           (productId) => productId.toString() !== port._id.toString()
+        );
+        currentUser.assignedModems = currentUser.assignedModems.filter(
+          (modemId) => modemId.toString() !== port.modemId.toString()
         );
         await currentUser.save();
       }

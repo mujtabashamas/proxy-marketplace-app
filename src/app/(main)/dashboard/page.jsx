@@ -1,9 +1,163 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Sidebar from "@/components/dashboard/sidebar";
 import { getProxies, getProxyInfo } from "@/lib/api-clients/proxies";
 import { getBalance } from "@/lib/api-clients/auth";
-import { getDeposits } from "@/lib/api-clients/billing";
+import { getDeposits, getTransactions } from "@/lib/api-clients/billing";
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
+import { Line } from 'react-chartjs-2';
+
+// Register ChartJS components
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend
+);
+
+const formatCurrency = (amount) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+};
+
+const TransactionChart = ({ transactions }) => {
+  // Process transactions to group by month
+  const processTransactionData = () => {
+    const monthlyData = {};
+    
+    // Get last 6 months
+    const months = [];
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const currentDate = new Date();
+    
+    for (let i = 5; i >= 0; i--) {
+      const date = new Date();
+      date.setMonth(currentDate.getMonth() - i);
+      const monthYear = `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+      months.push(monthYear);
+      monthlyData[monthYear] = 0;
+    }
+
+    // Process transactions
+    transactions.forEach(transaction => {
+      if (transaction.type === 'purchase' && transaction.amount) {
+        const date = new Date(transaction.createdAt);
+        const monthYear = `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+        
+        if (monthlyData.hasOwnProperty(monthYear)) {
+          monthlyData[monthYear] += transaction.amount;
+        }
+      }
+    });
+
+    return {
+      labels: months,
+      data: months.map(month => monthlyData[month] || 0)
+    };
+  };
+
+  const { labels, data } = processTransactionData();
+
+  const chartData = {
+    labels,
+    datasets: [
+      {
+        label: 'Monthly Spending',
+        data: data,
+        borderColor: '#3B82F6',
+        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+        tension: 0.4,
+        fill: true,
+        pointBackgroundColor: '#3B82F6',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      },
+    ],
+  };
+
+  const options = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: {
+          color: '#9CA3AF',
+          font: {
+            family: 'Inter, sans-serif',
+          },
+          padding: 20,
+          usePointStyle: true,
+        },
+      },
+      tooltip: {
+        backgroundColor: '#1F2937',
+        titleColor: '#F3F4F6',
+        bodyColor: '#E5E7EB',
+        borderColor: '#374151',
+        borderWidth: 1,
+        padding: 12,
+        callbacks: {
+          label: function(context) {
+            return `Amount: ${formatCurrency(context.raw)}`;
+          }
+        }
+      },
+    },
+    scales: {
+      x: {
+        grid: {
+          display: false,
+        },
+        ticks: {
+          color: '#9CA3AF',
+        },
+        border: {
+          color: '#374151',
+        },
+      },
+      y: {
+        grid: {
+          color: '#1F2937',
+          borderDash: [5, 5],
+        },
+        ticks: {
+          color: '#9CA3AF',
+          callback: function(value) {
+            return formatCurrency(value);
+          }
+        },
+        border: {
+          color: '#374151',
+        },
+      },
+    },
+  };
+
+  return (
+    <div className="h-full w-full">
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-lg font-semibold text-white">Monthly Spending</h3>
+        <div className="text-sm text-gray-400">
+          {new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}
+        </div>
+      </div>
+      <div className="h-64 w-full">
+        <Line data={chartData} options={options} />
+      </div>
+    </div>
+  );
+};
+
 
 export default function AnalyticsPage() {
   const [proxies, setProxies] = useState([]);
@@ -16,6 +170,7 @@ export default function AnalyticsPage() {
   const [billingLoading, setBillingLoading] = useState(true);
   const [deposits, setDeposits] = useState([]);
   const [error, setError] = useState(null);
+  const [transactions, setTransactions] = useState([]);
 
   useEffect(() => {
     setLoading(true);
@@ -69,8 +224,17 @@ export default function AnalyticsPage() {
       .then((res) => setBalance(res.data.balance))
       .catch(() => setBalance(null));
     getDeposits()
-      .then((res) => setDeposits(res.data.deposits || []))
+      .then((res) => {
+        setDeposits(res.data.deposits || []);
+      })
       .catch(() => setDeposits([]))
+      .finally(() => setBillingLoading(false));
+    getTransactions()
+      .then((res) => {
+        setTransactions(res.data.transactions || []);
+        console.log("transactions", res.data.transactions);
+      })
+      .catch(() => setTransactions([]))
       .finally(() => setBillingLoading(false));
   }, []);
 
@@ -205,11 +369,37 @@ export default function AnalyticsPage() {
             <span className="text-gray-400 mt-1">Monthly Traffic</span>
           </div>
         </section>
-        <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col justify-center items-center">
-          {/* Placeholder for charts, tables, or recent activity */}
-          <span className="text-gray-400 text-lg">
-            Analytics charts and recent activity will appear here.
-          </span>
+        <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-6 border border-[#23293a] min-h-[300px]">
+          {usageLoading || loading ? (
+            <div className="flex items-center justify-center h-full">
+              <svg
+                className="animate-spin h-8 w-8 text-orange-400"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
+              <div className="bg-[#1e2233] rounded-xl p-4 border border-[#2a3349] col-span-2">
+                <TransactionChart transactions={transactions} />
+              </div>
+            </div>
+          )}
         </section>
       </main>
       <a

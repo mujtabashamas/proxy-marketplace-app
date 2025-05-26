@@ -189,21 +189,32 @@ export default function StorePage() {
       setMessage(res.message);
       setSuccess(true);
       setShowToast(true);
-      setTimeout(() => setShowToast(false), 1500);
-      setProducts((prev) =>
-        prev.map((p) =>
-          p._id === res.data.product._id
-            ? { ...p, availablePorts: res.data.product.availablePorts }
-            : p
-        )
-      );
-      setAllProducts((prev) =>
-        prev.map((p) =>
-          p._id === res.data.product._id
-            ? { ...p, availablePorts: res.data.product.availablePorts }
-            : p
-        )
-      );
+      setTimeout(() => setShowToast(false), 2000);
+      
+      getProducts()
+      .then((res) => {
+        if (res.error) throw new Error(res.message);
+        setProducts(res.data || []);
+        setAllProducts(res.data || []);
+       
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+
+      // setProducts((prev) =>
+      //   prev.map((p) =>
+      //     p._id === res.data.product._id
+      //       ? { ...p, availablePorts: res.data.product.availablePorts }
+      //       : p
+      //   )
+      // );
+      // setAllProducts((prev) =>
+      //   prev.map((p) =>
+      //     p._id === res.data.product._id
+      //       ? { ...p, availablePorts: res.data.product.availablePorts }
+      //       : p
+      //   )
+      // );
     } catch (err) {
       setPurchaseLoading(false);
       setError(err.message);
