@@ -170,10 +170,8 @@ export default function AdminUserPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
-      <AdminSidebar />
       <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
-        <header className="flex items-center justify-between mb-10">
+        <header className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-10">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight mb-1">
               Users
@@ -182,7 +180,7 @@ export default function AdminUserPage() {
               Admin view and management of users
             </p>
           </div>
-          <form className="flex gap-3" onSubmit={handleSearch}>
+          <form className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto" onSubmit={handleSearch}>
             <input
               type="text"
               value={search}
@@ -190,19 +188,20 @@ export default function AdminUserPage() {
               placeholder="Search by name or email..."
               className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
             />
-            <button
+            <div className="flex">
+              <button
               type="submit"
-              className="bg-[#ff7043] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#ff5722] transition"
+              className="bg-[#ff7043] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#ff5722] transition flex-1 md:flex-initial"
             >
               Search
             </button>
             <button
               type="button"
               onClick={handleAdd}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition ml-4"
+              className="flex-1 bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition ml-4"
             >
               Add User
-            </button>
+            </button></div>
           </form>
         </header>
 
@@ -351,6 +350,5 @@ export default function AdminUserPage() {
           />
         </Modal>
       </main>
-    </div>
   );
 }

@@ -37,15 +37,13 @@ export default function AdminTransferPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
-      <AdminSidebar />
       <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
-        <header className="flex items-center justify-between mb-10">
+        <header className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-10">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight mb-1">Transfers</h2>
             <p className="text-gray-400 text-base">Admin view of all user transfers</p>
           </div>
-          <form className="flex gap-3" onSubmit={handleSearch}>
+          <form className="flex gap-6 md:gap-3 w-full md:w-auto" onSubmit={handleSearch}>
             <input
               type="text"
               value={search}
@@ -70,6 +68,5 @@ export default function AdminTransferPage() {
           )}
         </section>
       </main>
-    </div>
   );
 }

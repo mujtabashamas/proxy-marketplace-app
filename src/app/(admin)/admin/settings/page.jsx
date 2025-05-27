@@ -82,8 +82,6 @@ export default function AdminSettingsPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
-      <AdminSidebar />
       <main className="flex-1 flex flex-col min-h-screen pl-4 pr-4 md:pr-12 py-10 overflow-y-auto">
         <header className="mb-10 relative">
           <h2 className="text-3xl font-extrabold tracking-tight mb-2 bg-clip-text bg-gradient-to-r">
@@ -272,6 +270,5 @@ export default function AdminSettingsPage() {
           </div>
         )}
       </main>
-    </div>
   );
 }

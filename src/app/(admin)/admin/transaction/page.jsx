@@ -120,20 +120,15 @@ export default function TransactionsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
-        <AdminSidebar />
         <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
           <div className="flex justify-center items-center h-full">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#ff7043]"></div>
           </div>
         </main>
-      </div>
     );
   }
 
   return (
-    <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
-      <AdminSidebar />
       <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
         <div className="mb-6">
           <h2 className="text-3xl font-extrabold tracking-tight mb-1">
@@ -375,6 +370,5 @@ export default function TransactionsPage() {
           </div>
         </div>
       </main>
-    </div>
   );
 }

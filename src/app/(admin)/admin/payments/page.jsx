@@ -43,11 +43,9 @@ export default function AdminPaymentPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
-      <AdminSidebar />
-      <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
-        <header className="flex items-center justify-between mb-10">
-          <div>
+    <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
+        <header className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-10">
+          <div>     
             <h2 className="text-3xl font-extrabold tracking-tight mb-1">
               Payments
             </h2>
@@ -55,13 +53,13 @@ export default function AdminPaymentPage() {
               Admin view of all user payments
             </p>
           </div>
-          <form className="flex gap-3" onSubmit={handleSearch}>
+          <form className="flex gap-6 md:gap-3 w-full md:w-auto" onSubmit={handleSearch}>
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by User ID..."
-              className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
+              className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043] flex-1"
             />
             <button
               type="submit"
@@ -113,6 +111,5 @@ export default function AdminPaymentPage() {
           )}
         </section>
       </main>
-    </div>
-  );
+    );
 }

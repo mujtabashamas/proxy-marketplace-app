@@ -229,8 +229,6 @@ export default function AnalyticsPage() {
   }, []);
 
   return (
-    <div className="flex h-screen w-screen bg-gradient-to-br from-[#181d28] to-[#23293a] text-white overflow-hidden">
-      <AdminSidebar />
       <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
         <header className="flex items-center justify-between mb-10">
           <div>
@@ -316,6 +314,5 @@ export default function AnalyticsPage() {
           )}
         </section>
       </main>
-    </div>
   );
 }
