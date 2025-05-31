@@ -58,26 +58,44 @@ export default function BillingPage() {
 
   // When timer goes to 0, call status once again
   useEffect(() => {
-    if (remaining !== 0) return;
-    if (statusType === "payment" && status?.result?.expiration_estimate_date) {
-      // Check payment status
-      getSubscriptionStatus().then((res) => {
-        if (res?.data?.type === "payment-completed") {
-          setConfirmationType("success");
-          setConfirmationData(res.data.result);
-          setStatusType(null);
-          setStatus(null);
-        } else if (res?.data?.type === "payment-expired") {
-          setConfirmationType("failure");
-          setConfirmationData(res.data.result);
-          setStatusType(null);
-          setStatus(null);
-        } else {
-          setRefreshStatus((prev) => !prev);
+    console.log("user", user);
+    let isMounted = true;  // Add mounted flag
+
+    async function checkStatus() {
+      if ((statusType === "payment" && status?.result?.expiration_estimate_date) || user?.paymentId) {
+        try {
+          const res = await getSubscriptionStatus();
+          if (!isMounted) return;  // Don't update state if component unmounted
+
+          if (res?.data?.type === "payment-completed") {
+            setConfirmationType("success");
+            setConfirmationData(res.data.result);
+            setStatusType(null);
+            setStatus(null);
+          } else if (res?.data?.type === "payment-expired") {
+            setConfirmationType("failure");
+            setConfirmationData(res.data.result);
+            setStatusType(null);
+            setStatus(null);
+          }
+        } catch (error) {
+          console.error("Error checking status:", error);
         }
-      });
+      }
     }
-  }, [remaining]);
+
+    // Run immediately when component mounts or dependencies change
+    checkStatus();
+
+    // Set up interval
+    const interval = setInterval(checkStatus, 10000);
+
+    // Cleanup function
+    return () => {
+      isMounted = false;  // Set flag to false when component unmounts
+      clearInterval(interval);
+    };
+  }, [statusType, user]);  // Remove status from dependencies
 
   // Fetch deposits and transactions
   useEffect(() => {
@@ -115,29 +133,7 @@ export default function BillingPage() {
       }
     }
     fetchData();
-    checkExpiredPayments();
   }, [refreshStatus]);
-
-  async function checkExpiredPayments() {
-    const depositsResult = await getTransactions();
-    for (const deposit of depositsResult.data?.deposits || []) {
-      if (
-        deposit.status === "waiting" &&
-        deposit.result?.expiration_estimate_date
-      ) {
-        const expiryDate = new Date(deposit.result.expiration_estimate_date);
-        if (new Date() > expiryDate) {
-          await updatePaymentStatus(deposit._id, "expired");
-          setRefreshStatus((prev) => !prev);
-          setStatus(null);
-          setStatusType(null);
-        }
-      }
-    }
-  }
-  useEffect(() => {
-    checkExpiredPayments();
-  }, []);
 
   const handleDeposit = async () => {
     if (
@@ -161,21 +157,6 @@ export default function BillingPage() {
       setStatusType("payment");
       setStatus(res.data.result);
       setRefreshStatus((prev) => !prev);
-      // After payment is created, poll for confirmation
-      setTimeout(async () => {
-        const statusRes = await getSubscriptionStatus();
-        if (statusRes?.data?.type === "payment-completed") {
-          setConfirmationType("success");
-          setConfirmationData(statusRes.data.result);
-          setStatusType(null);
-          setStatus(null);
-        } else if (statusRes?.data?.type === "payment-expired") {
-          setConfirmationType("failure");
-          setConfirmationData(statusRes.data.result);
-          setStatusType(null);
-          setStatus(null);
-        }
-      }, 10000); // Poll after 10 seconds (adjust as needed)
     } catch (err) {
       setError(err.message || "Could not process deposit.");
     } finally {
@@ -296,7 +277,7 @@ export default function BillingPage() {
             </div>
             <div className="text-gray-400 text-xs mt-2 text-center">
               <span>
-                After payment, your subscription will activate automatically.
+                After payment, your balance will be added to your account.
                 <br />
                 Waiting for blockchain confirmation...
               </span>
@@ -430,9 +411,8 @@ export default function BillingPage() {
             onClick={() => {
               if (statusType !== "payment") setShowDepositModal(true);
             }}
-            className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${
-              statusType === "payment" ? "opacity-50 cursor-not-allowed" : ""
-            }`}
+            className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${statusType === "payment" ? "opacity-50 cursor-not-allowed" : ""
+              }`}
             disabled={statusType === "payment"}
           >
             Deposit Funds
@@ -486,6 +466,9 @@ export default function BillingPage() {
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
                     Details
                   </th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
+                    Status
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#23293a]">
@@ -516,8 +499,8 @@ export default function BillingPage() {
                       <td className="px-4 py-2 text-xs">
                         {item._type === "Payment" ? (
                           <>
-                            Network:{" "}
-                            {item.result?.network?.toUpperCase?.() || "-"}
+                            Currency:{" "}
+                            {item.result?.pay_currency?.toUpperCase?.() || "-"}
                             <br />
                             {item.result?.invoice_id && (
                               <>
@@ -571,6 +554,9 @@ export default function BillingPage() {
                           </>
                         )}
                       </td>
+                      <td className={`px-4 py-2 text-xs ${item.status === "finished" ? "text-green-500" : "text-red-500"}`}>
+                        {item.status.toUpperCase()}
+                      </td>
                     </tr>
                   ))
                 )}
@@ -614,11 +600,10 @@ export default function BillingPage() {
                     <button
                       key={amount}
                       onClick={() => setDepositAmount(amount.toString())}
-                      className={`px-4 py-3 rounded-lg border transition-colors ${
-                        depositAmount === amount.toString()
-                          ? "bg-[#ff7043] text-white border-[#ff7043]"
-                          : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
-                      }`}
+                      className={`px-4 py-3 rounded-lg border transition-colors ${depositAmount === amount.toString()
+                        ? "bg-[#ff7043] text-white border-[#ff7043]"
+                        : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
+                        }`}
                     >
                       ${amount}
                     </button>

@@ -1,5 +1,5 @@
 'use client';
-import React, {useState, useEffect} from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,13 +16,14 @@ import {
   FiFolder,
 } from "react-icons/fi";
 import { logout } from "@/lib/api-clients/auth";
+import { toast } from "sonner";
 
 const adminMenu = [
   { href: "/admin", label: "Analytics", icon: <FiBarChart2 /> },
   { href: "/admin/users", label: "Users", icon: <FiUsers /> },
   { href: "/admin/payments", label: "Payments", icon: <FiCreditCard /> },
   { href: "/admin/transaction", label: "Transactions", icon: <FiFolder /> },
-  { href: "/admin/transfers", label: "Transfers", icon: <FiRepeat /> },
+  // { href: "/admin/transfers", label: "Transfers", icon: <FiRepeat /> },
   { href: "/admin/servers", label: "Servers", icon: <FiServer /> },
   { href: "/admin/modems", label: "Modems", icon: <FiWifi /> },
   { href: "/admin/ports", label: "Ports", icon: <FiGlobe /> },
@@ -68,9 +69,19 @@ export default function AdminSidebar() {
 
   const handleLogout = async () => {
     try {
-      await logout();
-    } catch (e) {}
-    window.location.href = "/login";
+      // fetch klogout
+      const resp = await fetch("/api/auth/logout", {
+        method: "POST",
+      });
+      const data = await resp.json();
+      if (!data.data) {
+        toast.error(data.message || "Failed to logout");
+        return;
+      }
+      window.location.href = "/login";
+    } catch (e) {
+      toast.error("Failed to logout");
+    }
   };
 
   return (
@@ -78,53 +89,53 @@ export default function AdminSidebar() {
     ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} sm:translate-x-0 sm:relative
     ${isCollapsed ? 'w-20' : 'w-56 sm:w-64'}
     `}>
-        <div className={`relative mb-10 flex items-center gap-3 transition-all duration-300 w-full ${isCollapsed && 'justify-center'}`}>
-          <button
-            onClick={toggleCollapse}
-            aria-label="Collapse sidebar"
-            className="z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold transition-all duration-300 ease-in-out border border-white/20 hover:scale-110 hover:shadow-lg backdrop-blur-sm group"
-            style={{ boxShadow: '0 2px 8px 0 rgba(0, 0, 0, 0.15)' }}
-          >
-            {/* Left arrow for collapse */}
-            {isCollapsed ? (
-                <svg
-                  xmlns='http://www.w3.org/2000/svg'
-                  width='20'
-                  height='20'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='2'
-                  color="#ff7043"
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  className='transform transition-transform duration-300 group-hover:translate-x-0.5 font-bold'
-                >
-                  <polyline points='9 18 15 12 9 6' />
-                </svg>
-              ) : (
-                <svg
-                  xmlns='http://www.w3.org/2000/svg'
-                  width='20'
-                  height='20'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  color="#ff7043"
-                  stroke='currentColor'
-                  strokeWidth='2'
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  className='transform transition-transform duration-300 group-hover:-translate-x-0.5 font-bold'
-                >
-                  <polyline points='15 18 9 12 15 6' />
-                </svg>
-              )}
-          </button>
-          {/* <span className={`inline-block w-3 h-3 rounded-full bg-[#ff7043] animate-pulse ml-3 ${isCollapsed ? 'hidden' : 'block'}`}></span> */}
-          <span className={`transition-all duration-200 text-2xl font-extrabold tracking-tight text-white ml-2 ${isCollapsed ? 'hidden' : 'block'}`}>
-            Admin<span className="text-[#ff7043]">Panel</span>
-          </span>
-        </div>
+      <div className={`relative mb-10 flex items-center gap-3 transition-all duration-300 w-full ${isCollapsed && 'justify-center'}`}>
+        <button
+          onClick={toggleCollapse}
+          aria-label="Collapse sidebar"
+          className="z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold transition-all duration-300 ease-in-out border border-white/20 hover:scale-110 hover:shadow-lg backdrop-blur-sm group"
+          style={{ boxShadow: '0 2px 8px 0 rgba(0, 0, 0, 0.15)' }}
+        >
+          {/* Left arrow for collapse */}
+          {isCollapsed ? (
+            <svg
+              xmlns='http://www.w3.org/2000/svg'
+              width='20'
+              height='20'
+              viewBox='0 0 24 24'
+              fill='none'
+              stroke='currentColor'
+              strokeWidth='2'
+              color="#ff7043"
+              strokeLinecap='round'
+              strokeLinejoin='round'
+              className='transform transition-transform duration-300 group-hover:translate-x-0.5 font-bold'
+            >
+              <polyline points='9 18 15 12 9 6' />
+            </svg>
+          ) : (
+            <svg
+              xmlns='http://www.w3.org/2000/svg'
+              width='20'
+              height='20'
+              viewBox='0 0 24 24'
+              fill='none'
+              color="#ff7043"
+              stroke='currentColor'
+              strokeWidth='2'
+              strokeLinecap='round'
+              strokeLinejoin='round'
+              className='transform transition-transform duration-300 group-hover:-translate-x-0.5 font-bold'
+            >
+              <polyline points='15 18 9 12 15 6' />
+            </svg>
+          )}
+        </button>
+        {/* <span className={`inline-block w-3 h-3 rounded-full bg-[#ff7043] animate-pulse ml-3 ${isCollapsed ? 'hidden' : 'block'}`}></span> */}
+        <span className={`transition-all duration-200 text-2xl font-extrabold tracking-tight text-white ml-2 ${isCollapsed ? 'hidden' : 'block'}`}>
+          Admin<span className="text-[#ff7043]">Panel</span>
+        </span>
+      </div>
 
       <nav className="flex flex-col gap-3 flex-1">
         {adminMenu.map((item) => {

@@ -13,7 +13,8 @@ import {
   FiShoppingCart,
   FiUser,
 } from "react-icons/fi";
-import { getBalance, logout } from "@/lib/api-clients/auth";
+import { getBalance } from "@/lib/api-clients/auth";
+import { toast } from "sonner";
 
 const menu = [
   { href: "/dashboard", label: "Analytics", icon: <FiBarChart2 /> },
@@ -54,16 +55,26 @@ export default function Sidebar() {
     };
 
     fetchBalance();
-    intervalId = setInterval(fetchBalance, 10000); // Refresh every 10 seconds
+    // intervalId = setInterval(fetchBalance, 10000); // Refresh every 10 seconds
 
-    return () => clearInterval(intervalId);
+    // return () => clearInterval(intervalId);
   }, []);
 
   const handleLogout = async () => {
     try {
-      await logout();
-    } catch (e) {}
-    window.location.href = "/login";
+      // fetch klogout
+      const resp = await fetch("/api/auth/logout", {
+        method: "POST",
+      });
+      const data = await resp.json();
+      if (!data.data) {
+        toast.error(data.message || "Failed to logout");
+        return;
+      }
+      window.location.href = "/login";
+    } catch (e) {
+      toast.error("Failed to logout");
+    }
   };
 
   const toggleBalanceVisibility = (e) => {
@@ -94,7 +105,7 @@ export default function Sidebar() {
       </div>
 
       <Link
-        href="/dashboard/billing"
+        href="/dashboard/transactions"
         className="mb-6 p-3 bg-[#23293a]/60 rounded-lg flex items-center justify-between hover:bg-[#23293a] transition-all"
       >
         <div className="flex items-center gap-3">
@@ -128,11 +139,10 @@ export default function Sidebar() {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-4 px-4 py-3 rounded-xl font-semibold text-lg transition-all duration-200 hover:bg-[#23293a]/90 hover:text-[#ff7043] ${
-              pathname === item.href
-                ? "bg-[#23293a] text-[#ff7043] shadow-md"
-                : "text-white"
-            }`}
+            className={`flex items-center gap-4 px-4 py-3 rounded-xl font-semibold text-lg transition-all duration-200 hover:bg-[#23293a]/90 hover:text-[#ff7043] ${pathname === item.href
+              ? "bg-[#23293a] text-[#ff7043] shadow-md"
+              : "text-white"
+              }`}
           >
             <span className="text-2xl">{item.icon}</span>
             {item.label}

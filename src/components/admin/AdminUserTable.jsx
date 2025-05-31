@@ -58,9 +58,8 @@ export default function AdminUserTable({
           {users?.map((u, idx) => (
             <tr
               key={u._id}
-              className={`transition-colors ${
-                idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
-              } hover:bg-[#23293a]/70`}
+              className={`transition-colors ${idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
+                } hover:bg-[#23293a]/70`}
             >
               <td className="px-6 py-3 whitespace-nowrap align-middle">
                 {u._id}
@@ -72,7 +71,7 @@ export default function AdminUserTable({
                 {u.email}
               </td>
               <td className="px-6 py-3 whitespace-nowrap align-middle">
-                {u.role || "user"}
+                {u.isAdmin ? "Admin" : "User"}
               </td>
 
               <td className="px-6 py-3 whitespace-nowrap align-middle">

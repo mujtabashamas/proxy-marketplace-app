@@ -19,15 +19,15 @@ export default function AdminPaymentTable({ payments }) {
               Pay Amount
             </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">
-              Amount To Receive
+              Amount Received
             </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">
-              Amount Paid
+              Amount Paid (+Fees)
             </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">
               Currency
             </th>
-            <th className="px-7 py-5 text-left font-semibold text-lg">Link</th>
+            {/* <th className="px-7 py-5 text-left font-semibold text-lg">Link</th> */}
           </tr>
         </thead>
         <tbody>
@@ -44,9 +44,8 @@ export default function AdminPaymentTable({ payments }) {
           {payments?.map((p, idx) => (
             <tr
               key={p._id}
-              className={`transition-colors ${
-                idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
-              } hover:bg-[#23293a]/70`}
+              className={`transition-colors ${idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
+                } hover:bg-[#23293a]/70`}
             >
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 {p.result.payment_id || "--"}
@@ -59,13 +58,12 @@ export default function AdminPaymentTable({ payments }) {
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 <span
-                  className={`px-2 py-1 rounded text-sm font-bold ${
-                    p.status === "finished"
-                      ? "bg-green-700 text-green-200"
-                      : p.status === "pending"
+                  className={`px-2 py-1 rounded text-sm font-bold ${p.status === "finished"
+                    ? "bg-green-700 text-green-200"
+                    : p.status === "pending"
                       ? "bg-yellow-700 text-yellow-200"
                       : "bg-red-700 text-red-200"
-                  }`}
+                    }`}
                 >
                   {p.status}
                 </span>
@@ -74,15 +72,15 @@ export default function AdminPaymentTable({ payments }) {
                 {p.result.price_amount}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.amount_received}
+                {p.result.outcome_amount}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 {p.result.actually_paid}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.price_currency?.toUpperCase() || "--"}
+                {p.result.pay_currency?.toUpperCase() || "--"}
               </td>
-              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+              {/* <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 <Link
                   href={`https://nowpayments.io/payment?iid=${p.result.invoice_id}&paymentId=${p.result.payment_id}`}
                   target="_blank"
@@ -91,7 +89,7 @@ export default function AdminPaymentTable({ payments }) {
                 >
                   View
                 </Link>
-              </td>
+              </td> */}
             </tr>
           ))}
         </tbody>

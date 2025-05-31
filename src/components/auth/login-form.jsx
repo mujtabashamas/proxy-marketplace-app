@@ -28,17 +28,32 @@ export function LoginForm() {
     try {
       const response = await login(formData.email, formData.password);
       console.log('response', response?.data);
-      
-      if(!response?.data){
+
+      if (!response?.data) {
         toast.error(response?.error || 'Login failed. Please try again.');
         return;
       }
 
-      if(response?.data?.isAdmin){
+      if (response?.data?.token) {
+        const resp = await fetch('/api/auth/set-token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ token: response?.data?.token }),
+        });
+        const data = await resp.json();
+        if (!data.success) {
+          toast.error(data.message || 'Failed to set token');
+          return;
+        }
+      }
+
+      if (response?.data?.isAdmin) {
         router.push('/admin');
         return;
       }
-      
+
       toast.success('Login successful!');
       router.push('/dashboard');
     } catch (error) {
