@@ -13,7 +13,7 @@ export async function POST(req) {
   const response = NextResponse.json({ success: true, message: 'Cookie set successfully' });
 
   response.cookies.set('auth_token', token, {
-    domain: process.env.NEXT_ENVIRONMENT === 'prod' ? 'proxymarket.io' : 'localhost',
+    domain: process.env.NEXT_ENVIRONMENT === 'prod' ? 'example.com' : 'localhost',
     httpOnly: true,
     secure: process.env.NEXT_ENVIRONMENT === 'prod',
     sameSite: 'lax',
