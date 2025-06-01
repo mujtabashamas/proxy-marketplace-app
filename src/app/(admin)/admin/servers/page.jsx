@@ -15,6 +15,7 @@ import {
   getAdminServerSync,
   updateAdminServerPorts,
 } from "@/lib/api-clients/admin";
+import { toast } from "sonner";
 
 export default function AdminUserPage() {
   const [servers, setServers] = useState([]);
@@ -165,24 +166,30 @@ export default function AdminUserPage() {
     setLoading(true);
     try {
       if (editServer) {
-        await updateAdminServer({ id: editServer._id, ...form });
+        const res = await updateAdminServer({ id: editServer._id, ...form });
+        if (res.error) {
+          toast.error(res.message || "Failed to update server");
+          setShowForm(false);
+          setButtonLoading(false);
+          setLoading(false);
+          return;
+        }
       } else {
         const res = await createAdminServer(form);
         if (res.error) {
-          setToastError(res.message || "Failed to add server");
+          toast.error(res.message || "Failed to add server");
           setShowForm(false);
-          setTimeout(() => setToastError(""), 3500);
           setButtonLoading(false);
           setLoading(false);
           return;
         }
       }
+      toast.success("Server saved successfully");
       setShowForm(false);
       fetchServers(search, true);
     } catch (e) {
-      setToastError("Failed to add server");
+      toast.error("Failed to add server");
       setShowForm(false);
-      setTimeout(() => setToastError(""), 3500);
     } finally {
       setButtonLoading(false);
       setLoading(false);
@@ -221,10 +228,18 @@ export default function AdminUserPage() {
         bw_quota: form.bw_quota,
         QUOTA_TYPE: form.QUOTA_TYPE,
       };
-      await updateAdminServerPorts(data);
+      const res = await updateAdminServerPorts(data);
+      if (res.error) {
+        toast.error(res.message || "Failed to update bandwidth");
+        return;
+      }
+
+      if (res.data) {
+        toast.success(res.message || "Bandwidth updated successfully");
+      }
       fetchServers(search, true);
     } catch (e) {
-      setError("Failed to save bandwidth");
+      toast.error("Failed to save bandwidth");
     } finally {
       setLoading(false);
     }
@@ -256,46 +271,45 @@ export default function AdminUserPage() {
 
   return (
     <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
-        {/* Toast error notification */}
-        {toastError && (
-          <div className="fixed top-6 right-6 z-50 bg-red-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-fade-in-out pointer-events-none min-w-[220px] flex items-center justify-center">
-            {toastError}
-          </div>
-        )}
-        <header className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-10">
-          <div>
-            <h2 className="text-3xl font-extrabold tracking-tight mb-1">
-              Servers
-            </h2>
-            <p className="text-gray-400 text-base">
-              Admin view and management of servers
-            </p>
-          </div>
-          <div className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto">
-            <button
-              type="button"
-              onClick={handleSyncAll}
-              disabled={syncData || syncLoading}
-              className={`flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold transition ${
-                syncData || syncLoading ? "opacity-70" : "hover:bg-blue-700"
+      {/* Toast error notification */}
+      {toastError && (
+        <div className="fixed top-6 right-6 z-50 bg-red-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-fade-in-out pointer-events-none min-w-[220px] flex items-center justify-center">
+          {toastError}
+        </div>
+      )}
+      <header className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-10">
+        <div>
+          <h2 className="text-3xl font-extrabold tracking-tight mb-1">
+            Servers
+          </h2>
+          <p className="text-gray-400 text-base">
+            Admin view and management of servers
+          </p>
+        </div>
+        <div className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto">
+          <button
+            type="button"
+            onClick={handleSyncAll}
+            disabled={syncData || syncLoading}
+            className={`flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold transition ${syncData || syncLoading ? "opacity-70" : "hover:bg-blue-700"
               }`}
-            >
-              <FiRefreshCw
-                className={`text-lg ${syncLoading ? "animate-spin" : ""}`}
-              />
-              {syncLoading ? "Syncing..." : "Sync Now"}
-            </button>
+          >
+            <FiRefreshCw
+              className={`text-lg ${syncLoading ? "animate-spin" : ""}`}
+            />
+            {syncLoading ? "Syncing..." : "Sync Now"}
+          </button>
 
-            <form className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto" onSubmit={handleSearch}>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or email..."
-                className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
-              />
-               <div className="flex">
-                <button
+          <form className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto" onSubmit={handleSearch}>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or email..."
+              className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
+            />
+            <div className="flex">
+              <button
                 type="submit"
                 className="bg-[#ff7043] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#ff5722] transition flex-1 md:flex-initial"
               >
@@ -308,272 +322,272 @@ export default function AdminUserPage() {
               >
                 Add Server
               </button>
-              </div>
-            </form>
-          </div>
-        </header>
-
-        <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
-          {error && <span className="text-red-400 text-lg mb-4">{error}</span>}
-          {syncSuccess && (
-            <div className="bg-green-900/30 border border-green-700 text-green-100 p-4 rounded-lg mb-4">
-              ✅ Successfully synced all servers, modems, and ports!
             </div>
-          )}
-          {loading ? (
-            <span className="text-gray-400 text-lg">Loading servers...</span>
-          ) : (
-            <>
-              <SyncStats stats={summary} />
-              <AdminServerTable
-                servers={servers}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-                onViewDetails={handleViewDetails}
-                statusColor={statusColor}
-                onSettings={handleSettings}
-              />
-            </>
-          )}
-        </section>
-        <Modal open={showForm} onClose={() => setShowForm(false)}>
-          <AdminServerForm
-            initial={editServer}
-            onSave={handleSave}
-            onCancel={() => setShowForm(false)}
-            onlyFields={["name", "url", "ip", "username", "password"]}
-            loading={buttonLoading}
-          />
-        </Modal>
-        <ServerDetailsModal
-          server={viewDetails}
-          open={!!viewDetails}
-          onClose={() => setViewDetails(null)}
+          </form>
+        </div>
+      </header>
+
+      <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
+        {error && <span className="text-red-400 text-lg mb-4">{error}</span>}
+        {syncSuccess && (
+          <div className="bg-green-900/30 border border-green-700 text-green-100 p-4 rounded-lg mb-4">
+            ✅ Successfully synced all servers, modems, and ports!
+          </div>
+        )}
+        {loading ? (
+          <span className="text-gray-400 text-lg">Loading servers...</span>
+        ) : (
+          <>
+            <SyncStats stats={summary} />
+            <AdminServerTable
+              servers={servers}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onViewDetails={handleViewDetails}
+              statusColor={statusColor}
+              onSettings={handleSettings}
+            />
+          </>
+        )}
+      </section>
+      <Modal open={showForm} onClose={() => setShowForm(false)}>
+        <AdminServerForm
+          initial={editServer}
+          onSave={handleSave}
+          onCancel={() => setShowForm(false)}
+          onlyFields={["name", "url", "ip", "username", "password"]}
+          loading={buttonLoading}
         />
+      </Modal>
+      <ServerDetailsModal
+        server={viewDetails}
+        open={!!viewDetails}
+        onClose={() => setViewDetails(null)}
+      />
 
-        <Modal
-          open={!!deleteConfirmation}
-          onClose={() => setDeleteConfirmation(null)}
-        >
-          <div className="p-2">
-            <h3 className="text-xl font-bold text-red-400 mb-4">
-              ⚠️ Confirm Server Deletion
-            </h3>
+      <Modal
+        open={!!deleteConfirmation}
+        onClose={() => setDeleteConfirmation(null)}
+      >
+        <div className="p-2">
+          <h3 className="text-xl font-bold text-red-400 mb-4">
+            ⚠️ Confirm Server Deletion
+          </h3>
 
-            <div className="bg-red-900/30 border border-red-700 text-red-100 p-4 rounded-lg mb-6">
-              <p className="font-medium">
-                Warning: This action cannot be undone!
-              </p>
-              <p className="mt-2">
-                Deleting server{" "}
-                <span className="font-bold">{deleteConfirmation?.name}</span>{" "}
-                will remove:
-              </p>
-              <ul className="list-disc ml-6 mt-2 space-y-1">
-                <li>The server configuration</li>
-                <li>All modems connected to this server</li>
-                <li>All customer ports under this server</li>
-              </ul>
+          <div className="bg-red-900/30 border border-red-700 text-red-100 p-4 rounded-lg mb-6">
+            <p className="font-medium">
+              Warning: This action cannot be undone!
+            </p>
+            <p className="mt-2">
+              Deleting server{" "}
+              <span className="font-bold">{deleteConfirmation?.name}</span>{" "}
+              will remove:
+            </p>
+            <ul className="list-disc ml-6 mt-2 space-y-1">
+              <li>The server configuration</li>
+              <li>All modems connected to this server</li>
+              <li>All customer ports under this server</li>
+            </ul>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              confirmDelete(deleteConfirmation);
+            }}
+          >
+            <div className="mb-4">
+              <label className="block text-gray-400 mb-1">
+                Enter your server password to confirm:
+              </label>
+              <input
+                type="password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-2 text-white"
+                placeholder="Your Server Password"
+                autoFocus
+              />
+              {deleteError && (
+                <p className="text-red-400 text-sm mt-1">{deleteError}</p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmation(null)}
+                className="bg-gray-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-gray-700 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition"
+                disabled={buttonLoading}
+              >
+                {buttonLoading ? "Deleting..." : "Delete Server"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </Modal>
+      {showSettings && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-[#181d28] rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
+              <h3 className="text-2xl font-bold bg-gradient-to-r from-[#ff7043] to-[#ff5722] bg-clip-text text-transparent">
+                Port Settings
+              </h3>
+              <button
+                onClick={() => {
+                  setEditBandwidth(null);
+                  setShowSettings(false);
+                }}
+                className="text-gray-400 hover:text-white"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-6 w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
             </div>
 
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                confirmDelete(deleteConfirmation);
+                const formData = new FormData(e.target);
+
+                const data = {
+                  bandwidthlimin: formData.get("bandwidthlimin"),
+                  bandwidthlimout: formData.get("bandwidthlimout"),
+                  bw_quota: formData.get("bw_quota"),
+                  QUOTA_TYPE: formData.get("QUOTA_TYPE"),
+                };
+                handleSaveBandwidth(data);
               }}
+              className="space-y-6"
             >
-              <div className="mb-4">
-                <label className="block text-gray-400 mb-1">
-                  Enter your server password to confirm:
-                </label>
-                <input
-                  type="password"
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                  className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-2 text-white"
-                  placeholder="Your Server Password"
-                  autoFocus
-                />
-                {deleteError && (
-                  <p className="text-red-400 text-sm mt-1">{deleteError}</p>
-                )}
+              <div className="bg-[#23293a]/30 p-5 rounded-xl border border-gray-700">
+                <h4 className="text-lg font-semibold mb-4 text-gray-200">
+                  Bandwidth Controls
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-gray-400 mb-2 font-medium">
+                      Downloads (MB)
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        name="bandwidthlimin"
+                        defaultValue={0}
+                        min="0"
+                        className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                        required
+                      />
+                      <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                        <span className="text-gray-400">MB</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-gray-400 mb-2 font-medium">
+                      Uploads (MB)
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        name="bandwidthlimout"
+                        defaultValue={0}
+                        min="0"
+                        className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                        required
+                      />
+                      <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                        <span className="text-gray-400">MB</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-gray-400 mb-2 font-medium">
+                      Quota Type
+                    </label>
+                    <div className="relative">
+                      <select
+                        name="QUOTA_TYPE"
+                        defaultValue={editBandwidth?.quotaType}
+                        className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                        required
+                      >
+                        <option value="">Select Quota Type</option>
+                        <option value="daily">Daily</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="lifetime">Lifetime</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-gray-400 mb-2 font-medium">
+                      Quota (MB)
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        name="bw_quota"
+                        defaultValue={0}
+                        min="0"
+                        className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+                        required
+                      />
+                      <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                        <span className="text-gray-400">MB</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-2">
+                  <p className="text-xs text-gray-400 mt-2">
+                    <span className="bg-blue-900/50 text-blue-300 px-2 py-1 rounded-md mr-1">
+                      Tip:
+                    </span>
+                    Set to 0 for unlimited bandwidth
+                  </p>
+                </div>
               </div>
 
-              <div className="flex justify-end gap-3 mt-6">
+              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-700">
                 <button
                   type="button"
-                  onClick={() => setDeleteConfirmation(null)}
-                  className="bg-gray-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-gray-700 transition"
+                  onClick={() => {
+                    setEditBandwidth(null);
+                    setShowSettings(false);
+                  }}
+                  className="bg-gray-700 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-gray-600 transition focus:outline-none focus:ring-2 focus:ring-gray-500"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition"
-                  disabled={buttonLoading}
+                  className="bg-gradient-to-r from-[#ff7043] to-[#ff5722] text-white px-5 py-2.5 rounded-lg font-medium hover:from-[#ff5722] hover:to-[#f4511e] transition focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
                 >
-                  {buttonLoading ? "Deleting..." : "Delete Server"}
+                  Save Settings
                 </button>
               </div>
             </form>
           </div>
-        </Modal>
-        {showSettings && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-[#181d28] rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
-              <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-[#ff7043] to-[#ff5722] bg-clip-text text-transparent">
-                  Port Settings
-                </h3>
-                <button
-                  onClick={() => {
-                    setEditBandwidth(null);
-                    setShowSettings(false);
-                  }}
-                  className="text-gray-400 hover:text-white"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-6 w-6"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const formData = new FormData(e.target);
-
-                  const data = {
-                    bandwidthlimin: formData.get("bandwidthlimin"),
-                    bandwidthlimout: formData.get("bandwidthlimout"),
-                    bw_quota: formData.get("bw_quota"),
-                    QUOTA_TYPE: formData.get("QUOTA_TYPE"),
-                  };
-                  handleSaveBandwidth(data);
-                }}
-                className="space-y-6"
-              >
-                <div className="bg-[#23293a]/30 p-5 rounded-xl border border-gray-700">
-                  <h4 className="text-lg font-semibold mb-4 text-gray-200">
-                    Bandwidth Controls
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-gray-400 mb-2 font-medium">
-                        Downloads (MB)
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          name="bandwidthlimin"
-                          defaultValue={0}
-                          min="0"
-                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
-                          required
-                        />
-                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                          <span className="text-gray-400">MB</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-gray-400 mb-2 font-medium">
-                        Uploads (MB)
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          name="bandwidthlimout"
-                          defaultValue={0}
-                          min="0"
-                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
-                          required
-                        />
-                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                          <span className="text-gray-400">MB</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-gray-400 mb-2 font-medium">
-                        Quota Type
-                      </label>
-                      <div className="relative">
-                        <select
-                          name="QUOTA_TYPE"
-                          defaultValue={editBandwidth?.quotaType}
-                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
-                          required
-                        >
-                          <option value="">Select Quota Type</option>
-                          <option value="daily">Daily</option>
-                          <option value="monthly">Monthly</option>
-                          <option value="lifetime">Lifetime</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-gray-400 mb-2 font-medium">
-                        Quota (MB)
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          name="bw_quota"
-                          defaultValue={0}
-                          min="0"
-                          className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
-                          required
-                        />
-                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                          <span className="text-gray-400">MB</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-2">
-                    <p className="text-xs text-gray-400 mt-2">
-                      <span className="bg-blue-900/50 text-blue-300 px-2 py-1 rounded-md mr-1">
-                        Tip:
-                      </span>
-                      Set to 0 for unlimited bandwidth
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-700">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditBandwidth(null);
-                      setShowSettings(false);
-                    }}
-                    className="bg-gray-700 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-gray-600 transition focus:outline-none focus:ring-2 focus:ring-gray-500"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="bg-gradient-to-r from-[#ff7043] to-[#ff5722] text-white px-5 py-2.5 rounded-lg font-medium hover:from-[#ff5722] hover:to-[#f4511e] transition focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
-                  >
-                    Save Settings
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-      </main>
+        </div>
+      )}
+    </main>
   );
 }

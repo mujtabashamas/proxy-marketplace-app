@@ -39,9 +39,8 @@ export default function AdminModemTable({
           {modems?.map((modem, idx) => (
             <tr
               key={modem._id}
-              className={`transition-colors ${
-                idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
-              } hover:bg-[#23293a]/70`}
+              className={`transition-colors ${idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
+                } hover:bg-[#23293a]/70`}
             >
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 {modem.imei}
@@ -99,21 +98,20 @@ export default function AdminModemTable({
                   </button>
                   <button
                     onClick={() => onAchieve(modem)}
-                    className={`${
-                      isArchived
+                    className={`${isArchived
                         ? "bg-blue-600 hover:bg-blue-700"
                         : "bg-red-600 hover:bg-red-700"
-                    } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer`}
+                      } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer`}
                     title={isArchived ? "Unarchive" : "Archive"}
                   >
                     {isArchived ? "Unarchive" : "Archive"}
                   </button>
-                  <button
+                  {/* <button
                     onClick={() => onDelete(modem)}
                     className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer"
                   >
                     Delete
-                  </button>
+                  </button> */}
                 </div>
               </td>
             </tr>
