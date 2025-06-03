@@ -17,7 +17,7 @@ import { getBalance } from "@/lib/api-clients/auth";
 import { toast } from "sonner";
 
 const menu = [
-  { href: "/dashboard", label: "Analytics", icon: <FiBarChart2 /> },
+  { href: "/dashboard", label: "Dashboard", icon: <FiBarChart2 /> },
   { href: "/dashboard/proxies", label: "Proxies", icon: <FiServer /> },
   {
     href: "/dashboard/transactions",
@@ -55,9 +55,9 @@ export default function Sidebar() {
     };
 
     fetchBalance();
-    // intervalId = setInterval(fetchBalance, 10000); // Refresh every 10 seconds
+    intervalId = setInterval(fetchBalance, 10000); // Refresh every 10 seconds
 
-    // return () => clearInterval(intervalId);
+    return () => clearInterval(intervalId);
   }, []);
 
   const handleLogout = async () => {
@@ -139,10 +139,11 @@ export default function Sidebar() {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-4 px-4 py-3 rounded-xl font-semibold text-lg transition-all duration-200 hover:bg-[#23293a]/90 hover:text-[#ff7043] ${pathname === item.href
-              ? "bg-[#23293a] text-[#ff7043] shadow-md"
-              : "text-white"
-              }`}
+            className={`flex items-center gap-4 px-4 py-3 rounded-xl font-semibold text-lg transition-all duration-200 hover:bg-[#23293a]/90 hover:text-[#ff7043] ${
+              pathname === item.href
+                ? "bg-[#23293a] text-[#ff7043] shadow-md"
+                : "text-white"
+            }`}
           >
             <span className="text-2xl">{item.icon}</span>
             {item.label}

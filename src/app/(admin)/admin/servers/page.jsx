@@ -107,6 +107,7 @@ export default function AdminUserPage() {
     setEditServer({
       _id: server._id,
       name: server.name,
+      nickname: server.nickname,
       url: server.url,
       ip: server.ip,
       username: server.username,
@@ -291,8 +292,9 @@ export default function AdminUserPage() {
             type="button"
             onClick={handleSyncAll}
             disabled={syncData || syncLoading}
-            className={`flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold transition ${syncData || syncLoading ? "opacity-70" : "hover:bg-blue-700"
-              }`}
+            className={`flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold transition ${
+              syncData || syncLoading ? "opacity-70" : "hover:bg-blue-700"
+            }`}
           >
             <FiRefreshCw
               className={`text-lg ${syncLoading ? "animate-spin" : ""}`}
@@ -300,7 +302,10 @@ export default function AdminUserPage() {
             {syncLoading ? "Syncing..." : "Sync Now"}
           </button>
 
-          <form className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto" onSubmit={handleSearch}>
+          <form
+            className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto"
+            onSubmit={handleSearch}
+          >
             <input
               type="text"
               value={search}
@@ -380,8 +385,8 @@ export default function AdminUserPage() {
             </p>
             <p className="mt-2">
               Deleting server{" "}
-              <span className="font-bold">{deleteConfirmation?.name}</span>{" "}
-              will remove:
+              <span className="font-bold">{deleteConfirmation?.name}</span> will
+              remove:
             </p>
             <ul className="list-disc ml-6 mt-2 space-y-1">
               <li>The server configuration</li>

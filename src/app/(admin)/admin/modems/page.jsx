@@ -206,7 +206,10 @@ export default function AdminUserPage() {
             Admin view and management of modems
           </p>
         </div>
-        <form className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto" onSubmit={handleSearch}>
+        <form
+          className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto"
+          onSubmit={handleSearch}
+        >
           <input
             type="text"
             value={search}
@@ -232,19 +235,21 @@ export default function AdminUserPage() {
       <div className="mb-6">
         <div className="flex border-b border-[#23293a]">
           <button
-            className={`py-3 px-6 font-medium text-base transition-colors ${activeTab === "active"
-              ? "border-b-2 border-[#ff7043] text-[#ff7043]"
-              : "text-gray-400 hover:text-white"
-              }`}
+            className={`py-3 px-6 font-medium text-base transition-colors ${
+              activeTab === "active"
+                ? "border-b-2 border-[#ff7043] text-[#ff7043]"
+                : "text-gray-400 hover:text-white"
+            }`}
             onClick={() => setActiveTab("active")}
           >
             Active Modems
           </button>
           <button
-            className={`py-3 px-6 font-medium text-base transition-colors ${activeTab === "archived"
-              ? "border-b-2 border-[#ff7043] text-[#ff7043]"
-              : "text-gray-400 hover:text-white"
-              }`}
+            className={`py-3 px-6 font-medium text-base transition-colors ${
+              activeTab === "archived"
+                ? "border-b-2 border-[#ff7043] text-[#ff7043]"
+                : "text-gray-400 hover:text-white"
+            }`}
             onClick={() => setActiveTab("archived")}
           >
             Archived Modems

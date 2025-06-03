@@ -12,28 +12,33 @@ export default function StorePage() {
   // Modal and purchase-related state (must be declared first)
   const [buyModal, setBuyModal] = useState({ open: false, proxy: null });
   // Modal and purchase-related state (must be declared first)
-  
+
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [extensionQuantity, setExtensionQuantity] = useState(1);
 
   // Calculate total price for the modal
   const calculateTotalPrice = () => {
     if (!buyModal.proxy || !selectedDuration || !extensionQuantity) return 0;
-    const basePrice = buyModal.proxy.productId?.pricing?.[selectedDuration] || buyModal.proxy.pricing?.[selectedDuration] || 0;
+    const basePrice =
+      buyModal.proxy.productId?.pricing?.[selectedDuration] ||
+      buyModal.proxy.pricing?.[selectedDuration] ||
+      0;
     return (basePrice * extensionQuantity).toFixed(2);
   };
 
   // Calculate new expiry date for the modal
   const calculateNewExpiryDate = () => {
     if (!buyModal.proxy || !selectedDuration || !extensionQuantity) return null;
-    const currentExpiry = buyModal.proxy.expiry ? new Date(buyModal.proxy.expiry) : new Date();
+    const currentExpiry = buyModal.proxy.expiry
+      ? new Date(buyModal.proxy.expiry)
+      : new Date();
     const newExpiry = new Date(currentExpiry);
-    if (selectedDuration === 'daily') {
+    if (selectedDuration === "daily") {
       newExpiry.setDate(newExpiry.getDate() + extensionQuantity);
-    } else if (selectedDuration === 'weekly') {
-      newExpiry.setDate(newExpiry.getDate() + (extensionQuantity * 7));
-    } else if (selectedDuration === 'monthly') {
-      newExpiry.setDate(newExpiry.getDate() + (extensionQuantity * 30));
+    } else if (selectedDuration === "weekly") {
+      newExpiry.setDate(newExpiry.getDate() + extensionQuantity * 7);
+    } else if (selectedDuration === "monthly") {
+      newExpiry.setDate(newExpiry.getDate() + extensionQuantity * 30);
     }
     return newExpiry;
   };
@@ -61,17 +66,17 @@ export default function StorePage() {
   const [balance, setBalance] = useState(0);
   const [purchaseLoading, setPurchaseLoading] = useState(false);
   const [purchaseLoadingId, setPurchaseLoadingId] = useState(null);
-  
+
   const [selectedDuration, setSelectedDuration] = useState("daily");
-  
+
   // Step-by-step selection states
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [selectedCarrier, setSelectedCarrier] = useState(null);
   const [search, setSearch] = useState("");
-  
+
   // Sorting states
   const [sortBy, setSortBy] = useState("none"); // none, nameAsc, nameDesc, portsAsc, portsDesc
-  
+
   // Legacy filter states (kept for compatibility)
   const [filterCountry, setFilterCountry] = useState("");
   const [filterCarrier, setFilterCarrier] = useState("");
@@ -83,7 +88,6 @@ export default function StorePage() {
         if (res.error) throw new Error(res.message);
         setProducts(res.data || []);
         setAllProducts(res.data || []);
-       
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -103,7 +107,6 @@ export default function StorePage() {
       setFilterCountry("");
     }
 
-    
     if (selectedCarrier) {
       setFilterCarrier(selectedCarrier);
     } else {
@@ -112,47 +115,58 @@ export default function StorePage() {
   }, [selectedCountry, selectedCarrier]);
 
   // Filtering and searching logic
-  const filteredProducts = products.filter((product) => {
-    const matchesCountry = selectedCountry
-      ? product.product.country === selectedCountry
-      : true;
-    const matchesCarrier = selectedCarrier
-      ? product.product.carrier === selectedCarrier
-      : true;
-    const matchesSearch = search
-      ? product.product.name?.toLowerCase().includes(search.toLowerCase())
-      : true;
-    return matchesCountry && matchesCarrier && matchesSearch;
-  }).sort((a, b) => {
-    // Sort by name or available ports based on sortBy value
-    if (sortBy === "nameAsc") {
-      return (a.product.name || '').localeCompare(b.product.name || '');
-    } else if (sortBy === "nameDesc") {
-      return (b.product.name || '').localeCompare(a.product.name || '');
-    } else if (sortBy === "portsAsc") {
-      return (a.availableModems || 0) - (b.availableModems || 0);
-    } else if (sortBy === "portsDesc") {
-      return (b.availableModems || 0) - (a.availableModems || 0);
-    }
-    // Default: no sorting (maintain original order)
-    return 0;
-  });
-  
+  const filteredProducts = products
+    .filter((product) => {
+      const matchesCountry = selectedCountry
+        ? product.product.country === selectedCountry
+        : true;
+      const matchesCarrier = selectedCarrier
+        ? product.product.carrier === selectedCarrier
+        : true;
+      const matchesSearch = search
+        ? product.product.name?.toLowerCase().includes(search.toLowerCase())
+        : true;
+      return matchesCountry && matchesCarrier && matchesSearch;
+    })
+    .sort((a, b) => {
+      // Sort by name or available ports based on sortBy value
+      if (sortBy === "nameAsc") {
+        return (a.product.name || "").localeCompare(b.product.name || "");
+      } else if (sortBy === "nameDesc") {
+        return (b.product.name || "").localeCompare(a.product.name || "");
+      } else if (sortBy === "portsAsc") {
+        return (a.availableModems || 0) - (b.availableModems || 0);
+      } else if (sortBy === "portsDesc") {
+        return (b.availableModems || 0) - (a.availableModems || 0);
+      }
+      // Default: no sorting (maintain original order)
+      return 0;
+    });
+
   // Get available countries (limit to USA and UK as specified)
   const availableCountries = [
-    ...new Set(products
-      .map(p => p.product.country)
-      .filter(country => country === "USA" || country === "United Kingdom" || country === "UK")
-    )
+    ...new Set(
+      products
+        .map((p) => p.product.country)
+        .filter(
+          (country) =>
+            country === "USA" ||
+            country === "United Kingdom" ||
+            country === "UK"
+        )
+    ),
   ];
-  
+
   // Get available carriers for the selected country
   const availableCarriers = selectedCountry
-    ? [...new Set(products
-        .filter(p => p.product.country === selectedCountry)
-        .map(p => p.product.carrier)
-        .filter(Boolean)
-      )]
+    ? [
+        ...new Set(
+          products
+            .filter((p) => p.product.country === selectedCountry)
+            .map((p) => p.product.carrier)
+            .filter(Boolean)
+        ),
+      ]
     : [];
 
   // Unique country/carrier lists from allProducts
@@ -190,16 +204,15 @@ export default function StorePage() {
       setSuccess(true);
       setShowToast(true);
       setTimeout(() => setShowToast(false), 2000);
-      
+
       getProducts()
-      .then((res) => {
-        if (res.error) throw new Error(res.message);
-        setProducts(res.data || []);
-        setAllProducts(res.data || []);
-       
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+        .then((res) => {
+          if (res.error) throw new Error(res.message);
+          setProducts(res.data || []);
+          setAllProducts(res.data || []);
+        })
+        .catch((err) => setError(err.message))
+        .finally(() => setLoading(false));
 
       // setProducts((prev) =>
       //   prev.map((p) =>
@@ -239,9 +252,8 @@ export default function StorePage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              
               {selectedCountry && (
-                <button 
+                <button
                   onClick={() => {
                     setSelectedCountry(null);
                     setSelectedCarrier(null);
@@ -269,38 +281,54 @@ export default function StorePage() {
                 {/* Step 1: Country Selection */}
                 {(!selectedCountry || selectedCountry) && (
                   <div className="pb-16">
-                    <h3 className="text-xl font-bold text-white mb-6">Select a Country</h3>
+                    <h3 className="text-xl font-bold text-white mb-6">
+                      Select a Country
+                    </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       {availableCountries.map((country) => {
-                        const countryCode = country === 'USA' || country === 'United States' 
-                          ? 'us' 
-                          : country === 'United Kingdom' || country === 'UK' 
-                            ? 'gb' 
-                            : 'other';
-                        
+                        const countryCode =
+                          country === "USA" || country === "United States"
+                            ? "us"
+                            : country === "United Kingdom" || country === "UK"
+                            ? "gb"
+                            : "other";
+
                         return (
                           <div
                             key={country}
-                            className={`bg-[#23293a] border rounded-xl p-6 cursor-pointer transition-colors ${selectedCountry === country ? 'border-yellow-400 bg-[#2a3349]' : 'border-[#2a3349] hover:bg-[#2a3349]'}`}
+                            className={`bg-[#23293a] border rounded-xl p-6 cursor-pointer transition-colors ${
+                              selectedCountry === country
+                                ? "border-yellow-400 bg-[#2a3349]"
+                                : "border-[#2a3349] hover:bg-[#2a3349]"
+                            }`}
                             onClick={() => setSelectedCountry(country)}
                           >
                             <div className="flex items-center gap-4">
                               <div className="w-16 h-16 rounded-lg overflow-hidden flex items-center justify-center bg-[#181d28] border border-gray-700">
-                                <img 
-                                  src={`https://flagcdn.com/w160/${countryCode}.png`} 
-                                  alt={`${country} Flag`} 
+                                <img
+                                  src={`https://flagcdn.com/w160/${countryCode}.png`}
+                                  alt={`${country} Flag`}
                                   className="w-16 h-auto"
                                   onError={(e) => {
                                     e.target.onerror = null;
-                                    e.target.src = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1nbG9iZSI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiLz48cGF0aCBkPSJNMiAxMmgyMCIvPjxwYXRoIGQ9Ik0xMiAyYTE1LjMgMTUuMyAwIDAgMSA0IDEwIDE1LjMgMTUuMyAwIDAgMS00IDEwIDE1LjMgMTUuMyAwIDAgMS00LTEwIDE1LjMgMTUuMyAwIDAgMSA0LTEweiIvPjwvc3ZnPg==";
-                                    e.target.className = "w-10 h-10 text-gray-300";
+                                    e.target.src =
+                                      "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1nbG9iZSI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiLz48cGF0aCBkPSJNMiAxMmgyMCIvPjxwYXRoIGQ9Ik0xMiAyYTE1LjMgMTUuMyAwIDAgMSA0IDEwIDE1LjMgMTUuMyAwIDAgMS00IDEwIDE1LjMgMTUuMyAwIDAgMS00LTEwIDE1LjMgMTUuMyAwIDAgMSA0LTEweiIvPjwvc3ZnPg==";
+                                    e.target.className =
+                                      "w-10 h-10 text-gray-300";
                                   }}
                                 />
                               </div>
                               <div>
-                                <h4 className="text-xl font-bold text-white">{country}</h4>
+                                <h4 className="text-xl font-bold text-white">
+                                  {country}
+                                </h4>
                                 <p className="text-gray-400">
-                                  {products.filter(p => p.product.country === country).length} Products available
+                                  {
+                                    products.filter(
+                                      (p) => p.product.country === country
+                                    ).length
+                                  }{" "}
+                                  Products available
                                 </p>
                               </div>
                             </div>
@@ -312,47 +340,59 @@ export default function StorePage() {
                 )}
 
                 {/* Step 2: Carrier Selection */}
-                {selectedCountry && (!selectedCarrier || selectedCarrier ) && (
+                {selectedCountry && (!selectedCarrier || selectedCarrier) && (
                   <div className="pb-16">
-                    <h3 className="text-xl font-bold text-white mb-2">{selectedCountry}</h3>
+                    <h3 className="text-xl font-bold text-white mb-2">
+                      {selectedCountry}
+                    </h3>
                     <p className="text-gray-400 mb-6">Select a carrier</p>
-                    
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                       {availableCarriers.map((carrier) => (
                         <div
                           key={carrier}
-                          className={`bg-[#23293a] border rounded-lg p-4 cursor-pointer transition-colors ${selectedCarrier === carrier ? 'border-yellow-400 bg-[#2a3349]' : 'border-[#2a3349] hover:bg-[#2a3349]'}`}
+                          className={`bg-[#23293a] border rounded-lg p-4 cursor-pointer transition-colors ${
+                            selectedCarrier === carrier
+                              ? "border-yellow-400 bg-[#2a3349]"
+                              : "border-[#2a3349] hover:bg-[#2a3349]"
+                          }`}
                           onClick={() => setSelectedCarrier(carrier)}
                         >
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-[#181d28] border border-gray-700">
-                              {carrier === 'Verizon' && (
-                                <img 
-                                  src="https://logo.clearbit.com/verizon.com" 
-                                  alt="Verizon Logo" 
+                              {carrier === "Verizon" && (
+                                <img
+                                  src="https://logo.clearbit.com/verizon.com"
+                                  alt="Verizon Logo"
                                   className="w-8 h-8 object-contain"
                                   onError={(e) => {
                                     e.target.onerror = null;
-                                    e.target.src = "https://via.placeholder.com/40?text=V";
+                                    e.target.src =
+                                      "https://via.placeholder.com/40?text=V";
                                   }}
                                 />
                               )}
-                              {carrier === 'AT&T' && (
-                                <img 
-                                  src="https://logo.clearbit.com/att.com" 
-                                  alt="AT&T Logo" 
+                              {carrier === "AT&T" && (
+                                <img
+                                  src="https://logo.clearbit.com/att.com"
+                                  alt="AT&T Logo"
                                   className="w-8 h-8 object-contain"
                                   onError={(e) => {
                                     e.target.onerror = null;
-                                    e.target.src = "https://via.placeholder.com/40?text=A";
+                                    e.target.src =
+                                      "https://via.placeholder.com/40?text=A";
                                   }}
                                 />
                               )}
-                              {!['Verizon', 'AT&T'].includes(carrier) && (
-                                <span className="text-lg font-bold text-white">{carrier.charAt(0)}</span>
+                              {!["Verizon", "AT&T"].includes(carrier) && (
+                                <span className="text-lg font-bold text-white">
+                                  {carrier.charAt(0)}
+                                </span>
                               )}
                             </div>
-                            <h4 className="text-lg font-semibold text-white">{carrier}</h4>
+                            <h4 className="text-lg font-semibold text-white">
+                              {carrier}
+                            </h4>
                           </div>
                         </div>
                       ))}
@@ -372,7 +412,7 @@ export default function StorePage() {
                           {filteredProducts.length} products available
                         </p>
                       </div>
-                      
+
                       <div className="flex gap-3">
                         <input
                           type="text"
@@ -394,8 +434,19 @@ export default function StorePage() {
                             <option value="portsDesc">Available Ports ↓</option>
                           </select>
                           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M19 9l-7 7-7-7"
+                              ></path>
                             </svg>
                           </div>
                         </div>
@@ -407,32 +458,49 @@ export default function StorePage() {
                         </button>
                       </div>
                     </div>
-                    
+
                     {/* Products Table */}
                     <div className="bg-[#23293a]/50 rounded-xl overflow-hidden border border-[#2a3349]">
                       <table className="w-full">
                         <thead>
                           <tr className="bg-[#181d28]">
-                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-400">Product</th>
-                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-400">Available</th>
-                            <th className="px-4 py-3 text-center text-sm font-semibold text-gray-400">Daily</th>
-                            <th className="px-4 py-3 text-center text-sm font-semibold text-gray-400">Weekly</th>
-                            <th className="px-4 py-3 text-center text-sm font-semibold text-gray-400">Monthly</th>
-                            <th className="px-4 py-3 text-right text-sm font-semibold text-gray-400">Action</th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-400">
+                              Product
+                            </th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-400">
+                              Available
+                            </th>
+                            <th className="px-4 py-3 text-center text-sm font-semibold text-gray-400">
+                              Daily
+                            </th>
+                            <th className="px-4 py-3 text-center text-sm font-semibold text-gray-400">
+                              Weekly
+                            </th>
+                            <th className="px-4 py-3 text-center text-sm font-semibold text-gray-400">
+                              Monthly
+                            </th>
+                            <th className="px-4 py-3 text-right text-sm font-semibold text-gray-400">
+                              Action
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#2a3349]">
                           {filteredProducts.length === 0 ? (
                             <tr>
-                              <td colSpan="6" className="px-4 py-6 text-center text-gray-400">
+                              <td
+                                colSpan="6"
+                                className="px-4 py-6 text-center text-gray-400"
+                              >
                                 No products found matching your search.
                               </td>
                             </tr>
                           ) : (
                             filteredProducts.map((product) => (
-                              <tr 
-                                key={product.product._id} 
-                                className={`hover:bg-[#2a3349] transition-colors ${product.highlighted ? 'bg-[#2a3349]/50' : ''}`}
+                              <tr
+                                key={product.product._id}
+                                className={`hover:bg-[#2a3349] transition-colors ${
+                                  product.highlighted ? "bg-[#2a3349]/50" : ""
+                                }`}
                               >
                                 <td className="px-4 py-3">
                                   <div className="flex items-center gap-2">
@@ -470,8 +538,17 @@ export default function StorePage() {
                                       product.highlighted
                                         ? "bg-[#bf3c1f] hover:bg-[#ff7043]"
                                         : "bg-[#ff7043] hover:bg-[#bf3c1f]"
-                                    } transition-colors ${product.availableModems === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                    onClick={() => setBuyModal({ open: true, proxy: product.product })}
+                                    } transition-colors ${
+                                      product.availableModems === 0
+                                        ? "opacity-50 cursor-not-allowed"
+                                        : ""
+                                    }`}
+                                    onClick={() =>
+                                      setBuyModal({
+                                        open: true,
+                                        proxy: product.product,
+                                      })
+                                    }
                                     disabled={product.availableModems === 0}
                                   >
                                     Buy
@@ -512,171 +589,204 @@ export default function StorePage() {
         </a>
       </div>
       {/* Buy Modal */}
-     {buyModal.open && buyModal.proxy && (
-             <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-               <div className="bg-[#181d28] rounded-xl p-8 max-w-md w-full border border-[#23293a] shadow-2xl">
-                 {!showConfirmation ? (
-                   <>
-                     <h3 className="text-xl font-bold mb-4 text-yellow-400">
-                        Purchase Subscription
-                     </h3>
-                     <div className="flex flex-col gap-5 mb-6">
-                       <div>
-                         <p className="text-gray-300 mb-2">Select Duration Type:</p>
-                         <div className="flex flex-col gap-3">
-                           <label className="flex items-center gap-3 cursor-pointer">
-                             <input
-                               type="radio"
-                               name="duration"
-                               value="daily"
-                               checked={selectedDuration === "daily"}
-                               onChange={() => setSelectedDuration("daily")}
-                               className="accent-yellow-500"
-                             />
-                             <span className="font-semibold">Day(s)</span>
-                             <span className="ml-auto text-gray-400">
-                               ${buyModal.proxy?.pricing?.daily || "--"}/day
-                             </span>
-                           </label>
-                           <label className="flex items-center gap-3 cursor-pointer">
-                             <input
-                               type="radio"
-                               name="duration"
-                               value="weekly"
-                               checked={selectedDuration === "weekly"}
-                               onChange={() => setSelectedDuration("weekly")}
-                               className="accent-yellow-500"
-                             />
-                             <span className="font-semibold">Week(s)</span>
-                             <span className="ml-auto text-gray-400">
-                               ${buyModal.proxy?.pricing?.weekly || "--"}/week
-                             </span>
-                           </label>
-                           <label className="flex items-center gap-3 cursor-pointer">
-                             <input
-                               type="radio"
-                               name="duration"
-                               value="monthly"
-                               checked={selectedDuration === "monthly"}
-                               onChange={() => setSelectedDuration("monthly")}
-                               className="accent-yellow-500"
-                             />
-                             <span className="font-semibold">Month(s)</span>
-                             <span className="ml-auto text-gray-400">
-                               ${buyModal.proxy?.pricing?.monthly || "--"}/month
-                             </span>
-                           </label>
-                         </div>
-                       </div>
-                       
-                       {selectedDuration && (
-                         <div>
-                           <p className="text-gray-300 mb-2">Quantity:</p>
-                           <div className="flex items-center">
-                             <button 
-                               onClick={() => extensionQuantity > 1 && setExtensionQuantity(extensionQuantity - 1)}
-                               className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-l-md"
-                               type="button"
-                             >
-                               -
-                             </button>
-                             <input
-                               type="number"
-                               min="1"
-                               value={extensionQuantity}
-                               onChange={(e) => setExtensionQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                               className="bg-[#23293a] border-none text-center w-16 py-1 text-white"
-                             />
-                             <button 
-                               onClick={() => setExtensionQuantity(extensionQuantity + 1)}
-                               className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-r-md"
-                               type="button"
-                             >
-                               +
-                             </button>
-                             <div className="ml-4 text-gray-300">
-                               {selectedDuration === "daily" && `${extensionQuantity} day${extensionQuantity > 1 ? 's' : ''}`}
-                               {selectedDuration === "weekly" && `${extensionQuantity} week${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 7} days)`}
-                               {selectedDuration === "monthly" && `${extensionQuantity} month${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 30} days)`}
-                             </div>
-                           </div>
-                         </div>
-                       )}
-                     </div>
-                     <div className="flex gap-4 justify-end">
-                       <button
-                         onClick={() => setBuyModal({ open: false, proxy: null })}
-                         className="bg-gray-700 text-white px-4 py-2 rounded"
-                       >
-                         Cancel
-                       </button>
-                       <button
-                         onClick={handleProceedToBuy}
-                         className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
-                         disabled={!selectedDuration}
-                       >
-                         Proceed
-                       </button>
-                     </div>
-                   </>
-                 ) : (
-                   <>
-                     <h3 className="text-xl font-bold mb-4 text-yellow-400">
-                       Confirm Extension
-                     </h3>
-                     <div className="bg-[#23293a]/50 rounded-lg p-4 mb-6">
-                       <div className="flex justify-between mb-2">
-                         <span className="text-gray-300">Proxy:</span>
-                         <span className="font-semibold text-white">{buyModal.proxy.name}</span>
-                       </div>
-                       <div className="flex justify-between mb-2">
-                         <span className="text-gray-300">Current Expiry:</span>
-                         <span className="font-semibold text-white">
-                           {buyModal.proxy.expiry ? new Date(buyModal.proxy.expiry).toLocaleDateString() : 'N/A'}
-                         </span>
-                       </div>
-                       <div className="flex justify-between mb-2">
-                         <span className="text-gray-300">Extension:</span>
-                         <span className="font-semibold text-white">
-                           {selectedDuration === "daily" && `${extensionQuantity} day${extensionQuantity > 1 ? 's' : ''}`}
-                           {selectedDuration === "weekly" && `${extensionQuantity} week${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 7} days)`}
-                           {selectedDuration === "monthly" && `${extensionQuantity} month${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 30} days)`}
-                         </span>
-                       </div>
-                       <div className="flex justify-between mb-2">
-                         <span className="text-gray-300">New Expiry:</span>
-                         <span className="font-semibold text-green-400">
-                           {calculateNewExpiryDate()?.toLocaleDateString() || 'N/A'}
-                         </span>
-                       </div>
-                       <div className="flex justify-between pt-2 border-t border-gray-700 mt-2">
-                         <span className="text-gray-300">Total Price:</span>
-                         <span className="font-bold text-yellow-400">${calculateTotalPrice()}</span>
-                       </div>
-                     </div>
-                     <div className="flex gap-4 justify-end">
-                       <button
-                         onClick={() => setShowConfirmation(false)}
-                         className="bg-gray-700 text-white px-4 py-2 rounded"
-                       >
-                         Back
-                       </button>
-                       <button
-                         onClick={handleConfirmBuy}
-                         className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
-                         disabled={purchaseLoading}
-                       >
-                         {purchaseLoading ? (
-                           <FiLoader className="animate-spin inline-block mr-2" />
-                         ) : null}
-                         Confirm Purchase
-                       </button>
-                     </div>
-                   </>
-                 )}
-               </div>
-             </div>
-           )}
+      {buyModal.open && buyModal.proxy && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+          <div className="bg-[#181d28] rounded-xl p-8 max-w-md w-full border border-[#23293a] shadow-2xl">
+            {!showConfirmation ? (
+              <>
+                <h3 className="text-xl font-bold mb-4 text-yellow-400">
+                  Purchase Subscription
+                </h3>
+                <div className="flex flex-col gap-5 mb-6">
+                  <div>
+                    <p className="text-gray-300 mb-2">Select Duration Type:</p>
+                    <div className="flex flex-col gap-3">
+                      <label className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="duration"
+                          value="daily"
+                          checked={selectedDuration === "daily"}
+                          onChange={() => setSelectedDuration("daily")}
+                          className="accent-yellow-500"
+                        />
+                        <span className="font-semibold">Day(s)</span>
+                        <span className="ml-auto text-gray-400">
+                          ${buyModal.proxy?.pricing?.daily || "--"}/day
+                        </span>
+                      </label>
+                      <label className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="duration"
+                          value="weekly"
+                          checked={selectedDuration === "weekly"}
+                          onChange={() => setSelectedDuration("weekly")}
+                          className="accent-yellow-500"
+                        />
+                        <span className="font-semibold">Week(s)</span>
+                        <span className="ml-auto text-gray-400">
+                          ${buyModal.proxy?.pricing?.weekly || "--"}/week
+                        </span>
+                      </label>
+                      <label className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="duration"
+                          value="monthly"
+                          checked={selectedDuration === "monthly"}
+                          onChange={() => setSelectedDuration("monthly")}
+                          className="accent-yellow-500"
+                        />
+                        <span className="font-semibold">Month(s)</span>
+                        <span className="ml-auto text-gray-400">
+                          ${buyModal.proxy?.pricing?.monthly || "--"}/month
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {selectedDuration && (
+                    <div>
+                      <p className="text-gray-300 mb-2">Quantity:</p>
+                      <div className="flex items-center">
+                        <button
+                          onClick={() =>
+                            extensionQuantity > 1 &&
+                            setExtensionQuantity(extensionQuantity - 1)
+                          }
+                          className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-l-md"
+                          type="button"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          min="1"
+                          value={extensionQuantity}
+                          onChange={(e) =>
+                            setExtensionQuantity(
+                              Math.max(1, parseInt(e.target.value) || 1)
+                            )
+                          }
+                          className="bg-[#23293a] border-none text-center w-16 py-1 text-white"
+                        />
+                        <button
+                          onClick={() =>
+                            setExtensionQuantity(extensionQuantity + 1)
+                          }
+                          className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-r-md"
+                          type="button"
+                        >
+                          +
+                        </button>
+                        <div className="ml-4 text-gray-300">
+                          {selectedDuration === "daily" &&
+                            `${extensionQuantity} day${
+                              extensionQuantity > 1 ? "s" : ""
+                            }`}
+                          {selectedDuration === "weekly" &&
+                            `${extensionQuantity} week${
+                              extensionQuantity > 1 ? "s" : ""
+                            } (${extensionQuantity * 7} days)`}
+                          {selectedDuration === "monthly" &&
+                            `${extensionQuantity} month${
+                              extensionQuantity > 1 ? "s" : ""
+                            } (${extensionQuantity * 30} days)`}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="flex gap-4 justify-end">
+                  <button
+                    onClick={() => setBuyModal({ open: false, proxy: null })}
+                    className="bg-gray-700 text-white px-4 py-2 rounded"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleProceedToBuy}
+                    className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
+                    disabled={!selectedDuration}
+                  >
+                    Proceed
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="text-xl font-bold mb-4 text-yellow-400">
+                  Confirm Extension
+                </h3>
+                <div className="bg-[#23293a]/50 rounded-lg p-4 mb-6">
+                  <div className="flex justify-between mb-2">
+                    <span className="text-gray-300">Proxy:</span>
+                    <span className="font-semibold text-white">
+                      {buyModal.proxy.name}
+                    </span>
+                  </div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-gray-300">Current Expiry:</span>
+                    <span className="font-semibold text-white">
+                      {buyModal.proxy.expiry
+                        ? new Date(buyModal.proxy.expiry).toLocaleDateString()
+                        : "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-gray-300">Extension:</span>
+                    <span className="font-semibold text-white">
+                      {selectedDuration === "daily" &&
+                        `${extensionQuantity} day${
+                          extensionQuantity > 1 ? "s" : ""
+                        }`}
+                      {selectedDuration === "weekly" &&
+                        `${extensionQuantity} week${
+                          extensionQuantity > 1 ? "s" : ""
+                        } (${extensionQuantity * 7} days)`}
+                      {selectedDuration === "monthly" &&
+                        `${extensionQuantity} month${
+                          extensionQuantity > 1 ? "s" : ""
+                        } (${extensionQuantity * 30} days)`}
+                    </span>
+                  </div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-gray-300">New Expiry:</span>
+                    <span className="font-semibold text-green-400">
+                      {calculateNewExpiryDate()?.toLocaleDateString() || "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-gray-700 mt-2">
+                    <span className="text-gray-300">Total Price:</span>
+                    <span className="font-bold text-yellow-400">
+                      ${calculateTotalPrice()}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex gap-4 justify-end">
+                  <button
+                    onClick={() => setShowConfirmation(false)}
+                    className="bg-gray-700 text-white px-4 py-2 rounded"
+                  >
+                    Back
+                  </button>
+                  <button
+                    onClick={handleConfirmBuy}
+                    className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold"
+                    disabled={purchaseLoading}
+                  >
+                    {purchaseLoading ? (
+                      <FiLoader className="animate-spin inline-block mr-2" />
+                    ) : null}
+                    Confirm Purchase
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {/* Toast Notification */}
       {showToast && error && (
         <div className="fixed bottom-5 right-5 z-50 bg-red-600 text-white px-6 py-3 rounded-lg shadow-2xl animate-fade-in-out pointer-events-none min-w-[220px] flex items-center justify-center">

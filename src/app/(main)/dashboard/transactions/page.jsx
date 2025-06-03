@@ -59,13 +59,17 @@ export default function BillingPage() {
   // When timer goes to 0, call status once again
   useEffect(() => {
     console.log("user", user);
-    let isMounted = true;  // Add mounted flag
+    let isMounted = true; // Add mounted flag
 
     async function checkStatus() {
-      if ((statusType === "payment" && status?.result?.expiration_estimate_date) || user?.paymentId) {
+      if (
+        (statusType === "payment" &&
+          status?.result?.expiration_estimate_date) ||
+        user?.paymentId
+      ) {
         try {
           const res = await getSubscriptionStatus();
-          if (!isMounted) return;  // Don't update state if component unmounted
+          if (!isMounted) return; // Don't update state if component unmounted
 
           if (res?.data?.type === "payment-completed") {
             setConfirmationType("success");
@@ -92,10 +96,10 @@ export default function BillingPage() {
 
     // Cleanup function
     return () => {
-      isMounted = false;  // Set flag to false when component unmounts
+      isMounted = false; // Set flag to false when component unmounts
       clearInterval(interval);
     };
-  }, [statusType, user]);  // Remove status from dependencies
+  }, [statusType, user]); // Remove status from dependencies
 
   // Fetch deposits and transactions
   useEffect(() => {
@@ -411,8 +415,9 @@ export default function BillingPage() {
             onClick={() => {
               if (statusType !== "payment") setShowDepositModal(true);
             }}
-            className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${statusType === "payment" ? "opacity-50 cursor-not-allowed" : ""
-              }`}
+            className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${
+              statusType === "payment" ? "opacity-50 cursor-not-allowed" : ""
+            }`}
             disabled={statusType === "payment"}
           >
             Deposit Funds
@@ -554,7 +559,13 @@ export default function BillingPage() {
                           </>
                         )}
                       </td>
-                      <td className={`px-4 py-2 text-xs ${item.status === "finished" ? "text-green-500" : "text-red-500"}`}>
+                      <td
+                        className={`px-4 py-2 text-xs ${
+                          item.status === "finished"
+                            ? "text-green-500"
+                            : "text-red-500"
+                        }`}
+                      >
                         {item.status.toUpperCase()}
                       </td>
                     </tr>
@@ -600,10 +611,11 @@ export default function BillingPage() {
                     <button
                       key={amount}
                       onClick={() => setDepositAmount(amount.toString())}
-                      className={`px-4 py-3 rounded-lg border transition-colors ${depositAmount === amount.toString()
-                        ? "bg-[#ff7043] text-white border-[#ff7043]"
-                        : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
-                        }`}
+                      className={`px-4 py-3 rounded-lg border transition-colors ${
+                        depositAmount === amount.toString()
+                          ? "bg-[#ff7043] text-white border-[#ff7043]"
+                          : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
+                      }`}
                     >
                       ${amount}
                     </button>
