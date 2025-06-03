@@ -1556,8 +1556,8 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
           <label className="block text-gray-400 mb-1">OS</label>
           <select
             className="w-full px-3 py-2 rounded bg-[#23293a] border border-[#353a4d] text-white focus:outline-none"
-            value={OS}
-            onChange={(e) => setOS(e.target.value)}
+            // value={OS}
+            // onChange={(e) => setOS(e.target.value)}
           >
             <option value="Windows">Windows</option>
             <option value="Linux">Linux</option>
