@@ -14,183 +14,168 @@ import {
 import { resetModemByUsb } from "@/lib/api-clients/admin";
 import { FiLoader } from "react-icons/fi";
 
-const RotationTimerModal = ({
-  proxy,
-  step,
-  loading,
-  error,
-  onClose,
-  onConfirm,
-}) => {
+const RotationTimerModal = ({ proxy, loading, error, onClose, onConfirm }) => {
   const [rotationTime, setRotationTime] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onConfirm(rotationTime);
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await onConfirm(rotationTime);
+      setSuccess(true);
+      // Auto-close after 2 seconds on success
+      setTimeout(() => {
+        onClose();
+      }, 2000);
+    } catch (err) {
+      console.error("Failed to set rotation timer:", err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (!proxy) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
-        {step === 1 && (
-          <>
-            <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
-              <h3 className="text-xl font-bold text-white">
-                Set IP Rotation Timer
-              </h3>
-              <button
-                onClick={onClose}
-                className="text-gray-400 hover:text-white"
-              >
+        <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
+          <h3 className="text-xl font-bold text-white">
+            Set IP Rotation Timer
+          </h3>
+          <button
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="text-gray-400 hover:text-white disabled:opacity-50"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div className="mb-6">
+          <p className="text-gray-300 mb-4">
+            Set automatic IP rotation for:{" "}
+            <span className="font-semibold text-white">
+              {proxy.name || proxy.modemId?.nick || "Proxy"}
+            </span>
+          </p>
+
+          <form onSubmit={handleSubmit}>
+            <div className="mb-6">
+              <label className="block text-gray-300 mb-2">
+                Rotation Interval (minutes)
+              </label>
+              <div className="flex items-center gap-4">
+                <input
+                  type="range"
+                  min="0"
+                  max="60"
+                  step="1"
+                  value={rotationTime}
+                  onChange={(e) => setRotationTime(parseInt(e.target.value))}
+                  className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                  disabled={isSubmitting}
+                />
+                <span className="bg-[#23293a] px-3 py-2 rounded-md text-white min-w-[70px] text-center">
+                  {rotationTime === 0 ? "Off" : `${rotationTime}m`}
+                </span>
+              </div>
+              <p className="text-gray-400 text-sm mt-2">
+                {rotationTime === 0
+                  ? "Automatic rotation will be disabled"
+                  : `IP will rotate every ${rotationTime} minute${
+                      rotationTime === 1 ? "" : "s"
+                    }`}
+              </p>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-900/30 border border-red-700 rounded-md text-red-300 text-sm">
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div className="mb-4 p-3 bg-green-900/30 border border-green-700 rounded-md text-green-300 text-sm flex items-center gap-2">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+                  className="h-5 w-5"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
                 >
                   <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
+                    fillRule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                    clipRule="evenodd"
                   />
                 </svg>
+                Rotation timer{" "}
+                {rotationTime === 0 ? "disabled" : "set successfully"}!
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? (
+                  <>
+                    <svg
+                      className="animate-spin h-4 w-4"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Saving...
+                  </>
+                ) : (
+                  "Save Settings"
+                )}
               </button>
             </div>
-
-            <div className="mb-6">
-              <p className="text-gray-300 mb-4">
-                Set automatic IP rotation timer for proxy:{" "}
-                <span className="font-semibold text-white">{proxy.name}</span>
-              </p>
-
-              <form onSubmit={handleSubmit}>
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    Rotation Interval (minutes)
-                  </label>
-                  <div className="flex items-center">
-                    <input
-                      type="range"
-                      min="0"
-                      max="60"
-                      step="1"
-                      value={rotationTime}
-                      onChange={(e) =>
-                        setRotationTime(parseInt(e.target.value))
-                      }
-                      className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
-                    />
-                    <span className="ml-4 bg-[#23293a] px-3 py-2 rounded-md text-white min-w-[60px] text-center">
-                      {rotationTime === 0 ? "Off" : `${rotationTime}m`}
-                    </span>
-                  </div>
-                  <p className="text-gray-400 text-sm mt-2">
-                    {rotationTime === 0
-                      ? "Automatic rotation is disabled"
-                      : `IP will rotate every ${rotationTime} minute${
-                          rotationTime === 1 ? "" : "s"
-                        }`}
-                  </p>
-                </div>
-
-                {error && (
-                  <div className="mb-4 p-3 bg-red-900/30 border border-red-700 rounded-md text-red-300">
-                    {error}
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-3 mt-6">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center"
-                  >
-                    Apply Settings
-                  </button>
-                </div>
-              </form>
-            </div>
-          </>
-        )}
-
-        {step === 2 && (
-          <div className="p-6 flex flex-col items-center">
-            <div className="mb-4">
-              <svg
-                className="animate-spin h-10 w-10 text-blue-500"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                ></path>
-              </svg>
-            </div>
-            <p className="text-white text-lg font-medium mb-2">
-              Setting rotation timer...
-            </p>
-            <p className="text-gray-400 text-center">
-              Please wait while we configure your proxy settings.
-            </p>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="p-6 flex flex-col items-center">
-            <div className="mb-4 text-green-500">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-16 w-16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
-            </div>
-            <p className="text-white text-lg font-medium mb-2">
-              Rotation timer{" "}
-              {rotationTime === 0 ? "disabled" : "set successfully"}!
-            </p>
-            <p className="text-gray-400 text-center mb-6">
-              {rotationTime === 0
-                ? "Automatic IP rotation has been turned off."
-                : `Your proxy IP will now rotate every ${rotationTime} minute${
-                    rotationTime === 1 ? "" : "s"
-                  }.`}
-            </p>
-            <button
-              onClick={onClose}
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-            >
-              Close
-            </button>
-          </div>
-        )}
+          </form>
+        </div>
       </div>
     </div>
   );
@@ -223,8 +208,6 @@ export default function ProxiesPage() {
   const [usbResetError, setUsbResetError] = useState(null);
   const [showNickname, setShowNickname] = useState({});
   const [rotationTimerProxy, setRotationTimerProxy] = useState(null);
-  const [rotationTimerStep, setRotationTimerStep] = useState(0);
-  const [rotationTimerLoading, setRotationTimerLoading] = useState(false);
   const [rotationTimerError, setRotationTimerError] = useState(null);
 
   useEffect(() => {
@@ -451,38 +434,40 @@ export default function ProxiesPage() {
   };
 
   const confirmRotationTimer = async (rotationTime) => {
-    if (rotationTimerStep === 1) {
-      setRotationTimerStep(2);
-      setRotationTimerLoading(true);
-      try {
-        const response = await fetch("/api/proxies/rotation-timer", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            id: rotationTimerProxy._id,
-            IMEI: rotationTimerProxy.modemId.imei,
-            name:
-              rotationTimerProxy.modemName || rotationTimerProxy.modemId.nick,
-            rotationTime: rotationTime,
-          }),
-        });
+    try {
+      const response = await fetch("/api/proxies/rotation-timer", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: rotationTimerProxy._id,
+          IMEI: rotationTimerProxy.modemId?.imei,
+          name:
+            rotationTimerProxy.modemName || rotationTimerProxy.modemId?.nick,
+          rotationTime: rotationTime,
+        }),
+      });
 
-        const data = await response.json();
+      const data = await response.json();
 
-        if (!response.ok) {
-          throw new Error(data.message || "Failed to set rotation timer");
-        }
-
-        // Success - keep modal open to show success message
-        setRotationTimerStep(3);
-      } catch (error) {
-        setRotationTimerError(error.message);
-        setRotationTimerStep(1);
-      } finally {
-        setRotationTimerLoading(false);
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to set rotation timer");
       }
+
+      // Update the local state to reflect the change
+      setProxies((prevProxies) =>
+        prevProxies.map((p) =>
+          p._id === rotationTimerProxy._id
+            ? { ...p, rotationTimer: rotationTime }
+            : p
+        )
+      );
+
+      return data;
+    } catch (error) {
+      console.error("Rotation timer error:", error);
+      throw error; // Re-throw to be handled by the modal
     }
   };
 
@@ -914,6 +899,32 @@ export default function ProxiesPage() {
                         >
                           Extend
                         </button>
+
+                        <button
+                          className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
+                          style={{
+                            minWidth: 0,
+                            width: "auto",
+                            maxWidth: "160px",
+                          }}
+                          onClick={() => setResetIpProxy(proxy)}
+                        >
+                          Reset
+                        </button>
+                        <button
+                          className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
+                          style={{
+                            minWidth: 0,
+                            width: "auto",
+                            maxWidth: "160px",
+                          }}
+                          onClick={() => {
+                            setRotationTimerError(null);
+                            setRotationTimerProxy(proxy);
+                          }}
+                        >
+                          Auto Rotate
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -1130,10 +1141,10 @@ export default function ProxiesPage() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
               <h3 className="text-xl font-bold mb-4 text-purple-400">
-                Rotate IP
+                Reset IP
               </h3>
               <p className="text-gray-300 mb-4">
-                Are you sure you want to rotate the IP for this proxy?
+                Are you sure you want to reset the IP for this proxy?
               </p>
               <ResetIpForm
                 proxy={resetIpProxy}
@@ -1418,13 +1429,10 @@ export default function ProxiesPage() {
         {rotationTimerProxy && (
           <RotationTimerModal
             proxy={rotationTimerProxy}
-            step={rotationTimerStep}
-            loading={rotationTimerLoading}
+            loading={false}
             error={rotationTimerError}
             onClose={() => {
               setRotationTimerProxy(null);
-              setRotationTimerStep(0);
-              setRotationTimerLoading(false);
               setRotationTimerError(null);
             }}
             onConfirm={confirmRotationTimer}
@@ -1460,6 +1468,7 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
   const [newIp, setNewIp] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [OS, setOS] = useState(proxy.OS || "");
 
   const handleAddIp = () => {
     if (newIp && !whitelist.includes(newIp)) {
@@ -1487,9 +1496,9 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
         socks_port: proxy.portSocks5,
         proxy_password: password,
         white_list: whitelist,
-        OS: proxy.OS,
+        OS: OS,
       };
-      console.log("data", data);
+
       await updateProxy(data);
       if (onUpdated) onUpdated();
       onClose();
@@ -1552,16 +1561,26 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
             </span>
           ))}
         </div>
-        <div>
-          <label className="block text-gray-400 mb-1">OS</label>
+        <div className="relative">
+          <label className="block text-gray-400 mb-2 font-medium">
+            OS Spoofing
+          </label>
           <select
-            className="w-full px-3 py-2 rounded bg-[#23293a] border border-[#353a4d] text-white focus:outline-none"
-            // value={OS}
-            // onChange={(e) => setOS(e.target.value)}
+            name="OS"
+            defaultValue={OS || ""}
+            className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+            onChange={(e) => setOS(e.target.value)}
           >
-            <option value="Windows">Windows</option>
-            <option value="Linux">Linux</option>
-            <option value="Mac">Mac</option>
+            <option value="">No spoofing</option>
+            <option value="android:1">Android, p0f compliant but slow</option>
+            <option value="android:3">Real Android, almost like Linux</option>
+            <option value="macosx:3">MacOSX:3</option>
+            <option value="macosx:4">
+              Real MacOSX 12.6 / iPhone 13 Pro Max
+            </option>
+            <option value="ios:1">iOS:1, p0f compliant</option>
+            <option value="ios:2">iOS:2, real iPhone</option>
+            <option value="windows:1">Real Windows 10</option>
           </select>
         </div>
       </div>
@@ -1598,6 +1617,7 @@ function ResetIpForm({ proxy, onClose, onReset }) {
     try {
       const imei = proxy.modemId?.imei || proxy.IMEI || proxy.imei;
       const res = await resetProxy(imei);
+      console.log("res", res);
       if (res.success) {
         setSuccess("IP reset successfully!");
         onClose();

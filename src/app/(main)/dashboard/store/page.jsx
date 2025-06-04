@@ -304,17 +304,19 @@ export default function StorePage() {
                             onClick={() => setSelectedCountry(country)}
                           >
                             <div className="flex items-center gap-4">
-                              <div className="w-16 h-16 rounded-lg overflow-hidden flex items-center justify-center bg-[#181d28] border border-gray-700">
+                              <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-[#181d28] border border-gray-700 shadow-sm">
                                 <img
-                                  src={`https://flagcdn.com/w160/${countryCode}.png`}
+                                  src={`https://flagcdn.com/w320/${countryCode}.png`}
                                   alt={`${country} Flag`}
-                                  className="w-16 h-auto"
+                                  className="w-full h-full object-cover"
                                   onError={(e) => {
                                     e.target.onerror = null;
-                                    e.target.src =
-                                      "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1nbG9iZSI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiLz48cGF0aCBkPSJNMiAxMmgyMCIvPjxwYXRoIGQ9Ik0xMiAyYTE1LjMgMTUuMyAwIDAgMSA0IDEwIDE1LjMgMTUuMyAwIDAgMS00IDEwIDE1LjMgMTUuMyAwIDAgMS00LTEwIDE1LjMgMTUuMyAwIDAgMSA0LTEweiIvPjwvc3ZnPg==";
-                                    e.target.className =
-                                      "w-10 h-10 text-gray-300";
+                                    e.target.src = `https://flagcdn.com/w320/${countryCode}.png`; // Try one more time with original source
+                                    setTimeout(() => {
+                                      if (e.target.naturalWidth === 0) {
+                                        e.target.src = `https://www.countryflags.io/${countryCode}/flat/256.png`;
+                                      }
+                                    }, 100);
                                   }}
                                 />
                               </div>
@@ -515,7 +517,7 @@ export default function StorePage() {
                                   </div>
                                 </td>
                                 <td className="px-4 py-3 text-gray-300">
-                                  {product.availableModems}
+                                  {product.product.availablePorts || "--"}
                                 </td>
                                 <td className="px-4 py-3 text-center">
                                   <span className="text-yellow-400 font-semibold">
@@ -539,7 +541,7 @@ export default function StorePage() {
                                         ? "bg-[#bf3c1f] hover:bg-[#ff7043]"
                                         : "bg-[#ff7043] hover:bg-[#bf3c1f]"
                                     } transition-colors ${
-                                      product.availableModems === 0
+                                      product.availablePorts === 0
                                         ? "opacity-50 cursor-not-allowed"
                                         : ""
                                     }`}
@@ -549,7 +551,7 @@ export default function StorePage() {
                                         proxy: product.product,
                                       })
                                     }
-                                    disabled={product.availableModems === 0}
+                                    disabled={product.availablePorts === 0}
                                   >
                                     Buy
                                   </button>
