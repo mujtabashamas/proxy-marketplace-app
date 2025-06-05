@@ -341,6 +341,8 @@ export default function StorePage() {
                   </div>
                 )}
 
+                <div className="h-1 bg-gray-500 my-6"></div>
+
                 {/* Step 2: Carrier Selection */}
                 {selectedCountry && (!selectedCarrier || selectedCarrier) && (
                   <div className="pb-16">
@@ -402,6 +404,7 @@ export default function StorePage() {
                   </div>
                 )}
 
+                <div className="h-1 bg-gray-500 my-6"></div>
                 {/* Step 3: Products Table */}
                 {selectedCountry && selectedCarrier && (
                   <div>

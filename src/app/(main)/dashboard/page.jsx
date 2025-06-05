@@ -470,7 +470,7 @@ export default function AnalyticsPage() {
             <span className="text-gray-400">Active Proxies</span>
           </div>
           <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
-            <span className="text-[#ff7043] font-bold text-lg">Billing</span>
+            <span className="text-[#ff7043] font-bold text-lg">Balance</span>
             <span className="text-3xl font-bold">
               {billingLoading ? (
                 <svg

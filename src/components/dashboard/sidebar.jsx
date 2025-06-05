@@ -47,7 +47,10 @@ export default function Sidebar() {
     const fetchBalance = async () => {
       try {
         const data = await getBalance();
-        setBalanceData({ balance: data.data.balance, loading: false });
+        setBalanceData({
+          balance: Math.round(Number(data.data.balance)),
+          loading: false,
+        });
       } catch (error) {
         console.error("Failed to fetch balance:", error);
         setBalanceData({ balance: 0, loading: false });
@@ -121,7 +124,7 @@ export default function Sidebar() {
               </div>
             ) : (
               <p className="text-white font-semibold">
-                {showBalance ? `$${balanceData.balance.toFixed(2)}` : "•••••"}
+                {showBalance ? `$${balanceData.balance.toFixed(0)}` : "•••••"}
               </p>
             )}
           </div>
