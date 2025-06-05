@@ -179,6 +179,9 @@ export default function AdminUserPage() {
     setLoading(true);
     try {
       const res = await resetModemByUsb({ imei: modem.imei });
+      if (res.data.message) {
+        toast.success(res.data.message);
+      }
       if (res.data) {
         toast.success(res.message || "Modem reset by USB successfully");
       }

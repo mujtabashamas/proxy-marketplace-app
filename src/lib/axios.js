@@ -14,7 +14,7 @@ const privateAxios = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  withCredentials: true, // Important for handling cookies
+  withCredentials: true,
 });
 
 export { publicAxios, privateAxios };

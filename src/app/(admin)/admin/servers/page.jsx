@@ -167,7 +167,17 @@ export default function AdminUserPage() {
     setLoading(true);
     try {
       if (editServer) {
-        const res = await updateAdminServer({ id: editServer._id, ...form });
+        const data = {
+          id: editServer._id,
+          name: form.name,
+          nickname: form.nickname,
+          url: form.url,
+          ip: form.ip,
+          username: form.username,
+          password: form.password,
+        };
+        console.log(data);
+        const res = await updateAdminServer(data);
         if (res.error) {
           toast.error(res.message || "Failed to update server");
           setShowForm(false);
@@ -360,7 +370,7 @@ export default function AdminUserPage() {
           initial={editServer}
           onSave={handleSave}
           onCancel={() => setShowForm(false)}
-          onlyFields={["name", "url", "ip", "username", "password"]}
+          onlyFields={["name", "url", "nickname", "ip", "username", "password"]}
           loading={buttonLoading}
         />
       </Modal>
@@ -496,7 +506,7 @@ export default function AdminUserPage() {
                       <input
                         type="number"
                         name="bandwidthlimin"
-                        defaultValue={0}
+                        defaultValue={editBandwidth.settings.uploadSpeed}
                         min="0"
                         className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
                         required
@@ -514,7 +524,7 @@ export default function AdminUserPage() {
                       <input
                         type="number"
                         name="bandwidthlimout"
-                        defaultValue={0}
+                        defaultValue={editBandwidth.settings.downloadSpeed}
                         min="0"
                         className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
                         required
@@ -531,7 +541,7 @@ export default function AdminUserPage() {
                     <div className="relative">
                       <select
                         name="QUOTA_TYPE"
-                        defaultValue={editBandwidth?.quotaType}
+                        defaultValue={editBandwidth?.settings.quotaType}
                         className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
                         required
                       >
@@ -550,7 +560,7 @@ export default function AdminUserPage() {
                       <input
                         type="number"
                         name="bw_quota"
-                        defaultValue={0}
+                        defaultValue={editBandwidth?.settings.bw_quota}
                         min="0"
                         className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
                         required
