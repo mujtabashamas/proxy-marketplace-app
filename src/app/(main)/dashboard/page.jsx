@@ -74,9 +74,8 @@ const TransactionChart = ({ transactions }) => {
     transactions.forEach((transaction) => {
       if (transaction.type === "purchase" && transaction.amount) {
         const date = new Date(transaction.createdAt);
-        const monthYear = `${
-          monthNames[date.getMonth()]
-        } ${date.getFullYear()}`;
+        const monthYear = `${monthNames[date.getMonth()]
+          } ${date.getFullYear()}`;
 
         if (monthlyData.hasOwnProperty(monthYear)) {
           monthlyData[monthYear] += transaction.amount;
@@ -256,7 +255,7 @@ export default function AnalyticsPage() {
   useEffect(() => {
     setBillingLoading(true);
     getBalance()
-      .then((res) => setBalance(res.data.balance))
+      .then((res) => setBalance(parseInt(res.data.balance)))
       .catch(() => setBalance(null));
     getDeposits()
       .then((res) => {
@@ -613,11 +612,10 @@ export default function AnalyticsPage() {
                     <button
                       key={amount}
                       onClick={() => setDepositAmount(amount.toString())}
-                      className={`px-4 py-3 rounded-lg border transition-colors ${
-                        depositAmount === amount.toString()
+                      className={`px-4 py-3 rounded-lg border transition-colors ${depositAmount === amount.toString()
                           ? "bg-[#ff7043] text-white border-[#ff7043]"
                           : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
-                      }`}
+                        }`}
                     >
                       ${amount}
                     </button>

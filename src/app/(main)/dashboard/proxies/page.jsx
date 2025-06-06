@@ -8,6 +8,7 @@ import {
   getProxyInfo,
   updateProxy,
   resetProxy,
+  confirmRotationTimer,
   updateSubscription,
 } from "@/lib/api-clients/proxies";
 
@@ -100,9 +101,8 @@ const RotationTimerModal = ({ proxy, loading, error, onClose, onConfirm }) => {
               <p className="text-gray-400 text-sm mt-2">
                 {rotationTime === 0
                   ? "Automatic rotation will be disabled"
-                  : `IP will rotate every ${rotationTime} minute${
-                      rotationTime === 1 ? "" : "s"
-                    }`}
+                  : `IP will rotate every ${rotationTime} minute${rotationTime === 1 ? "" : "s"
+                  }`}
               </p>
             </div>
 
@@ -435,36 +435,23 @@ export default function ProxiesPage() {
 
   const confirmRotationTimer = async (rotationTime) => {
     try {
-      const response = await fetch("/api/proxies/rotation-timer", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          id: rotationTimerProxy._id,
-          IMEI: rotationTimerProxy.modemId?.imei,
-          name:
-            rotationTimerProxy.modemName || rotationTimerProxy.modemId?.nick,
-          rotationTime: rotationTime,
-        }),
-      });
+      alert("Theres a bug in here will fix next release");
+      // const response = await confirmRotationTimer(rotationTimerProxy, rotationTime);
 
-      const data = await response.json();
+      // if (response.error) {
+      //   throw new Error(response.error || "Failed to set rotation timer");
+      // }
 
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to set rotation timer");
-      }
+      // // Update the local state to reflect the change
+      // setProxies((prevProxies) =>
+      //   prevProxies.map((p) =>
+      //     p._id === rotationTimerProxy._id
+      //       ? { ...p, rotationTimer: rotationTime }
+      //       : p
+      //   )
+      // );
 
-      // Update the local state to reflect the change
-      setProxies((prevProxies) =>
-        prevProxies.map((p) =>
-          p._id === rotationTimerProxy._id
-            ? { ...p, rotationTimer: rotationTime }
-            : p
-        )
-      );
-
-      return data;
+      // return response;
     } catch (error) {
       console.error("Rotation timer error:", error);
       throw error; // Re-throw to be handled by the modal
@@ -867,9 +854,9 @@ export default function ProxiesPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {proxy.expiry
                           ? new Date(proxy.expiry).toLocaleString("en-US", {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            })
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })
                           : "--"}
                       </td>
 
@@ -1140,7 +1127,7 @@ export default function ProxiesPage() {
         {resetIpProxy && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
-              <h3 className="text-xl font-bold mb-4 text-purple-400">
+              <h3 className="text-xl font-bold mb-4 text-yellow-400">
                 Reset IP
               </h3>
               <p className="text-gray-300 mb-4">
@@ -1254,16 +1241,13 @@ export default function ProxiesPage() {
                           </button>
                           <div className="ml-4 text-gray-300">
                             {selectedDuration === "daily" &&
-                              `${extensionQuantity} day${
-                                extensionQuantity > 1 ? "s" : ""
+                              `${extensionQuantity} day${extensionQuantity > 1 ? "s" : ""
                               }`}
                             {selectedDuration === "weekly" &&
-                              `${extensionQuantity} week${
-                                extensionQuantity > 1 ? "s" : ""
+                              `${extensionQuantity} week${extensionQuantity > 1 ? "s" : ""
                               } (${extensionQuantity * 7} days)`}
                             {selectedDuration === "monthly" &&
-                              `${extensionQuantity} month${
-                                extensionQuantity > 1 ? "s" : ""
+                              `${extensionQuantity} month${extensionQuantity > 1 ? "s" : ""
                               } (${extensionQuantity * 30} days)`}
                           </div>
                         </div>
@@ -1310,16 +1294,13 @@ export default function ProxiesPage() {
                       <span className="text-gray-300">Extension:</span>
                       <span className="font-semibold text-white">
                         {selectedDuration === "daily" &&
-                          `${extensionQuantity} day${
-                            extensionQuantity > 1 ? "s" : ""
+                          `${extensionQuantity} day${extensionQuantity > 1 ? "s" : ""
                           }`}
                         {selectedDuration === "weekly" &&
-                          `${extensionQuantity} week${
-                            extensionQuantity > 1 ? "s" : ""
+                          `${extensionQuantity} week${extensionQuantity > 1 ? "s" : ""
                           } (${extensionQuantity * 7} days)`}
                         {selectedDuration === "monthly" &&
-                          `${extensionQuantity} month${
-                            extensionQuantity > 1 ? "s" : ""
+                          `${extensionQuantity} month${extensionQuantity > 1 ? "s" : ""
                           } (${extensionQuantity * 30} days)`}
                       </span>
                     </div>
@@ -1649,7 +1630,7 @@ function ResetIpForm({ proxy, onClose, onReset }) {
         </button>
         <button
           onClick={handleReset}
-          className="bg-purple-700 text-white px-4 py-2 rounded hover:bg-purple-800"
+          className="bg-yellow-700 text-white px-4 py-2 rounded hover:bg-yellow-800"
           disabled={loading}
         >
           {loading ? "Resetting..." : "Reset IP"}

@@ -78,7 +78,7 @@ export default function AdminUserTable({
                 {u.isSubscribed ? "Yes" : "No"}
               </td>
               <td className="px-6 py-3 whitespace-nowrap align-middle">
-                {u.balance ? `${u.balance} USD` : "0 USD"}
+                {u.balance ? `${Math.round(Number(u.balance))} USD` : "0 USD"}
               </td>
 
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">

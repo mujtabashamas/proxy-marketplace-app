@@ -415,9 +415,8 @@ export default function BillingPage() {
             onClick={() => {
               if (statusType !== "payment") setShowDepositModal(true);
             }}
-            className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${
-              statusType === "payment" ? "opacity-50 cursor-not-allowed" : ""
-            }`}
+            className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${statusType === "payment" ? "opacity-50 cursor-not-allowed" : ""
+              }`}
             disabled={statusType === "payment"}
           >
             Deposit Funds
@@ -429,7 +428,7 @@ export default function BillingPage() {
             <span className="text-[#ff7043] font-bold text-lg">
               Current Balance
             </span>
-            <span className="text-3xl font-bold">{user?.balance || 0} USD</span>
+            <span className="text-3xl font-bold">{parseInt(user?.balance) || 0} USD</span>
             <span className="text-gray-400">Available Funds</span>
           </div>
           <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
@@ -495,7 +494,7 @@ export default function BillingPage() {
                           : "--"}
                       </td>
                       <td className="px-4 py-2 font-semibold capitalize whitespace-nowrap">
-                        {item.type ? item.type : item._type || "-"}
+                        {item.type ? item.type + " (" + item.notes + ")" : item._type || "-"}
                       </td>
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
                         {item.amount ?? item.price ?? "--"}{" "}
@@ -560,11 +559,10 @@ export default function BillingPage() {
                         )}
                       </td>
                       <td
-                        className={`px-4 py-2 text-xs ${
-                          item.status === "finished"
-                            ? "text-green-500"
-                            : "text-red-500"
-                        }`}
+                        className={`px-4 py-2 text-xs ${item.status === "finished" || item.status === "success"
+                          ? "text-green-500"
+                          : "text-red-500"
+                          }`}
                       >
                         {item.status.toUpperCase()}
                       </td>
@@ -611,11 +609,10 @@ export default function BillingPage() {
                     <button
                       key={amount}
                       onClick={() => setDepositAmount(amount.toString())}
-                      className={`px-4 py-3 rounded-lg border transition-colors ${
-                        depositAmount === amount.toString()
-                          ? "bg-[#ff7043] text-white border-[#ff7043]"
-                          : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
-                      }`}
+                      className={`px-4 py-3 rounded-lg border transition-colors ${depositAmount === amount.toString()
+                        ? "bg-[#ff7043] text-white border-[#ff7043]"
+                        : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
+                        }`}
                     >
                       ${amount}
                     </button>

@@ -119,9 +119,10 @@ export default function AdminPortsPage() {
         setSelectedServer(serverId);
       }
 
-      const response = await fetch("/api/admin/server");
-      const data = await response.json();
-      setServers(data?.data || []);
+      const response = await getAdminServers();
+      if (response?.data && response.data.length > 0) {
+        setServers(response.data);
+      }
     } catch (e) {
       console.error("Failed to load servers:", e);
     }
