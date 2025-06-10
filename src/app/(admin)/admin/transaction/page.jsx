@@ -186,8 +186,6 @@ export default function TransactionsPage() {
               <option value="purchase">Purchase</option>
               <option value="extend">Extend</option>
               <option value="refund">Refund</option>
-              <option value="Credit Added">Credit Added</option>
-              <option value="Credit Removed">Credit Removed</option>
             </select>
           </div>
         </div>
@@ -208,6 +206,7 @@ export default function TransactionsPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Amount
                 </th>
+
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Status
                 </th>
@@ -246,6 +245,7 @@ export default function TransactionsPage() {
                       {tx.currency || "USD"}
                     </div>
                   </td>
+
                   <td className="px-6 py-4 whitespace-nowrap">
                     {getStatusBadge(tx.status)}
                   </td>

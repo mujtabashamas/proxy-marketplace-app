@@ -160,13 +160,13 @@ export default function StorePage() {
   // Get available carriers for the selected country
   const availableCarriers = selectedCountry
     ? [
-      ...new Set(
-        products
-          .filter((p) => p.product.country === selectedCountry)
-          .map((p) => p.product.carrier)
-          .filter(Boolean)
-      ),
-    ]
+        ...new Set(
+          products
+            .filter((p) => p.product.country === selectedCountry)
+            .map((p) => p.product.carrier)
+            .filter(Boolean)
+        ),
+      ]
     : [];
 
   // Unique country/carrier lists from allProducts
@@ -176,13 +176,6 @@ export default function StorePage() {
   const carrierOptions = [
     ...new Set(allProducts.map((p) => p.product.carrier).filter(Boolean)),
   ];
-
-  const handleBuy = (proxy) => {
-    setBuyModal({ open: true, proxy });
-    setSelectedDuration("daily");
-    setExtensionQuantity(1);
-    setShowConfirmation(false);
-  };
 
   const handleConfirmBuy = async () => {
     if (!buyModal.proxy) return;
@@ -290,16 +283,17 @@ export default function StorePage() {
                           country === "USA" || country === "United States"
                             ? "us"
                             : country === "United Kingdom" || country === "UK"
-                              ? "gb"
-                              : "other";
+                            ? "gb"
+                            : "other";
 
                         return (
                           <div
                             key={country}
-                            className={`bg-[#23293a] border rounded-xl p-6 cursor-pointer transition-colors ${selectedCountry === country
-                              ? "border-yellow-400 bg-[#2a3349]"
-                              : "border-[#2a3349] hover:bg-[#2a3349]"
-                              }`}
+                            className={`bg-[#23293a] border rounded-xl p-6 cursor-pointer transition-colors ${
+                              selectedCountry === country
+                                ? "border-yellow-400 bg-[#2a3349]"
+                                : "border-[#2a3349] hover:bg-[#2a3349]"
+                            }`}
                             onClick={() => setSelectedCountry(country)}
                           >
                             <div className="flex items-center gap-4">
@@ -354,10 +348,11 @@ export default function StorePage() {
                         {availableCarriers.map((carrier) => (
                           <div
                             key={carrier}
-                            className={`bg-[#23293a] border rounded-lg p-4 cursor-pointer transition-colors ${selectedCarrier === carrier
-                              ? "border-yellow-400 bg-[#2a3349]"
-                              : "border-[#2a3349] hover:bg-[#2a3349]"
-                              }`}
+                            className={`bg-[#23293a] border rounded-lg p-4 cursor-pointer transition-colors ${
+                              selectedCarrier === carrier
+                                ? "border-yellow-400 bg-[#2a3349]"
+                                : "border-[#2a3349] hover:bg-[#2a3349]"
+                            }`}
                             onClick={() => setSelectedCarrier(carrier)}
                           >
                             <div className="flex items-center gap-3">
@@ -502,8 +497,9 @@ export default function StorePage() {
                             filteredProducts.map((product) => (
                               <tr
                                 key={product.product._id}
-                                className={`hover:bg-[#2a3349] transition-colors ${product.highlighted ? "bg-[#2a3349]/50" : ""
-                                  }`}
+                                className={`hover:bg-[#2a3349] transition-colors ${
+                                  product.highlighted ? "bg-[#2a3349]/50" : ""
+                                }`}
                               >
                                 <td className="px-4 py-3">
                                   <div className="flex items-center gap-2">
@@ -537,13 +533,15 @@ export default function StorePage() {
                                 </td>
                                 <td className="px-4 py-3 text-right">
                                   <button
-                                    className={`px-4 py-2 rounded-lg font-semibold text-sm text-white ${product.highlighted
-                                      ? "bg-[#bf3c1f] hover:bg-[#ff7043]"
-                                      : "bg-[#ff7043] hover:bg-[#bf3c1f]"
-                                      } transition-colors ${product.availablePorts === 0
+                                    className={`px-4 py-2 rounded-lg font-semibold text-sm text-white ${
+                                      product.highlighted
+                                        ? "bg-[#bf3c1f] hover:bg-[#ff7043]"
+                                        : "bg-[#ff7043] hover:bg-[#bf3c1f]"
+                                    } transition-colors ${
+                                      product.availablePorts === 0
                                         ? "opacity-50 cursor-not-allowed"
                                         : ""
-                                      }`}
+                                    }`}
                                     onClick={() =>
                                       setBuyModal({
                                         open: true,
@@ -683,13 +681,16 @@ export default function StorePage() {
                         </button>
                         <div className="ml-4 text-gray-300">
                           {selectedDuration === "daily" &&
-                            `${extensionQuantity} day${extensionQuantity > 1 ? "s" : ""
+                            `${extensionQuantity} day${
+                              extensionQuantity > 1 ? "s" : ""
                             }`}
                           {selectedDuration === "weekly" &&
-                            `${extensionQuantity} week${extensionQuantity > 1 ? "s" : ""
+                            `${extensionQuantity} week${
+                              extensionQuantity > 1 ? "s" : ""
                             } (${extensionQuantity * 7} days)`}
                           {selectedDuration === "monthly" &&
-                            `${extensionQuantity} month${extensionQuantity > 1 ? "s" : ""
+                            `${extensionQuantity} month${
+                              extensionQuantity > 1 ? "s" : ""
                             } (${extensionQuantity * 30} days)`}
                         </div>
                       </div>
@@ -736,13 +737,16 @@ export default function StorePage() {
                     <span className="text-gray-300">Extension:</span>
                     <span className="font-semibold text-white">
                       {selectedDuration === "daily" &&
-                        `${extensionQuantity} day${extensionQuantity > 1 ? "s" : ""
+                        `${extensionQuantity} day${
+                          extensionQuantity > 1 ? "s" : ""
                         }`}
                       {selectedDuration === "weekly" &&
-                        `${extensionQuantity} week${extensionQuantity > 1 ? "s" : ""
+                        `${extensionQuantity} week${
+                          extensionQuantity > 1 ? "s" : ""
                         } (${extensionQuantity * 7} days)`}
                       {selectedDuration === "monthly" &&
-                        `${extensionQuantity} month${extensionQuantity > 1 ? "s" : ""
+                        `${extensionQuantity} month${
+                          extensionQuantity > 1 ? "s" : ""
                         } (${extensionQuantity * 30} days)`}
                     </span>
                   </div>

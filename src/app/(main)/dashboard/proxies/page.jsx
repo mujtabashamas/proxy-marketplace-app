@@ -101,8 +101,9 @@ const RotationTimerModal = ({ proxy, loading, error, onClose, onConfirm }) => {
               <p className="text-gray-400 text-sm mt-2">
                 {rotationTime === 0
                   ? "Automatic rotation will be disabled"
-                  : `IP will rotate every ${rotationTime} minute${rotationTime === 1 ? "" : "s"
-                  }`}
+                  : `IP will rotate every ${rotationTime} minute${
+                      rotationTime === 1 ? "" : "s"
+                    }`}
               </p>
             </div>
 
@@ -436,24 +437,40 @@ export default function ProxiesPage() {
   const confirmRotationTimer = async (rotationTime) => {
     try {
       alert("Theres a bug in here will fix next release");
-      // const response = await confirmRotationTimer(rotationTimerProxy, rotationTime);
+      const response = await confirmRotationTimer(
+        rotationTimerProxy,
+        rotationTime
+      );
 
-      // if (response.error) {
-      //   throw new Error(response.error || "Failed to set rotation timer");
-      // }
+      if (response.error) {
+        throw new Error(response.error || "Failed to set rotation timer");
+      }
 
-      // // Update the local state to reflect the change
-      // setProxies((prevProxies) =>
-      //   prevProxies.map((p) =>
-      //     p._id === rotationTimerProxy._id
-      //       ? { ...p, rotationTimer: rotationTime }
-      //       : p
-      //   )
-      // );
+      toast.success("Rotation timer set successfully!", {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
+
+      // Update the local state to reflect the change
+      setProxies((prevProxies) =>
+        prevProxies.map((p) =>
+          p._id === rotationTimerProxy._id
+            ? { ...p, rotationTimer: rotationTime }
+            : p
+        )
+      );
 
       // return response;
     } catch (error) {
       console.error("Rotation timer error:", error);
+      toast.error(error.message || "Failed to set rotation timer", {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
       throw error; // Re-throw to be handled by the modal
     }
   };
@@ -854,9 +871,9 @@ export default function ProxiesPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {proxy.expiry
                           ? new Date(proxy.expiry).toLocaleString("en-US", {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })
                           : "--"}
                       </td>
 
@@ -1241,13 +1258,16 @@ export default function ProxiesPage() {
                           </button>
                           <div className="ml-4 text-gray-300">
                             {selectedDuration === "daily" &&
-                              `${extensionQuantity} day${extensionQuantity > 1 ? "s" : ""
+                              `${extensionQuantity} day${
+                                extensionQuantity > 1 ? "s" : ""
                               }`}
                             {selectedDuration === "weekly" &&
-                              `${extensionQuantity} week${extensionQuantity > 1 ? "s" : ""
+                              `${extensionQuantity} week${
+                                extensionQuantity > 1 ? "s" : ""
                               } (${extensionQuantity * 7} days)`}
                             {selectedDuration === "monthly" &&
-                              `${extensionQuantity} month${extensionQuantity > 1 ? "s" : ""
+                              `${extensionQuantity} month${
+                                extensionQuantity > 1 ? "s" : ""
                               } (${extensionQuantity * 30} days)`}
                           </div>
                         </div>
@@ -1294,13 +1314,16 @@ export default function ProxiesPage() {
                       <span className="text-gray-300">Extension:</span>
                       <span className="font-semibold text-white">
                         {selectedDuration === "daily" &&
-                          `${extensionQuantity} day${extensionQuantity > 1 ? "s" : ""
+                          `${extensionQuantity} day${
+                            extensionQuantity > 1 ? "s" : ""
                           }`}
                         {selectedDuration === "weekly" &&
-                          `${extensionQuantity} week${extensionQuantity > 1 ? "s" : ""
+                          `${extensionQuantity} week${
+                            extensionQuantity > 1 ? "s" : ""
                           } (${extensionQuantity * 7} days)`}
                         {selectedDuration === "monthly" &&
-                          `${extensionQuantity} month${extensionQuantity > 1 ? "s" : ""
+                          `${extensionQuantity} month${
+                            extensionQuantity > 1 ? "s" : ""
                           } (${extensionQuantity * 30} days)`}
                       </span>
                     </div>
@@ -1482,13 +1505,34 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
 
       await updateProxy(data);
       if (onUpdated) onUpdated();
+      if (res.data) {
+        toast.success(res.message || "Proxy updated successfully!", {
+          style: {
+            background: "#1e2233",
+            color: "#fff",
+          },
+        });
+      }
+
+      if (res.error) {
+        toast.error(res.error || "Failed to update port");
+        return;
+      }
+
       onClose();
     } catch (e) {
       setError(e.message);
+      toast.error(e.message, {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
     } finally {
       setSaving(false);
     }
   };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>

@@ -117,7 +117,8 @@ export default function AdminUserPage() {
       let response = await achieveAdminModem(modem._id, !modem.isArchived);
 
       if (response.error) {
-        throw new Error(response.message || "Failed to achieve modem");
+        toast.error(response.message || "Failed to achieve modem");
+        return;
       }
 
       if (response.data) {
@@ -176,16 +177,15 @@ export default function AdminUserPage() {
   };
 
   const handleResetByUsb = async (modem) => {
-    setLoading(true);
     try {
       const res = await resetModemByUsb({ imei: modem.imei });
       if (res.data.message) {
         toast.success(res.data.message);
+        return;
       }
       if (res.data) {
         toast.success(res.message || "Modem reset by USB successfully");
       }
-      fetchModems();
     } catch (e) {
       console.log(e);
       if (e.response?.data?.error) {
@@ -193,8 +193,6 @@ export default function AdminUserPage() {
         return;
       }
       toast.error("Failed to reset modem by USB");
-    } finally {
-      setLoading(false);
     }
   };
 

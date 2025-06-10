@@ -72,10 +72,14 @@ const TransactionChart = ({ transactions }) => {
 
     // Process transactions
     transactions.forEach((transaction) => {
-      if (transaction.type === "purchase" && transaction.amount) {
+      if (
+        (transaction.type === "purchase" || transaction.type === "extend") &&
+        transaction.amount
+      ) {
         const date = new Date(transaction.createdAt);
-        const monthYear = `${monthNames[date.getMonth()]
-          } ${date.getFullYear()}`;
+        const monthYear = `${
+          monthNames[date.getMonth()]
+        } ${date.getFullYear()}`;
 
         if (monthlyData.hasOwnProperty(monthYear)) {
           monthlyData[monthYear] += transaction.amount;
@@ -95,7 +99,7 @@ const TransactionChart = ({ transactions }) => {
     labels,
     datasets: [
       {
-        label: "Monthly Spending",
+        label: "Monthly Purchases",
         data: data,
         borderColor: "#3B82F6",
         backgroundColor: "rgba(59, 130, 246, 0.1)",
@@ -172,7 +176,7 @@ const TransactionChart = ({ transactions }) => {
   return (
     <div className="h-full w-full">
       <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-semibold text-white">Monthly Spending</h3>
+        <h3 className="text-lg font-semibold text-white">Proxies Purchased</h3>
         <div className="text-sm text-gray-400">
           {new Date().toLocaleString("default", {
             month: "long",
@@ -291,6 +295,7 @@ export default function AnalyticsPage() {
         toast.error(res.error);
         return;
       }
+      toast.success("Payment created successfully");
       setShowDepositModal(false);
       setDepositAmount("");
       setStatusType("payment");
@@ -612,10 +617,11 @@ export default function AnalyticsPage() {
                     <button
                       key={amount}
                       onClick={() => setDepositAmount(amount.toString())}
-                      className={`px-4 py-3 rounded-lg border transition-colors ${depositAmount === amount.toString()
+                      className={`px-4 py-3 rounded-lg border transition-colors ${
+                        depositAmount === amount.toString()
                           ? "bg-[#ff7043] text-white border-[#ff7043]"
                           : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
-                        }`}
+                      }`}
                     >
                       ${amount}
                     </button>

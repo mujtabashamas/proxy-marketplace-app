@@ -16,7 +16,9 @@ export default function ServerDetailsModal({ server, open, onClose }) {
         >
           &times;
         </button>
-        <h2 className="text-2xl font-bold text-white mb-4">Server Details</h2>
+        <h2 className="text-2xl font-bold text-white mb-4 overflow-y-auto">
+          Server Details
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div>
             <div className="text-gray-400 text-sm">Name</div>

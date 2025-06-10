@@ -210,10 +210,40 @@ export const getAdminPorts = async (params = {}) => {
   }
 };
 
+export const createAdminPort = async (portData) => {
+  try {
+    const response = await privateAxios.post(`/admin/port`, portData);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const toggleIslisted = async (portID, isListed) => {
+  try {
+    const response = await privateAxios.post(`/admin/port/toggle-islisted`, {
+      portID,
+      isListed,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
 // When adding a new port, the backend will generate unique credentials (portID, username, password, ports) if not provided.
 export const updateAdminPort = async (portData) => {
   try {
-    const response = await privateAxios.post(`/admin/port`, portData);
+    const response = await privateAxios.put(`/admin/port`, portData);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const updateAdminPortBandwidth = async (portData) => {
+  try {
+    const response = await privateAxios.put(`/admin/port/bandwidth`, portData);
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
@@ -350,6 +380,17 @@ export const getAdminTransactions = async (params = {}) => {
   try {
     const query = new URLSearchParams(params).toString();
     const url = query ? `/admin/transaction?${query}` : `/admin/transaction`;
+    const response = await privateAxios.get(url);
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const getAdminAdjustments = async (params = {}) => {
+  try {
+    const query = new URLSearchParams(params).toString();
+    const url = query ? `/admin/adjustment?${query}` : "/admin/adjustment";
     const response = await privateAxios.get(url);
     return response.data;
   } catch (error) {

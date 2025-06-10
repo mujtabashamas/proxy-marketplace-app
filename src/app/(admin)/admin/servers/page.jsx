@@ -143,8 +143,9 @@ export default function AdminUserPage() {
       await deleteAdminServer(deleteConfirmation._id);
       setDeleteConfirmation(null);
       fetchServers(search, true);
+      toast.success("Server deleted successfully");
     } catch (e) {
-      setDeleteError(
+      toast.error(
         "Failed to delete server. Please check your password and try again."
       );
     } finally {
@@ -240,7 +241,7 @@ export default function AdminUserPage() {
         QUOTA_TYPE: form.QUOTA_TYPE,
       };
       const res = await updateAdminServerPorts(data);
-      if (res.error) {
+      if (res.message) {
         toast.error(res.message || "Failed to update bandwidth");
         return;
       }

@@ -95,7 +95,7 @@ export default function AdminModemTable({
                     className="bg-green-600 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-green-700"
                     title="Reset by USB"
                   >
-                    USB Reset
+                    Reset
                   </button>
                   <button
                     onClick={() => onAchieve(modem)}
