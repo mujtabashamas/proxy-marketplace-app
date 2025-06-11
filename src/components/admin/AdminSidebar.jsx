@@ -151,7 +151,7 @@ export default function AdminSidebar() {
         </span>
       </div>
 
-      <nav className="flex flex-col gap-3 flex-1">
+      <nav className="flex flex-col gap-3 flex-1 overflow-y-auto">
         {adminMenu.map((item) => {
           const isActive = pathname === item.href;
           return (

@@ -140,9 +140,13 @@ export default function AdminUserPage() {
 
     setButtonLoading(true);
     try {
-      await deleteAdminServer(deleteConfirmation._id);
+      const res = await deleteAdminServer(deleteConfirmation._id);
       setDeleteConfirmation(null);
       fetchServers(search, true);
+      if (res.error) {
+        toast.error(res.message || "Failed to delete server");
+        return;
+      }
       toast.success("Server deleted successfully");
     } catch (e) {
       toast.error(

@@ -12,6 +12,7 @@ import {
   assignAdminPort,
   getAdminUsers,
   achieveAdminPort,
+  achieveSelectedAdminPort,
   toggleIslisted,
 } from "@/lib/api-clients/admin";
 import { toast } from "sonner";
@@ -40,6 +41,7 @@ export default function AdminPortsPage() {
   const [selectedServer, setSelectedServer] = useState("");
   const [isFiltering, setIsFiltering] = useState(false);
   const [achievingPort, setAchievingPort] = useState(false);
+  const [selectedPorts, setSelectedPorts] = useState([]);
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
   const [selectedDuration, setSelectedDuration] = useState({
     type: "daily",
@@ -491,6 +493,52 @@ export default function AdminPortsPage() {
     }
   };
 
+  const handleCheckboxChange = (e, port) => {
+    const portId = port._id;
+    if (e.target.checked) {
+      setSelectedPorts((prev) => [...prev, portId]);
+    } else {
+      setSelectedPorts((prev) => prev.filter((id) => id !== portId));
+    }
+  };
+
+  const handleAllCheckboxChange = (e, ports) => {
+    if (e.target.checked) {
+      setSelectedPorts(ports.map((port) => port._id));
+    } else {
+      setSelectedPorts([]);
+    }
+  };
+
+  const handleArchiveSelected = async (e) => {
+    if (!window.confirm("Are you sure you want to archive these ports?"))
+      return;
+    try {
+      const response = await achieveSelectedAdminPort(
+        selectedPorts,
+        activeTab === "active"
+      );
+      if (response.error) {
+        toast.error(response.message || "Failed to archive ports");
+        return;
+      }
+      if (response.data) {
+        toast.success(response.message || "Ports archived successfully");
+        fetchPorts();
+      }
+    } catch (err) {
+      console.log(err);
+      if (err.response?.data?.error) {
+        toast.error(err.response.data.error || "Failed to archive ports");
+        return;
+      }
+      toast.error("Failed to archive ports");
+      setError("Failed to archive ports");
+    } finally {
+      setSelectedPorts([]);
+    }
+  };
+
   return (
     <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
       {/* Toast error notification */}
@@ -597,6 +645,16 @@ export default function AdminPortsPage() {
           >
             Archived Ports
           </button>
+          <div className="ml-auto">
+            <button
+              className={`py-2.5 px-6 font-medium text-sm rounded-lg bg-gradient-to-r from-[#ff7043] to-[#ff8a65] text-white hover:from-[#ff8a65] hover:to-[#ff7043] transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#ff7043] focus:ring-opacity-50`}
+              onClick={(e) => handleArchiveSelected(e)}
+            >
+              {activeTab === "active"
+                ? "Archive Selected"
+                : "Unarchive Selected"}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -679,6 +737,15 @@ export default function AdminPortsPage() {
             <table className="min-w-full divide-y divide-gray-700">
               <thead>
                 <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      onChange={(e) =>
+                        handleAllCheckboxChange(e, filteredPorts)
+                      }
+                      checked={selectedPorts.length === filteredPorts.length}
+                    />
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                     Port UID
                   </th>
@@ -712,6 +779,13 @@ export default function AdminPortsPage() {
               <tbody className="divide-y divide-gray-700">
                 {filteredPorts.map((port) => (
                   <tr key={port._id} className="hover:bg-[#23293a]/50">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <input
+                        type="checkbox"
+                        onChange={(e) => handleCheckboxChange(e, port)}
+                        checked={selectedPorts.includes(port._id)}
+                      />
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       {port.portUID}
                     </td>
@@ -1319,15 +1393,21 @@ export default function AdminPortsPage() {
                 ) : (
                   <></>
                 )}
-                <div>
-                  <label className="block text-gray-400 mb-1">Port Name</label>
-                  <input
-                    type="text"
-                    name="portID"
-                    defaultValue={editPort?.portID}
-                    className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                  />
-                </div>
+                {!editPort && (
+                  <>
+                    <div>
+                      <label className="block text-gray-400 mb-1">
+                        Port Name
+                      </label>
+                      <input
+                        type="text"
+                        name="portID"
+                        defaultValue={editPort?.portID}
+                        className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
+                      />
+                    </div>
+                  </>
+                )}
                 <div>
                   <label className="block text-gray-400 mb-1">HTTP Port</label>
                   <input

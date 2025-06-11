@@ -514,7 +514,7 @@ export default function StorePage() {
                                   </div>
                                 </td>
                                 <td className="px-4 py-3 text-gray-300">
-                                  {product.product.availablePorts || "--"}
+                                  {product.availableModems || "--"}
                                 </td>
                                 <td className="px-4 py-3 text-center">
                                   <span className="text-yellow-400 font-semibold">
@@ -538,7 +538,7 @@ export default function StorePage() {
                                         ? "bg-[#bf3c1f] hover:bg-[#ff7043]"
                                         : "bg-[#ff7043] hover:bg-[#bf3c1f]"
                                     } transition-colors ${
-                                      product.availablePorts === 0
+                                      product.availableModems === 0
                                         ? "opacity-50 cursor-not-allowed"
                                         : ""
                                     }`}
@@ -548,7 +548,7 @@ export default function StorePage() {
                                         proxy: product.product,
                                       })
                                     }
-                                    disabled={product.availablePorts === 0}
+                                    disabled={product.availableModems === 0}
                                   >
                                     Buy
                                   </button>

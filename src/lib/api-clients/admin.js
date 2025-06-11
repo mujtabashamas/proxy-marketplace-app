@@ -397,3 +397,27 @@ export const getAdminAdjustments = async (params = {}) => {
     return error?.response?.data || "Something went wrong";
   }
 };
+
+export const achieveSelectedAdminPort = async (portIDs, archieved) => {
+  try {
+    const response = await privateAxios.post(`/admin/port/archieve-selected`, {
+      portIDs,
+      archieved,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const achieveSelectedAdminModem = async (modemIDs, archieved) => {
+  try {
+    const response = await privateAxios.post(`/admin/modem/archieve-selected`, {
+      modemIDs,
+      archieved,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
