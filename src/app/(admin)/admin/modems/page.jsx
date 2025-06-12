@@ -11,6 +11,7 @@ import {
   deleteAdminModem,
   achieveAdminModem,
   resetModemByUsb,
+  achieveSelectedAdminModem,
   // updateAdminModem,
 } from "@/lib/api-clients/admin";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ export default function AdminUserPage() {
   const [viewDetails, setViewDetails] = useState(null);
   const [achievingModem, setAchievingModem] = useState(false);
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
+  const [selectedModems, setSelectedModems] = useState([]);
 
   useEffect(() => {
     fetchModems();
@@ -117,7 +119,8 @@ export default function AdminUserPage() {
       let response = await achieveAdminModem(modem._id, !modem.isArchived);
 
       if (response.error) {
-        throw new Error(response.message || "Failed to achieve modem");
+        toast.error(response.message || "Failed to achieve modem");
+        return;
       }
 
       if (response.data) {
@@ -175,17 +178,46 @@ export default function AdminUserPage() {
     }
   };
 
+  const handleAchieveSelected = async (e) => {
+    if (!window.confirm("Are you sure you want to archive these modems?"))
+      return;
+    try {
+      const response = await achieveSelectedAdminModem(
+        selectedModems,
+        activeTab === "active"
+      );
+      if (response.error) {
+        toast.error(response.message || "Failed to archive modems");
+        return;
+      }
+
+      if (response.data) {
+        fetchModems();
+        toast.success(response.message || "Modems archived successfully");
+      }
+    } catch (err) {
+      console.log(err);
+      if (err.response?.data?.error) {
+        toast.error(err.response.data.error || "Failed to archive modems");
+        return;
+      }
+      toast.error("Failed to archive modems");
+      setError("Failed to archive modems");
+    } finally {
+      setSelectedModems([]);
+    }
+  };
+
   const handleResetByUsb = async (modem) => {
-    setLoading(true);
     try {
       const res = await resetModemByUsb({ imei: modem.imei });
       if (res.data.message) {
         toast.success(res.data.message);
+        return;
       }
       if (res.data) {
         toast.success(res.message || "Modem reset by USB successfully");
       }
-      fetchModems();
     } catch (e) {
       console.log(e);
       if (e.response?.data?.error) {
@@ -193,8 +225,6 @@ export default function AdminUserPage() {
         return;
       }
       toast.error("Failed to reset modem by USB");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -257,6 +287,14 @@ export default function AdminUserPage() {
           >
             Archived Modems
           </button>
+
+          <button
+            type="button"
+            onClick={handleAchieveSelected}
+            className="ml-auto bg-[#ff7043] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#ff5722] transition"
+          >
+            {activeTab === "active" ? "Archive Selected" : "Unarchive Selected"}
+          </button>
         </div>
       </div>
       <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
@@ -265,6 +303,8 @@ export default function AdminUserPage() {
           <span className="text-gray-400 text-lg">Loading modems...</span>
         ) : (
           <AdminModemTable
+            setSelectedModems={setSelectedModems}
+            selectedModems={selectedModems}
             modems={filteredModems}
             onViewDetails={setViewDetails}
             onDelete={handleDelete}

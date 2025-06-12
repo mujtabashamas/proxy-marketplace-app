@@ -263,7 +263,7 @@ export default function AnalyticsPage() {
         const data = await getAdminAnalytics();
         setAnalytics(data?.data.analyticsData || null);
         setUsers(data?.data.users || []);
-        setTransactions(data?.data.transactions || []);
+        setTransactions(data?.data.payments || []);
       } catch (e) {
         setError("Failed to load analytics");
       } finally {
@@ -307,7 +307,7 @@ export default function AnalyticsPage() {
             {loading
               ? "--"
               : analytics?.totalRevenue
-              ? Number(analytics.totalRevenue).toFixed(2)
+              ? Number(analytics.totalRevenue)
               : "--"}
           </span>
           <span className="text-gray-400">Total Revenue</span>
@@ -330,7 +330,7 @@ export default function AnalyticsPage() {
         )}
       </section>
 
-      <section className="bg-[#1e2233] rounded-xl p-6 border border-[#2a3349]">
+      {/* <section className="bg-[#1e2233] rounded-xl p-6 border border-[#2a3349]">
         <h3 className="text-lg font-semibold text-white mb-4">
           Recent Activity
         </h3>
@@ -366,7 +366,7 @@ export default function AnalyticsPage() {
             ))}
           </div>
         )}
-      </section>
+      </section> */}
     </main>
   );
 }

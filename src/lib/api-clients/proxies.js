@@ -54,6 +54,21 @@ export const resetProxy = async (IMEI) => {
   }
 };
 
+export const confirmRotationTimer = async (rotationTimerProxy, rotationTime) => {
+  try {
+    const response = await privateAxios.post(`/user/port/rotation-timer`, {
+      id: rotationTimerProxy._id,
+      IMEI: rotationTimerProxy.modemId?.imei,
+      name:
+        rotationTimerProxy.modemName || rotationTimerProxy.modemId?.nick,
+      rotationTime: rotationTime,
+    });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
 export const updateSubscription = async (productId, duration, quantity) => {
   try {
     const response = await privateAxios.post(`/proxies/extend-subscription`, {

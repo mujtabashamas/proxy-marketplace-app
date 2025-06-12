@@ -156,6 +156,7 @@ export default function BillingPage() {
         toast.error(res.error);
         return;
       }
+      toast.success("Payment created successfully");
       setShowDepositModal(false);
       setDepositAmount("");
       setStatusType("payment");
@@ -429,7 +430,9 @@ export default function BillingPage() {
             <span className="text-[#ff7043] font-bold text-lg">
               Current Balance
             </span>
-            <span className="text-3xl font-bold">{user?.balance || 0} USD</span>
+            <span className="text-3xl font-bold">
+              {parseInt(user?.balance) || 0} USD
+            </span>
             <span className="text-gray-400">Available Funds</span>
           </div>
           <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
@@ -469,6 +472,9 @@ export default function BillingPage() {
                     Amount
                   </th>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
+                    Notes
+                  </th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
                     Details
                   </th>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
@@ -501,6 +507,7 @@ export default function BillingPage() {
                         {item.amount ?? item.price ?? "--"}{" "}
                         {item.currency?.toUpperCase?.() ?? "USD"}
                       </td>
+                      <td className="px-4 py-2 text-xs">{item.notes || "-"}</td>
                       <td className="px-4 py-2 text-xs">
                         {item._type === "Payment" ? (
                           <>
@@ -561,7 +568,8 @@ export default function BillingPage() {
                       </td>
                       <td
                         className={`px-4 py-2 text-xs ${
-                          item.status === "finished"
+                          item.status === "finished" ||
+                          item.status === "success"
                             ? "text-green-500"
                             : "text-red-500"
                         }`}

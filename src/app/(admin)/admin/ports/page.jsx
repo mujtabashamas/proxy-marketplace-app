@@ -2,13 +2,18 @@
 import React, { useEffect, useState } from "react";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import {
+  getAdminServers,
   getAdminPorts,
+  createAdminPort,
+  updateAdminPortBandwidth,
   updateAdminPort,
   deleteAdminPort,
   resetAdminPortIP,
   assignAdminPort,
   getAdminUsers,
   achieveAdminPort,
+  achieveSelectedAdminPort,
+  toggleIslisted,
 } from "@/lib/api-clients/admin";
 import { toast } from "sonner";
 
@@ -36,6 +41,7 @@ export default function AdminPortsPage() {
   const [selectedServer, setSelectedServer] = useState("");
   const [isFiltering, setIsFiltering] = useState(false);
   const [achievingPort, setAchievingPort] = useState(false);
+  const [selectedPorts, setSelectedPorts] = useState([]);
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
   const [selectedDuration, setSelectedDuration] = useState({
     type: "daily",
@@ -119,9 +125,10 @@ export default function AdminPortsPage() {
         setSelectedServer(serverId);
       }
 
-      const response = await fetch("/api/admin/server");
-      const data = await response.json();
-      setServers(data?.data || []);
+      const response = await getAdminServers();
+      if (response?.data && response.data.length > 0) {
+        setServers(response.data);
+      }
     } catch (e) {
       console.error("Failed to load servers:", e);
     }
@@ -185,6 +192,37 @@ export default function AdminPortsPage() {
     setEditPort(null);
   };
 
+  const handleToggleIsListed = async (portID, isListed) => {
+    try {
+      const res = await toggleIslisted(portID, !isListed);
+      if (res.data) {
+        toast.success(
+          res.message || "Proxy listed status updated successfully!",
+          {
+            style: {
+              background: "#1e2233",
+              color: "#fff",
+            },
+          }
+        );
+      }
+
+      if (res.error) {
+        toast.error(res.error || "Failed to update port");
+        return;
+      }
+      // Refresh port data
+      await fetchPorts();
+    } catch (e) {
+      toast.error(e.message, {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
+    }
+  };
+
   const handleSaveBandwidth = async (form) => {
     setLoading(true);
     setShowBandwidthForm(false);
@@ -207,16 +245,20 @@ export default function AdminPortsPage() {
           .split("\n")
           .filter((ip) => ip.trim() !== ""),
       };
-      let res = await updateAdminPort(data);
+      let res = await updateAdminPortBandwidth(data);
       if (res.data) {
         toast.success(res.message || "Port updated successfully");
+      }
+      if (res.error) {
+        toast.error(res.error || "Failed to update port");
+        return;
       }
       setShowBandwidthForm(false);
       fetchPorts();
     } catch (e) {
       console.log(e);
-      if (e.response?.data?.error) {
-        toast.error(e.response.data.error || "Failed to update port");
+      if (e.response?.error) {
+        toast.error(e.response.error || "Failed to update port");
         return;
       }
       toast.error("Failed to update port");
@@ -231,7 +273,8 @@ export default function AdminPortsPage() {
     setShowForm(false);
     try {
       let data;
-      console.log(form);
+      let res;
+
       if (!editPort) {
         data = {
           portID: form.portID,
@@ -242,6 +285,8 @@ export default function AdminPortsPage() {
           proxy_login: form.username,
           proxy_password: form.password,
         };
+
+        res = await createAdminPort(data);
       } else {
         data = {
           portID: editPort.portID,
@@ -252,19 +297,23 @@ export default function AdminPortsPage() {
           proxy_login: form.username,
           proxy_password: form.password,
           PROXY_VALID_BEFORE: form.proxy_Expiry,
-          isListed: form.isListed === "on" ? "on" : "off",
         };
+
+        res = await updateAdminPort(data);
       }
-      let res = await updateAdminPort(data);
       if (res.data) {
         toast.success(res.message || "Port saved successfully");
+      }
+      if (res.error) {
+        toast.error(res.error || "Failed to save port");
+        return;
       }
       setShowForm(false);
       fetchPorts();
     } catch (e) {
       console.log(e);
-      if (e.response?.data?.error) {
-        toast.error(e.response.data.error || "Failed to save port");
+      if (e.response?.error) {
+        toast.error(e.response.error || "Failed to save port");
         return;
       }
       toast.error("Failed to save port");
@@ -306,7 +355,8 @@ export default function AdminPortsPage() {
       const response = await resetAdminPortIP(modem.imei);
 
       if (response.error) {
-        throw new Error(response.error || "Failed to reset IP");
+        toast.error(response.error || "Failed to reset IP");
+        return;
       }
 
       // Show success message
@@ -341,7 +391,8 @@ export default function AdminPortsPage() {
         selectedDuration
       );
       if (response.error) {
-        throw new Error(response.message || "Failed to assign port");
+        toast.error(response.message || "Failed to assign port");
+        return;
       }
       toast.success("Port assigned successfully");
       setShowAssignForm(false);
@@ -367,10 +418,11 @@ export default function AdminPortsPage() {
       const response = await assignAdminPort(port.portID, null);
 
       if (response.error) {
-        throw new Error(response.message || "Failed to unassign port");
+        toast.error(response.message || "Failed to unassign port");
+        return;
       }
 
-      setError({ type: "success", message: "Port unassigned successfully" });
+      toast.success("Port unassigned successfully");
       fetchPorts(); // Refresh the ports list
     } catch (err) {
       setError({ type: "error", message: err.message });
@@ -401,7 +453,8 @@ export default function AdminPortsPage() {
   const handleAchieve = async (port) => {
     if (
       !window.confirm(
-        `Are you sure you want to ${activeTab === "archived" ? "unarchive" : "archive"
+        `Are you sure you want to ${
+          activeTab === "archived" ? "unarchive" : "archive"
         } this port?`
       )
     )
@@ -412,15 +465,18 @@ export default function AdminPortsPage() {
       const response = await achieveAdminPort(port._id, !port.isArchived);
 
       if (response.error) {
-        throw new Error(
+        toast.error(
           response.message ||
-          `Failed to ${activeTab === "archived" ? "unarchive" : "archive"
-          } port`
+            `Failed to ${
+              activeTab === "archived" ? "unarchive" : "archive"
+            } port`
         );
+        return;
       }
 
       toast.success(
-        `Port ${activeTab === "archived" ? "unarchived" : "archived"
+        `Port ${
+          activeTab === "archived" ? "unarchived" : "archived"
         } successfully`
       );
       fetchPorts(); // Refresh the ports list
@@ -437,6 +493,52 @@ export default function AdminPortsPage() {
     }
   };
 
+  const handleCheckboxChange = (e, port) => {
+    const portId = port._id;
+    if (e.target.checked) {
+      setSelectedPorts((prev) => [...prev, portId]);
+    } else {
+      setSelectedPorts((prev) => prev.filter((id) => id !== portId));
+    }
+  };
+
+  const handleAllCheckboxChange = (e, ports) => {
+    if (e.target.checked) {
+      setSelectedPorts(ports.map((port) => port._id));
+    } else {
+      setSelectedPorts([]);
+    }
+  };
+
+  const handleArchiveSelected = async (e) => {
+    if (!window.confirm("Are you sure you want to archive these ports?"))
+      return;
+    try {
+      const response = await achieveSelectedAdminPort(
+        selectedPorts,
+        activeTab === "active"
+      );
+      if (response.error) {
+        toast.error(response.message || "Failed to archive ports");
+        return;
+      }
+      if (response.data) {
+        toast.success(response.message || "Ports archived successfully");
+        fetchPorts();
+      }
+    } catch (err) {
+      console.log(err);
+      if (err.response?.data?.error) {
+        toast.error(err.response.data.error || "Failed to archive ports");
+        return;
+      }
+      toast.error("Failed to archive ports");
+      setError("Failed to archive ports");
+    } finally {
+      setSelectedPorts([]);
+    }
+  };
+
   return (
     <main className="flex-1 flex flex-col min-h-screen px-12 py-10 overflow-y-auto">
       {/* Toast error notification */}
@@ -447,9 +549,7 @@ export default function AdminPortsPage() {
       )}
       <header className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-10">
         <div>
-          <h2 className="text-3xl font-extrabold tracking-tight mb-1">
-            Ports
-          </h2>
+          <h2 className="text-3xl font-extrabold tracking-tight mb-1">Ports</h2>
           <p className="text-gray-400 text-base">
             Admin view and management of proxy ports
           </p>
@@ -494,7 +594,10 @@ export default function AdminPortsPage() {
               </span>
             )}
           </div>
-          <form className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto" onSubmit={handleSearch}>
+          <form
+            className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto"
+            onSubmit={handleSearch}
+          >
             <input
               type="text"
               value={search}
@@ -523,33 +626,46 @@ export default function AdminPortsPage() {
       <div className="mb-6">
         <div className="flex border-b border-[#23293a]">
           <button
-            className={`py-3 px-6 font-medium text-base transition-colors ${activeTab === "active"
-              ? "border-b-2 border-[#ff7043] text-[#ff7043]"
-              : "text-gray-400 hover:text-white"
-              }`}
+            className={`py-3 px-6 font-medium text-base transition-colors ${
+              activeTab === "active"
+                ? "border-b-2 border-[#ff7043] text-[#ff7043]"
+                : "text-gray-400 hover:text-white"
+            }`}
             onClick={() => setActiveTab("active")}
           >
             Active Ports
           </button>
           <button
-            className={`py-3 px-6 font-medium text-base transition-colors ${activeTab === "archived"
-              ? "border-b-2 border-[#ff7043] text-[#ff7043]"
-              : "text-gray-400 hover:text-white"
-              }`}
+            className={`py-3 px-6 font-medium text-base transition-colors ${
+              activeTab === "archived"
+                ? "border-b-2 border-[#ff7043] text-[#ff7043]"
+                : "text-gray-400 hover:text-white"
+            }`}
             onClick={() => setActiveTab("archived")}
           >
             Archived Ports
           </button>
+          <div className="ml-auto">
+            <button
+              className={`py-2.5 px-6 font-medium text-sm rounded-lg bg-gradient-to-r from-[#ff7043] to-[#ff8a65] text-white hover:from-[#ff8a65] hover:to-[#ff7043] transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#ff7043] focus:ring-opacity-50`}
+              onClick={(e) => handleArchiveSelected(e)}
+            >
+              {activeTab === "active"
+                ? "Archive Selected"
+                : "Unarchive Selected"}
+            </button>
+          </div>
         </div>
       </div>
 
       <section className="flex-1 bg-[#181d28]/70 rounded-2xl shadow-xl p-8 border border-[#23293a] min-h-[300px] flex flex-col">
         {error && (
           <div
-            className={`mb-4 p-3 rounded-lg ${error.type === "success"
-              ? "bg-green-900/50 text-green-300"
-              : "bg-red-900/50 text-red-300"
-              }`}
+            className={`mb-4 p-3 rounded-lg ${
+              error.type === "success"
+                ? "bg-green-900/50 text-green-300"
+                : "bg-red-900/50 text-red-300"
+            }`}
           >
             <div className="flex items-center">
               {error.type === "success" ? (
@@ -621,6 +737,15 @@ export default function AdminPortsPage() {
             <table className="min-w-full divide-y divide-gray-700">
               <thead>
                 <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      onChange={(e) =>
+                        handleAllCheckboxChange(e, filteredPorts)
+                      }
+                      checked={selectedPorts.length === filteredPorts.length}
+                    />
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                     Port UID
                   </th>
@@ -655,6 +780,13 @@ export default function AdminPortsPage() {
                 {filteredPorts.map((port) => (
                   <tr key={port._id} className="hover:bg-[#23293a]/50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <input
+                        type="checkbox"
+                        onChange={(e) => handleCheckboxChange(e, port)}
+                        checked={selectedPorts.includes(port._id)}
+                      />
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       {port.portUID}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -668,10 +800,11 @@ export default function AdminPortsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                       <span
-                        className={`px-2 py-1 rounded-full text-xs ${port.isListed
-                          ? "bg-green-900 text-green-300"
-                          : "bg-red-900 text-red-300"
-                          }`}
+                        className={`px-2 py-1 rounded-full text-xs ${
+                          port.isListed
+                            ? "bg-green-900 text-green-300"
+                            : "bg-red-900 text-red-300"
+                        }`}
                       >
                         {port.isListed ? "Listed" : "Unlisted"}
                       </span>
@@ -734,6 +867,14 @@ export default function AdminPortsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm flex gap-2">
                       <button
+                        onClick={() =>
+                          handleToggleIsListed(port.portID, port.isListed)
+                        }
+                        className="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer flex items-center gap-2"
+                      >
+                        {port.isListed ? "Un-list" : "List"}
+                      </button>
+                      <button
                         onClick={() => handleViewDetails(port.portID)}
                         className="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer flex items-center gap-2"
                         disabled={viewLoadingId === port.portID}
@@ -770,10 +911,11 @@ export default function AdminPortsPage() {
                       </button>
                       <button
                         onClick={() => handleAchieve(port)}
-                        className={`${activeTab === "archived"
-                          ? "bg-blue-600 hover:bg-blue-700"
-                          : "bg-red-600 hover:bg-red-700"
-                          } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer`}
+                        className={`${
+                          activeTab === "archived"
+                            ? "bg-blue-600 hover:bg-blue-700"
+                            : "bg-red-600 hover:bg-red-700"
+                        } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer`}
                       >
                         {activeTab === "archived" ? "Unarchive" : "Archive"}
                       </button>
@@ -798,10 +940,11 @@ export default function AdminPortsPage() {
                       <button
                         onClick={() => handleResetIp(port)}
                         disabled={resettingIp === port._id}
-                        className={`${resettingIp === port._id
-                          ? "bg-indigo-400"
-                          : "bg-indigo-600 hover:bg-indigo-700"
-                          } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer flex items-center`}
+                        className={`${
+                          resettingIp === port._id
+                            ? "bg-indigo-400"
+                            : "bg-indigo-600 hover:bg-indigo-700"
+                        } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer flex items-center`}
                       >
                         {resettingIp === port._id ? (
                           <>
@@ -893,10 +1036,11 @@ export default function AdminPortsPage() {
                   <p>
                     <span className="text-gray-400">Status:</span>{" "}
                     <span
-                      className={`px-2 py-1 rounded-full text-xs ${viewDetails.port?.isListed
-                        ? "bg-green-900 text-green-300"
-                        : "bg-red-900 text-red-300"
-                        }`}
+                      className={`px-2 py-1 rounded-full text-xs ${
+                        viewDetails.port?.isListed
+                          ? "bg-green-900 text-green-300"
+                          : "bg-red-900 text-red-300"
+                      }`}
                     >
                       {viewDetails.port?.isListed ? "Listed" : "Unlisted"}
                     </span>
@@ -948,9 +1092,7 @@ export default function AdminPortsPage() {
                   </p>
                   {viewDetails.port?.rotationEnabled && (
                     <p>
-                      <span className="text-gray-400">
-                        Rotation Interval:
-                      </span>{" "}
+                      <span className="text-gray-400">Rotation Interval:</span>{" "}
                       {viewDetails.port?.rotationIntervalMinutes} minutes
                     </p>
                   )}
@@ -1002,9 +1144,7 @@ export default function AdminPortsPage() {
                         {viewDetails.bandwidth.bandwidth_bytes_month_in}
                       </p>
                       <p>
-                        <span className="text-gray-400">
-                          Current Uploads:
-                        </span>{" "}
+                        <span className="text-gray-400">Current Uploads:</span>{" "}
                         {viewDetails.bandwidth.bandwidth_bytes_month_out}
                       </p>
                       <p>
@@ -1015,11 +1155,9 @@ export default function AdminPortsPage() {
                           "0 B"}
                       </p>
                       <p>
-                        <span className="text-gray-400">
-                          Previous Uploads:
-                        </span>{" "}
-                        {viewDetails.bandwidth
-                          .bandwidth_bytes_prevmonth_out || "0 B"}
+                        <span className="text-gray-400">Previous Uploads:</span>{" "}
+                        {viewDetails.bandwidth.bandwidth_bytes_prevmonth_out ||
+                          "0 B"}
                       </p>
                     </div>
                     <div className="bg-[#1E2433] p-3 rounded-lg">
@@ -1063,7 +1201,7 @@ export default function AdminPortsPage() {
                   IP Rotation Log
                 </h4>
                 {viewDetails.ipRotationLog &&
-                  viewDetails.ipRotationLog.length > 0 ? (
+                viewDetails.ipRotationLog.length > 0 ? (
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-700">
                       <thead>
@@ -1115,9 +1253,7 @@ export default function AdminPortsPage() {
                     </table>
                   </div>
                 ) : (
-                  <p className="text-gray-400">
-                    No IP rotation logs available
-                  </p>
+                  <p className="text-gray-400">No IP rotation logs available</p>
                 )}
               </div>
 
@@ -1127,7 +1263,7 @@ export default function AdminPortsPage() {
                   Top Hosts
                 </h4>
                 {viewDetails.topHosts &&
-                  Object.keys(viewDetails.topHosts).length > 0 ? (
+                Object.keys(viewDetails.topHosts).length > 0 ? (
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-700">
                       <thead>
@@ -1257,21 +1393,23 @@ export default function AdminPortsPage() {
                 ) : (
                   <></>
                 )}
+                {!editPort && (
+                  <>
+                    <div>
+                      <label className="block text-gray-400 mb-1">
+                        Port Name
+                      </label>
+                      <input
+                        type="text"
+                        name="portID"
+                        defaultValue={editPort?.portID}
+                        className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
+                      />
+                    </div>
+                  </>
+                )}
                 <div>
-                  <label className="block text-gray-400 mb-1">
-                    Port Name
-                  </label>
-                  <input
-                    type="text"
-                    name="portID"
-                    defaultValue={editPort?.portID}
-                    className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-400 mb-1">
-                    HTTP Port
-                  </label>
+                  <label className="block text-gray-400 mb-1">HTTP Port</label>
                   <input
                     type="number"
                     name="portHttp"
@@ -1308,6 +1446,7 @@ export default function AdminPortsPage() {
                     className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
                   />
                 </div>
+
                 {editPort && (
                   <>
                     <div>
@@ -1320,14 +1459,14 @@ export default function AdminPortsPage() {
                         defaultValue={
                           editPort?.expirationDate
                             ? new Date(editPort.expirationDate)
-                              .toISOString()
-                              .split("T")[0]
+                                .toISOString()
+                                .split("T")[0]
                             : ""
                         }
                         className="w-full bg-[#23293a] border-none rounded-lg px-4 py-2 text-white"
                       />
                     </div>
-                    <div>
+                    {/* <div>
                       <label className="block text-gray-400 mb-1">
                         Listed Status
                       </label>
@@ -1350,7 +1489,7 @@ export default function AdminPortsPage() {
                         </div>
                         <span className="text-sm text-gray-400">Listed</span>
                       </div>
-                    </div>
+                    </div> */}
                   </>
                 )}
               </div>
@@ -1519,6 +1658,7 @@ export default function AdminPortsPage() {
                     </div>
                   </div>
                 </div>
+                {console.log("OS :", editBandwidth)}
 
                 <div className="mt-6">
                   <label className="block text-gray-400 mb-2 font-medium">
@@ -1527,14 +1667,20 @@ export default function AdminPortsPage() {
                   <div className="relative">
                     <select
                       name="OS"
-                      defaultValue={editBandwidth?.OS || ""}
+                      defaultValue={editBandwidth?.OS}
                       className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
                     >
                       <option value="">No spoofing</option>
-                      <option value="android:1">Android, p0f compliant but slow</option>
-                      <option value="android:3">Real Android, almost like Linux</option>
+                      <option value="android:1">
+                        Android, p0f compliant but slow
+                      </option>
+                      <option value="android:3">
+                        Real Android, almost like Linux
+                      </option>
                       <option value="macosx:3">MacOSX:3</option>
-                      <option value="macosx:4">Real MacOSX 12.6 / iPhone 13 Pro Max</option>
+                      <option value="macosx:4">
+                        Real MacOSX 12.6 / iPhone 13 Pro Max
+                      </option>
                       <option value="ios:1">iOS:1, p0f compliant</option>
                       <option value="ios:2">iOS:2, real iPhone</option>
                       <option value="windows:1">Real Windows 10</option>
@@ -1736,8 +1882,7 @@ export default function AdminPortsPage() {
 
             <div className="mb-6">
               <p className="text-gray-400 mb-2">
-                Port:{" "}
-                <span className="text-white">{assignPort?.portName}</span>
+                Port: <span className="text-white">{assignPort?.portName}</span>
               </p>
               <p className="text-gray-400 mb-4">
                 ID: <span className="text-white">{assignPort?.portID}</span>
@@ -1858,10 +2003,11 @@ export default function AdminPortsPage() {
                 disabled={
                   !selectedUserId || assigningPort || users.length === 0
                 }
-                className={`${!selectedUserId || assigningPort || users.length === 0
-                  ? "bg-blue-500/50"
-                  : "bg-blue-600 hover:bg-blue-700"
-                  } text-white px-4 py-2 rounded-lg font-medium transition flex items-center`}
+                className={`${
+                  !selectedUserId || assigningPort || users.length === 0
+                    ? "bg-blue-500/50"
+                    : "bg-blue-600 hover:bg-blue-700"
+                } text-white px-4 py-2 rounded-lg font-medium transition flex items-center`}
               >
                 {assigningPort ? (
                   <>

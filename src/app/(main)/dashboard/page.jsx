@@ -72,7 +72,10 @@ const TransactionChart = ({ transactions }) => {
 
     // Process transactions
     transactions.forEach((transaction) => {
-      if (transaction.type === "purchase" && transaction.amount) {
+      if (
+        (transaction.type === "purchase" || transaction.type === "extend") &&
+        transaction.amount
+      ) {
         const date = new Date(transaction.createdAt);
         const monthYear = `${
           monthNames[date.getMonth()]
@@ -96,7 +99,7 @@ const TransactionChart = ({ transactions }) => {
     labels,
     datasets: [
       {
-        label: "Monthly Spending",
+        label: "Monthly Purchases",
         data: data,
         borderColor: "#3B82F6",
         backgroundColor: "rgba(59, 130, 246, 0.1)",
@@ -173,7 +176,7 @@ const TransactionChart = ({ transactions }) => {
   return (
     <div className="h-full w-full">
       <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-semibold text-white">Monthly Spending</h3>
+        <h3 className="text-lg font-semibold text-white">Proxies Purchased</h3>
         <div className="text-sm text-gray-400">
           {new Date().toLocaleString("default", {
             month: "long",
@@ -256,7 +259,7 @@ export default function AnalyticsPage() {
   useEffect(() => {
     setBillingLoading(true);
     getBalance()
-      .then((res) => setBalance(res.data.balance))
+      .then((res) => setBalance(parseInt(res.data.balance)))
       .catch(() => setBalance(null));
     getDeposits()
       .then((res) => {
@@ -292,6 +295,7 @@ export default function AnalyticsPage() {
         toast.error(res.error);
         return;
       }
+      toast.success("Payment created successfully");
       setShowDepositModal(false);
       setDepositAmount("");
       setStatusType("payment");

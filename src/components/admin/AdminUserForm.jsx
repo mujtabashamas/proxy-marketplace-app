@@ -36,8 +36,8 @@ export default function AdminUserForm({ initial, onSave, onCancel }) {
 
     // If we're in edit mode and there's a balance adjustment, add it to the form data
     if (initial && balanceAdjustment !== 0) {
-      const currentBalance = parseFloat(form.balance || 0);
-      const adjustment = parseFloat(balanceAdjustment);
+      const currentBalance = parseInt(form.balance || 0);
+      const adjustment = parseInt(balanceAdjustment);
 
       // Calculate new balance based on adjustment type
       const newBalance =
@@ -145,7 +145,7 @@ export default function AdminUserForm({ initial, onSave, onCancel }) {
           <div className="flex items-center justify-between mb-2">
             <span className="text-gray-300 font-medium">Current Balance</span>
             <span className="text-white font-semibold">
-              {parseFloat(form.balance || 0).toFixed(2)} Credits
+              {parseInt(form.balance || 0)} Credits
             </span>
           </div>
 
@@ -179,20 +179,19 @@ export default function AdminUserForm({ initial, onSave, onCancel }) {
             <div className="mt-2 flex items-center justify-between text-sm">
               <span className="text-gray-400">New Balance:</span>
               <span
-                className={`font-medium ${
-                  adjustmentType === "add" ? "text-green-400" : "text-red-400"
-                }`}
+                className={`font-medium ${adjustmentType === "add" ? "text-green-400" : "text-red-400"
+                  }`}
               >
-                {parseFloat(
+                {parseInt(
                   adjustmentType === "add"
                     ? parseFloat(form.balance || 0) +
-                        parseFloat(balanceAdjustment || 0)
+                    parseFloat(balanceAdjustment || 0)
                     : Math.max(
-                        0,
-                        parseFloat(form.balance || 0) -
-                          parseFloat(balanceAdjustment || 0)
-                      )
-                ).toFixed(2)}{" "}
+                      0,
+                      parseFloat(form.balance || 0) -
+                      parseFloat(balanceAdjustment || 0)
+                    )
+                )}{" "}
                 Credits
               </span>
             </div>

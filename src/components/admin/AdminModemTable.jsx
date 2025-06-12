@@ -7,6 +7,8 @@ export default function AdminModemTable({
   onReboot,
   onAchieve,
   onResetByUsb,
+  setSelectedModems,
+  selectedModems,
   isArchived = false,
 }) {
   return (
@@ -14,6 +16,17 @@ export default function AdminModemTable({
       <table className="min-w-full divide-y divide-[#23293a] rounded-xl overflow-hidden text-base">
         <thead className="bg-[#23293a]">
           <tr>
+            <th className="px-7 py-5 text-left font-semibold text-lg">
+              <input
+                type="checkbox"
+                checked={selectedModems.length === modems.length}
+                onChange={(e) =>
+                  setSelectedModems(
+                    e.target.checked ? modems.map((m) => m._id) : []
+                  )
+                }
+              />
+            </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">IMEI</th>
             <th className="px-7 py-5 text-left font-semibold text-lg">Nick</th>
             <th className="px-7 py-5 text-left font-semibold text-lg">Model</th>
@@ -27,7 +40,7 @@ export default function AdminModemTable({
           {modems?.length === 0 && (
             <tr>
               <td
-                colSpan={5}
+                colSpan={6}
                 className="px-7 py-12 text-center text-gray-400 text-xl"
               >
                 {isArchived
@@ -43,6 +56,19 @@ export default function AdminModemTable({
                 idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
               } hover:bg-[#23293a]/70`}
             >
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                <input
+                  type="checkbox"
+                  checked={selectedModems.includes(modem._id)}
+                  onChange={() =>
+                    setSelectedModems((prev) =>
+                      prev.includes(modem._id)
+                        ? prev.filter((id) => id !== modem._id)
+                        : [...prev, modem._id]
+                    )
+                  }
+                />
+              </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 {modem.imei}
               </td>
@@ -95,7 +121,7 @@ export default function AdminModemTable({
                     className="bg-green-600 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer hover:bg-green-700"
                     title="Reset by USB"
                   >
-                    USB Reset
+                    Reset
                   </button>
                   <button
                     onClick={() => onAchieve(modem)}

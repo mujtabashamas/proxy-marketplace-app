@@ -94,7 +94,7 @@ export default function StorePage() {
 
     getBalance()
       .then((res) => {
-        setBalance(res.data.balance);
+        setBalance(parseInt(res.data.balance));
       })
       .catch((err) => setError(err.message));
   }, []);
@@ -176,13 +176,6 @@ export default function StorePage() {
   const carrierOptions = [
     ...new Set(allProducts.map((p) => p.product.carrier).filter(Boolean)),
   ];
-
-  const handleBuy = (proxy) => {
-    setBuyModal({ open: true, proxy });
-    setSelectedDuration("daily");
-    setExtensionQuantity(1);
-    setShowConfirmation(false);
-  };
 
   const handleConfirmBuy = async () => {
     if (!buyModal.proxy) return;
@@ -280,7 +273,7 @@ export default function StorePage() {
               <div className="pb-16">
                 {/* Step 1: Country Selection */}
                 {(!selectedCountry || selectedCountry) && (
-                  <div className="pb-16">
+                  <div className="pb-4">
                     <h3 className="text-xl font-bold text-white mb-6">
                       Select a Country
                     </h3>
@@ -341,73 +334,74 @@ export default function StorePage() {
                   </div>
                 )}
 
-                <div className="h-1 bg-gray-500 my-6"></div>
-
                 {/* Step 2: Carrier Selection */}
                 {selectedCountry && (!selectedCarrier || selectedCarrier) && (
-                  <div className="pb-16">
-                    <h3 className="text-xl font-bold text-white mb-2">
-                      {selectedCountry}
-                    </h3>
-                    <p className="text-gray-400 mb-6">Select a carrier</p>
+                  <>
+                    <div className="h-1 bg-gray-500 my-8"></div>
+                    <div className="pb-4">
+                      <h3 className="text-xl font-bold text-white mb-2">
+                        {selectedCountry}
+                      </h3>
+                      <p className="text-gray-400 mb-6">Select a carrier</p>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                      {availableCarriers.map((carrier) => (
-                        <div
-                          key={carrier}
-                          className={`bg-[#23293a] border rounded-lg p-4 cursor-pointer transition-colors ${
-                            selectedCarrier === carrier
-                              ? "border-yellow-400 bg-[#2a3349]"
-                              : "border-[#2a3349] hover:bg-[#2a3349]"
-                          }`}
-                          onClick={() => setSelectedCarrier(carrier)}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-[#181d28] border border-gray-700">
-                              {carrier === "Verizon" && (
-                                <img
-                                  src="https://logo.clearbit.com/verizon.com"
-                                  alt="Verizon Logo"
-                                  className="w-8 h-8 object-contain"
-                                  onError={(e) => {
-                                    e.target.onerror = null;
-                                    e.target.src =
-                                      "https://via.placeholder.com/40?text=V";
-                                  }}
-                                />
-                              )}
-                              {carrier === "AT&T" && (
-                                <img
-                                  src="https://logo.clearbit.com/att.com"
-                                  alt="AT&T Logo"
-                                  className="w-8 h-8 object-contain"
-                                  onError={(e) => {
-                                    e.target.onerror = null;
-                                    e.target.src =
-                                      "https://via.placeholder.com/40?text=A";
-                                  }}
-                                />
-                              )}
-                              {!["Verizon", "AT&T"].includes(carrier) && (
-                                <span className="text-lg font-bold text-white">
-                                  {carrier.charAt(0)}
-                                </span>
-                              )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                        {availableCarriers.map((carrier) => (
+                          <div
+                            key={carrier}
+                            className={`bg-[#23293a] border rounded-lg p-4 cursor-pointer transition-colors ${
+                              selectedCarrier === carrier
+                                ? "border-yellow-400 bg-[#2a3349]"
+                                : "border-[#2a3349] hover:bg-[#2a3349]"
+                            }`}
+                            onClick={() => setSelectedCarrier(carrier)}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-[#181d28] border border-gray-700">
+                                {carrier === "Verizon" && (
+                                  <img
+                                    src="https://logo.clearbit.com/verizon.com"
+                                    alt="Verizon Logo"
+                                    className="w-8 h-8 object-contain"
+                                    onError={(e) => {
+                                      e.target.onerror = null;
+                                      e.target.src =
+                                        "https://via.placeholder.com/40?text=V";
+                                    }}
+                                  />
+                                )}
+                                {carrier === "AT&T" && (
+                                  <img
+                                    src="https://logo.clearbit.com/att.com"
+                                    alt="AT&T Logo"
+                                    className="w-8 h-8 object-contain"
+                                    onError={(e) => {
+                                      e.target.onerror = null;
+                                      e.target.src =
+                                        "https://via.placeholder.com/40?text=A";
+                                    }}
+                                  />
+                                )}
+                                {!["Verizon", "AT&T"].includes(carrier) && (
+                                  <span className="text-lg font-bold text-white">
+                                    {carrier.charAt(0)}
+                                  </span>
+                                )}
+                              </div>
+                              <h4 className="text-lg font-semibold text-white">
+                                {carrier}
+                              </h4>
                             </div>
-                            <h4 className="text-lg font-semibold text-white">
-                              {carrier}
-                            </h4>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
 
-                <div className="h-1 bg-gray-500 my-6"></div>
                 {/* Step 3: Products Table */}
                 {selectedCountry && selectedCarrier && (
                   <div>
+                    <div className="h-1 bg-gray-500 my-8"></div>
                     <div className="flex items-center justify-between mb-6">
                       <div>
                         <h3 className="text-xl font-bold text-white mb-1">
@@ -520,7 +514,7 @@ export default function StorePage() {
                                   </div>
                                 </td>
                                 <td className="px-4 py-3 text-gray-300">
-                                  {product.product.availablePorts || "--"}
+                                  {product.availableModems || "--"}
                                 </td>
                                 <td className="px-4 py-3 text-center">
                                   <span className="text-yellow-400 font-semibold">
@@ -544,7 +538,7 @@ export default function StorePage() {
                                         ? "bg-[#bf3c1f] hover:bg-[#ff7043]"
                                         : "bg-[#ff7043] hover:bg-[#bf3c1f]"
                                     } transition-colors ${
-                                      product.availablePorts === 0
+                                      product.availableModems === 0
                                         ? "opacity-50 cursor-not-allowed"
                                         : ""
                                     }`}
@@ -554,7 +548,7 @@ export default function StorePage() {
                                         proxy: product.product,
                                       })
                                     }
-                                    disabled={product.availablePorts === 0}
+                                    disabled={product.availableModems === 0}
                                   >
                                     Buy
                                   </button>

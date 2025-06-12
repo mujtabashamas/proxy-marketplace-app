@@ -129,7 +129,11 @@ export default function StorePage() {
   const confirmDelete = async () => {
     setButtonLoading(true);
     try {
-      await deleteAdminProduct(deleteConfirmation._id);
+      const res = await deleteAdminProduct(deleteConfirmation._id);
+      if (res.error) {
+        toast.error(res.message || "Failed to delete product");
+        return;
+      }
       await fetchProducts(search, true);
       setDeleteConfirmation(null);
       toast.success("Product deleted successfully");
@@ -156,12 +160,12 @@ export default function StorePage() {
       }))
       .filter((s) => s.serverId);
 
-    if (validAssignedServers.length === 0) {
-      toast.error("Please select at least one server");
-      setButtonLoading(false);
-      return;
-    }
-    console.log(formData);
+    // if (validAssignedServers.length === 0) {
+    //   toast.error("Please select at least one server");
+    //   setButtonLoading(false);
+    //   return;
+    // }
+    // console.log(formData);
 
     try {
       const productData = {
@@ -175,10 +179,18 @@ export default function StorePage() {
       };
 
       if (editProduct) {
-        await updateAdminProduct(editProduct._id, productData);
+        const res = await updateAdminProduct(editProduct._id, productData);
+        if (res.error) {
+          toast.error(res.message || "Failed to update product");
+          return;
+        }
         toast.success("Product updated successfully");
       } else {
-        await createAdminProduct(productData);
+        const res = await createAdminProduct(productData);
+        if (res.error) {
+          toast.error(res.message || "Failed to create product");
+          return;
+        }
         toast.success("Product created successfully");
       }
 
