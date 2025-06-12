@@ -533,13 +533,13 @@ export default function AnalyticsPage() {
             ) : (
               <>
                 <span className="block text-lg font-semibold text-green-300">
-                  Current Month In: {usage.in} KB
+                  Current Month In: {usage.in.toFixed(2)} KB
                 </span>
                 <span className="block text-lg font-semibold text-blue-300">
-                  Current Month Out: {usage.out} KB
+                  Current Month Out: {usage.out.toFixed(2)} KB
                 </span>
                 <span className="block text-lg font-semibold text-gray-400">
-                  Total: {usage.total} KB
+                  Total: {usage.total.toFixed(2)} KB
                 </span>
               </>
             )}

@@ -578,14 +578,17 @@ export default function ProxiesPage() {
               <>
                 <span className="block text-lg font-semibold text-green-300">
                   Current Month In:{" "}
-                  {monthlyIn !== null ? monthlyIn + " KB" : "--"}
+                  {monthlyIn !== null ? monthlyIn.toFixed(2) + " KB" : "--"}
                 </span>
                 <span className="block text-lg font-semibold text-blue-300">
                   Current Month Out:{" "}
-                  {monthlyOut !== null ? monthlyOut + " KB" : "--"}
+                  {monthlyOut !== null ? monthlyOut.toFixed(2) + " KB" : "--"}
                 </span>
                 <span className="block text-lg font-semibold text-gray-400">
-                  Total: {monthlyUsage !== null ? monthlyUsage + " KB" : "--"}
+                  Total:{" "}
+                  {monthlyUsage !== null
+                    ? monthlyUsage.toFixed(2) + " KB"
+                    : "--"}
                 </span>
               </>
             )}
