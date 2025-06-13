@@ -30,6 +30,9 @@ export default function AdminModemTable({
             <th className="px-7 py-5 text-left font-semibold text-lg">IMEI</th>
             <th className="px-7 py-5 text-left font-semibold text-lg">Nick</th>
             <th className="px-7 py-5 text-left font-semibold text-lg">Model</th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">
+              Online
+            </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">Ports</th>
             <th className="px-7 py-5 text-left font-semibold text-lg">
               Actions
@@ -81,6 +84,16 @@ export default function AdminModemTable({
                   "-"}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                <div className="flex items-center">
+                  <div
+                    className={`h-3 w-3 rounded-full ${
+                      modem.isOnline ? "bg-green-500" : "bg-red-500"
+                    } mr-2`}
+                  ></div>
+                  {modem.isOnline ? "Online" : "Offline"}
+                </div>
+              </td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 <span className="text-white font-bold">
                   {modem.digitalProducts?.length || 0}
                 </span>
@@ -129,8 +142,23 @@ export default function AdminModemTable({
                       isArchived
                         ? "bg-blue-600 hover:bg-blue-700"
                         : "bg-red-600 hover:bg-red-700"
-                    } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer`}
+                    } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer ${
+                      modem.digitalProducts.some((product) => {
+                        if (product.userId) {
+                          return true;
+                        }
+                        return false;
+                      })
+                        ? "opacity-50 cursor-not-allowed"
+                        : ""
+                    }`}
                     title={isArchived ? "Unarchive" : "Archive"}
+                    disabled={modem.digitalProducts.some((product) => {
+                      if (product.userId) {
+                        return true;
+                      }
+                      return false;
+                    })}
                   >
                     {isArchived ? "Unarchive" : "Archive"}
                   </button>

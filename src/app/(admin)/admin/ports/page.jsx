@@ -766,6 +766,9 @@ export default function AdminPortsPage() {
                     Assigned To
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                    Online
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                     Proxy Expiry
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
@@ -855,6 +858,16 @@ export default function AdminPortsPage() {
                         </button>
                       )}
                     </td>
+                    <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                      <div className="flex items-center">
+                        <div
+                          className={`h-3 w-3 rounded-full ${
+                            port.isOnline ? "bg-green-500" : "bg-red-500"
+                          } mr-2`}
+                        ></div>
+                        {port.isOnline ? "Online" : "Offline"}
+                      </div>
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                       {port.expiry
                         ? new Date(port.expiry).toLocaleString()
@@ -915,7 +928,10 @@ export default function AdminPortsPage() {
                           activeTab === "archived"
                             ? "bg-blue-600 hover:bg-blue-700"
                             : "bg-red-600 hover:bg-red-700"
-                        } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer`}
+                        } text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer ${
+                          port.userId ? "opacity-50 cursor-not-allowed" : ""
+                        }`}
+                        disabled={port.userId}
                       >
                         {activeTab === "archived" ? "Unarchive" : "Archive"}
                       </button>
