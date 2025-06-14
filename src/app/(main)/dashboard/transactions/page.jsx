@@ -153,7 +153,7 @@ export default function BillingPage() {
     try {
       const res = await createPayment(parseFloat(depositAmount));
       if (res?.error) {
-        toast.error(res.error);
+        toast.error(res.message);
         return;
       }
       toast.success("Payment created successfully");

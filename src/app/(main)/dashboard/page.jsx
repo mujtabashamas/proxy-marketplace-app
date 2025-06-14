@@ -292,7 +292,7 @@ export default function AnalyticsPage() {
     try {
       const res = await createPayment(parseFloat(depositAmount));
       if (res?.error) {
-        toast.error(res.error);
+        toast.error(res.message);
         return;
       }
       toast.success("Payment created successfully");
@@ -307,6 +307,31 @@ export default function AnalyticsPage() {
       setLoading(false);
     }
   };
+  // Format time helper function
+  const formatTime = (secs) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  };
+
+  const [remaining, setRemaining] = useState(0);
+
+  // Update timer when payment section active
+  useEffect(() => {
+    if (statusType !== "payment" || !status?.result?.expiration_estimate_date) {
+      setRemaining(0);
+      return;
+    }
+    const expiry = new Date(status.result.expiration_estimate_date);
+    function calcRemaining() {
+      return Math.max(0, Math.floor((expiry - new Date()) / 1000));
+    }
+    setRemaining(calcRemaining());
+    const interval = setInterval(() => {
+      setRemaining(calcRemaining());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [statusType, status?.result?.expiration_estimate_date]);
 
   // Payment in progress UI
   if (statusType === "payment") {
