@@ -19,10 +19,20 @@ export default function AdminModemTable({
             <th className="px-7 py-5 text-left font-semibold text-lg">
               <input
                 type="checkbox"
-                checked={selectedModems.length === modems.length}
+                checked={
+                  selectedModems.length ===
+                  modems.filter((m) => !m.digitalProducts.some((p) => p.userId))
+                    .length
+                }
                 onChange={(e) =>
                   setSelectedModems(
-                    e.target.checked ? modems.map((m) => m._id) : []
+                    e.target.checked
+                      ? modems
+                          .filter(
+                            (m) => !m.digitalProducts.some((p) => p.userId)
+                          )
+                          .map((m) => m._id)
+                      : []
                   )
                 }
               />
@@ -62,10 +72,20 @@ export default function AdminModemTable({
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 <input
                   type="checkbox"
-                  checked={selectedModems.includes(modem._id)}
+                  checked={
+                    selectedModems.includes(modem._id) &&
+                    !modem.digitalProducts.some((product) => product.userId)
+                  }
+                  disabled={modem.digitalProducts.some((product) => {
+                    if (product.userId) {
+                      return true;
+                    }
+                    return false;
+                  })}
                   onChange={() =>
                     setSelectedModems((prev) =>
-                      prev.includes(modem._id)
+                      prev.includes(modem._id) &&
+                      !modem.digitalProducts.some((product) => product.userId)
                         ? prev.filter((id) => id !== modem._id)
                         : [...prev, modem._id]
                     )

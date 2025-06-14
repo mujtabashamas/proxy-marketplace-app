@@ -238,8 +238,8 @@ export default function TransactionsPage() {
                     <div className="text-sm font-medium text-white">
                       $
                       {tx.amount && !isNaN(tx.amount)
-                        ? tx.amount.toFixed(2)
-                        : "0.00"}
+                        ? Number(tx.amount).toFixed(0)
+                        : "0"}
                     </div>
                     <div className="text-sm text-white">
                       {tx.currency || "USD"}

@@ -504,7 +504,9 @@ export default function AdminPortsPage() {
 
   const handleAllCheckboxChange = (e, ports) => {
     if (e.target.checked) {
-      setSelectedPorts(ports.map((port) => port._id));
+      setSelectedPorts(
+        ports.filter((port) => !port.userId).map((port) => port._id)
+      );
     } else {
       setSelectedPorts([]);
     }
@@ -743,7 +745,10 @@ export default function AdminPortsPage() {
                       onChange={(e) =>
                         handleAllCheckboxChange(e, filteredPorts)
                       }
-                      checked={selectedPorts.length === filteredPorts.length}
+                      checked={
+                        selectedPorts.length ===
+                        filteredPorts.filter((port) => !port.userId).length
+                      }
                     />
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
@@ -785,6 +790,7 @@ export default function AdminPortsPage() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <input
                         type="checkbox"
+                        disabled={port.userId}
                         onChange={(e) => handleCheckboxChange(e, port)}
                         checked={selectedPorts.includes(port._id)}
                       />

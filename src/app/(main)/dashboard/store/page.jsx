@@ -514,7 +514,7 @@ export default function StorePage() {
                                   </div>
                                 </td>
                                 <td className="px-4 py-3 text-gray-300">
-                                  {product.availableModems || "--"}
+                                  {product.availableModems || 0}
                                 </td>
                                 <td className="px-4 py-3 text-center">
                                   <span className="text-yellow-400 font-semibold">

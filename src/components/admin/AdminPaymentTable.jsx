@@ -44,8 +44,9 @@ export default function AdminPaymentTable({ payments }) {
           {payments?.map((p, idx) => (
             <tr
               key={p._id}
-              className={`transition-colors ${idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
-                } hover:bg-[#23293a]/70`}
+              className={`transition-colors ${
+                idx % 2 === 0 ? "bg-[#23293a]/40" : "bg-[#1e2233]"
+              } hover:bg-[#23293a]/70`}
             >
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 {p.result.payment_id || "--"}
@@ -58,24 +59,31 @@ export default function AdminPaymentTable({ payments }) {
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 <span
-                  className={`px-2 py-1 rounded text-sm font-bold ${p.status === "finished"
-                    ? "bg-green-700 text-green-200"
-                    : p.status === "pending"
+                  className={`px-2 py-1 rounded text-sm font-bold ${
+                    p.status === "finished"
+                      ? "bg-green-700 text-green-200"
+                      : p.status === "pending"
                       ? "bg-yellow-700 text-yellow-200"
                       : "bg-red-700 text-red-200"
-                    }`}
+                  }`}
                 >
                   {p.status}
                 </span>
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.price_amount}
+                {p.result.price_amount
+                  ? Number(p.result.price_amount).toFixed(0)
+                  : "--"}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.outcome_amount}
+                {p.result.outcome_amount
+                  ? Number(p.result.outcome_amount).toFixed(0)
+                  : "--"}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.actually_paid}
+                {p.result.actually_paid
+                  ? Number(p.result.actually_paid).toFixed(0)
+                  : "--"}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 {p.result.pay_currency?.toUpperCase() || "--"}
