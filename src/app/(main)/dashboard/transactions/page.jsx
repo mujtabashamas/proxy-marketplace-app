@@ -209,13 +209,24 @@ export default function BillingPage() {
             <h2 className="text-2xl font-bold text-[#ff7043] mb-2">
               Payment In Progress
             </h2>
-            <p className="text-gray-300 text-center">
-              Please send exactly{" "}
-              <span className="font-bold text-white">
-                {pay.pay_amount} {pay.pay_currency?.toUpperCase()}
-              </span>{" "}
-              to the address below:
-            </p>
+            <div className="flex items-center justify-center space-x-2 bg-[#1e2235] p-3 rounded-lg border border-[#2a2f45] shadow-sm">
+              <span className="text-gray-300">Please send exactly</span>
+              <div className="flex items-center bg-[#23293a] px-3 py-1.5 rounded-md border border-[#353a4d]">
+                <span className="font-mono font-bold text-white">
+                  {pay.pay_amount} {pay.pay_currency?.toUpperCase()}
+                </span>
+              </div>
+              <button
+                className="flex items-center justify-center px-3 py-1.5 rounded-md bg-[#2a2f45] text-gray-200 hover:bg-[#353a4d] hover:text-white transition-colors duration-200 border border-[#353a4d] text-sm font-medium"
+                onClick={() => {
+                  navigator.clipboard.writeText(pay.pay_amount);
+                  toast.success("Amount copied to clipboard!");
+                }}
+              >
+                Copy
+              </button>
+            </div>
+            to the address below:
             <div className="flex flex-col items-center gap-2">
               <span className="text-white font-mono text-lg break-all">
                 {pay.pay_address}
