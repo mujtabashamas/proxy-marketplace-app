@@ -30,6 +30,7 @@ export default function AdminPaymentPage() {
       const data = await getAdminPayments(queryString);
       setPayments(data?.data?.payments || []);
       setAnalytics(data?.data?.analytics || null);
+      console.log("data", data);
     } catch (e) {
       setError("Failed to load payments");
     } finally {
@@ -99,7 +100,7 @@ export default function AdminPaymentPage() {
             <span className="text-[#ff7043] font-bold text-lg">Revenue</span>
             <span className="text-2xl font-bold">
               {analytics?.totalRevenue
-                ? Number(analytics.totalRevenue).toFixed(0)
+                ? parseFloat(analytics.totalRevenue)
                 : "--"}
             </span>
           </div>

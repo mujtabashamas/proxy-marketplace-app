@@ -49,7 +49,7 @@ export default function Sidebar() {
         const data = await getBalance();
         console.log("data", data);
         setBalanceData({
-          balance: Math.round(Number(data?.data?.balance)),
+          balance: Number(data?.data?.balance),
           loading: false,
         });
       } catch (error) {

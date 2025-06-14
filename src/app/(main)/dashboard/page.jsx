@@ -259,7 +259,7 @@ export default function AnalyticsPage() {
   useEffect(() => {
     setBillingLoading(true);
     getBalance()
-      .then((res) => setBalance(parseInt(res.data.balance)))
+      .then((res) => setBalance(res.data.balance))
       .catch(() => setBalance(null));
     getDeposits()
       .then((res) => {
@@ -524,7 +524,9 @@ export default function AnalyticsPage() {
                 </svg>
               ) : (
                 <>
-                  <span>{balance !== null ? balance + " USD" : "--"}</span>
+                  <span>
+                    {balance !== null ? balance.toFixed(0) + " USD" : "--"}
+                  </span>
 
                   <span className="block text-sm text-gray-400 mt-1">
                     Last Payment:{" "}

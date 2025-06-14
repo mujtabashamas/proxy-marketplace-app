@@ -431,7 +431,7 @@ export default function BillingPage() {
               Current Balance
             </span>
             <span className="text-3xl font-bold">
-              {parseInt(user?.balance) || 0} USD
+              {user?.balance.toFixed(0) || 0} USD
             </span>
             <span className="text-gray-400">Available Funds</span>
           </div>
@@ -444,7 +444,9 @@ export default function BillingPage() {
                 const lastFinished = deposits.find(
                   (d) => d.status === "finished"
                 );
-                return lastFinished ? `${lastFinished.amount} USD` : "--";
+                return lastFinished
+                  ? `${lastFinished.amount.toFixed(0)} USD`
+                  : "--";
               })()}
             </span>
             <span className="text-gray-400">Amount</span>
