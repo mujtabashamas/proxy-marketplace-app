@@ -27,6 +27,7 @@ export default function AdminUserPage() {
   const [achievingModem, setAchievingModem] = useState(false);
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
   const [selectedModems, setSelectedModems] = useState([]);
+  const [usbLoading, setUsbLoading] = useState(false);
 
   useEffect(() => {
     fetchModems();
@@ -209,8 +210,10 @@ export default function AdminUserPage() {
   };
 
   const handleResetByUsb = async (modem) => {
+    setUsbLoading(true);
     try {
       const res = await resetModemByUsb({ imei: modem.imei });
+
       if (res.data.message) {
         toast.success(res.data.message);
         return;
@@ -225,6 +228,8 @@ export default function AdminUserPage() {
         return;
       }
       toast.error("Failed to reset modem by USB");
+    } finally {
+      setUsbLoading(false);
     }
   };
 
@@ -305,6 +310,7 @@ export default function AdminUserPage() {
           <AdminModemTable
             setSelectedModems={setSelectedModems}
             selectedModems={selectedModems}
+            loading={usbLoading}
             modems={filteredModems}
             onViewDetails={setViewDetails}
             onDelete={handleDelete}
