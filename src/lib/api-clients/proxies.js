@@ -54,13 +54,15 @@ export const resetProxy = async (IMEI) => {
   }
 };
 
-export const confirmRotationTimer = async (rotationTimerProxy, rotationTime) => {
+export const confirmRotationTimer = async (
+  rotationTimerProxy,
+  rotationTime
+) => {
   try {
-    const response = await privateAxios.post(`/user/port/rotation-timer`, {
+    const response = await privateAxios.post(`/proxies/rotation-timer`, {
       id: rotationTimerProxy._id,
       IMEI: rotationTimerProxy.modemId?.imei,
-      name:
-        rotationTimerProxy.modemName || rotationTimerProxy.modemId?.nick,
+      name: rotationTimerProxy.modemName || rotationTimerProxy.modemId?.nick,
       rotationTime: rotationTime,
     });
     return response.data;
@@ -76,6 +78,24 @@ export const updateSubscription = async (productId, duration, quantity) => {
       duration,
       quantity,
     });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const resetModemByUsb = async (imei) => {
+  try {
+    console.log("imei", imei);
+    const response = await privateAxios.post(
+      `/user/port/reset-by-usb`,
+      {
+        imei,
+      },
+      {
+        headers: { "Content-Type": "application/json" },
+      }
+    );
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";

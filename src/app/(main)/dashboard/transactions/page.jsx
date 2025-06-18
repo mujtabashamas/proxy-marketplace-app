@@ -517,7 +517,13 @@ export default function BillingPage() {
                         {item.type ? item.type : item._type || "-"}
                       </td>
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-                        {item.amount ?? item.price ?? "--"}{" "}
+                        {item.amount && !isNaN(item.amount)
+                          ? item.type === "Manual Adjustment"
+                            ? item.adjustmentType === "add"
+                              ? "+" + Number(item.amount).toFixed(0)
+                              : "-" + Number(item.amount).toFixed(0)
+                            : Number(item.amount).toFixed(0)
+                          : "0"}{" "}
                         {item.currency?.toUpperCase?.() ?? "USD"}
                       </td>
                       <td className="px-4 py-2 text-xs">{item.notes || "-"}</td>

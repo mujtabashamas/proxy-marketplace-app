@@ -237,9 +237,10 @@ export default function TransactionsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-white">
-                      $
                       {tx.amount && !isNaN(tx.amount)
-                        ? Number(tx.amount).toFixed(0)
+                        ? tx.adjustmentType === "add"
+                          ? "+" + Number(tx.amount).toFixed(0)
+                          : "-" + Number(tx.amount).toFixed(0)
                         : "0"}
                     </div>
                     <div className="text-sm text-white">

@@ -10,13 +10,15 @@ import {
   resetProxy,
   confirmRotationTimer,
   updateSubscription,
+  resetModemByUsb,
 } from "@/lib/api-clients/proxies";
 
-import { resetModemByUsb } from "@/lib/api-clients/admin";
 import { FiLoader } from "react-icons/fi";
 
 const RotationTimerModal = ({ proxy, loading, error, onClose, onConfirm }) => {
-  const [rotationTime, setRotationTime] = useState(0);
+  const [rotationTime, setRotationTime] = useState(
+    proxy.rotationIntervalMinutes
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -210,6 +212,7 @@ export default function ProxiesPage() {
   const [showNickname, setShowNickname] = useState({});
   const [rotationTimerProxy, setRotationTimerProxy] = useState(null);
   const [rotationTimerError, setRotationTimerError] = useState(null);
+  const [resetIpLoading, setResetIpLoading] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -347,6 +350,32 @@ export default function ProxiesPage() {
     return newExpiry;
   };
 
+  const handleReset = async () => {
+    setResetIpLoading(true);
+    try {
+      const imei =
+        resetIpProxy.modemId?.imei || resetIpProxy.IMEI || resetIpProxy.imei;
+      const res = await resetProxy(imei);
+      console.log("res", res);
+      if (res.success) {
+        toast.success("IP reset successfully!", {
+          style: {
+            background: "#1e2233",
+            color: "#fff",
+          },
+        });
+        fetchProxies();
+        setResetIpProxy(null);
+      } else {
+        toast.error(res.error || res.message || "Failed to reset IP");
+      }
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setResetIpLoading(false);
+    }
+  };
+
   const calculateTotalPrice = () => {
     if (!buyModal.proxy || !selectedDuration || !extensionQuantity) return 0;
 
@@ -434,16 +463,15 @@ export default function ProxiesPage() {
     setRotationTimerError(null);
   };
 
-  const confirmRotationTimer = async (rotationTime) => {
+  const confirmRotationTime = async (rotationTime) => {
     try {
-      alert("Theres a bug in here will fix next release");
       const response = await confirmRotationTimer(
         rotationTimerProxy,
         rotationTime
       );
 
       if (response.error) {
-        throw new Error(response.error || "Failed to set rotation timer");
+        throw new Error(response.message || "Failed to set rotation timer");
       }
 
       toast.success("Rotation timer set successfully!", {
@@ -488,16 +516,14 @@ export default function ProxiesPage() {
           usbResetProxy.IMEI ||
           usbResetProxy.imei;
         const res = await resetModemByUsb(imei);
-        if (res.success) {
+        if (res.data) {
           toast.success("USB reset triggered successfully!", {
             style: { background: "#1e2233", color: "#fff" },
           });
           setUsbResetProxy(null);
           setUsbResetStep(0);
         } else {
-          setUsbResetError(
-            res.error || res.message || "Failed to reset via USB"
-          );
+          setUsbResetError(res.message || "Failed to reset via USB");
         }
       } catch (e) {
         setUsbResetError(e.message);
@@ -670,8 +696,14 @@ export default function ProxiesPage() {
                           }}
                         >
                           {showNickname[proxy._id]
-                            ? proxy.serverId?.nickname || proxy.ipAddress
-                            : proxy.ipAddress || "--"}
+                            ? proxy.serverId?.nickname || proxy.serverId?.url
+                            : proxy.serverId?.url
+                            ? new URL(
+                                proxy.serverId.url.startsWith("http")
+                                  ? proxy.serverId.url
+                                  : `http://${proxy.serverId.url}`
+                              ).hostname
+                            : "--"}
                         </div>
                       </td>
                       <td
@@ -866,7 +898,9 @@ export default function ProxiesPage() {
                             }}
                             className="bg-[#23293a] hover:bg-[#181d28] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#23293a] cursor-pointer flex items-center"
                           >
-                            Copy Rotation Link
+                            {/* Copy Rotation Link{" "} */}
+                            {proxy.result?.RESET_SECURE_LINK?.URL.slice(0, 20) +
+                              "..."}
                           </button>
                         )}
                       </td>
@@ -906,17 +940,20 @@ export default function ProxiesPage() {
                         >
                           Extend
                         </button>
-
                         <button
-                          className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
+                          className="  bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
                           style={{
                             minWidth: 0,
                             width: "auto",
                             maxWidth: "160px",
                           }}
-                          onClick={() => setResetIpProxy(proxy)}
+                          disabled={resetIpLoading}
+                          onClick={() => {
+                            setResetIpProxy(proxy);
+                            handleReset();
+                          }}
                         >
-                          Reset
+                          Rotate IP
                         </button>
                         <button
                           className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
@@ -931,6 +968,20 @@ export default function ProxiesPage() {
                           }}
                         >
                           Auto Rotate
+                        </button>
+                        <button
+                          className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
+                          style={{
+                            minWidth: 0,
+                            width: "auto",
+                            maxWidth: "160px",
+                          }}
+                          onClick={() => {
+                            setUsbResetProxy(proxy);
+                            setUsbResetStep(1);
+                          }}
+                        >
+                          Reset
                         </button>
                       </td>
                     </tr>
@@ -1116,6 +1167,16 @@ export default function ProxiesPage() {
                   <div className="font-mono text-white">
                     {viewDetails.port?.result?.http_creds}
                   </div>
+                  <div className="font-semibold text-gray-400">
+                    HTTP Connection String (with nickname)
+                  </div>
+                  <div className="font-mono text-white">
+                    {`${viewDetails.port?.serverId?.nickname.split(":")[0]}:${
+                      viewDetails.port?.result?.HTTP_PORT
+                    }:${viewDetails.port?.result?.LOGIN}:${
+                      viewDetails.port?.result?.PASSWORD
+                    }`}
+                  </div>
                 </div>
                 <div className="mt-2">
                   <div className="font-semibold text-gray-400">
@@ -1123,6 +1184,16 @@ export default function ProxiesPage() {
                   </div>
                   <div className="font-mono text-white">
                     {viewDetails.port?.result?.socks5_creds}
+                  </div>
+                  <div className="font-semibold text-gray-400">
+                    SOCKS5 Connection String (with nickname)
+                  </div>
+                  <div className="font-mono text-white">
+                    {`${viewDetails.port?.serverId?.nickname.split(":")[0]}:${
+                      viewDetails.port?.result?.SOCKS_PORT
+                    }:${viewDetails.port?.result?.LOGIN}:${
+                      viewDetails.port?.result?.PASSWORD
+                    }`}
                   </div>
                 </div>
               </div>
@@ -1144,14 +1215,16 @@ export default function ProxiesPage() {
           </div>
         )}
 
-        {resetIpProxy && (
+        {/* {resetIpProxy && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
               <h3 className="text-xl font-bold mb-4 text-yellow-400">
                 Reset IP
               </h3>
               <p className="text-gray-300 mb-4">
-                Are you sure you want to reset the IP for this proxy?
+                Are you sure you want to trigger a reset? This action can only
+                be performed once every (10 Minutes and will result in temporary
+                downtime.(appx. 5 minutes)
               </p>
               <ResetIpForm
                 proxy={resetIpProxy}
@@ -1160,7 +1233,7 @@ export default function ProxiesPage() {
               />
             </div>
           </div>
-        )}
+        )} */}
 
         {buyModal.open && buyModal.proxy && (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
@@ -1405,9 +1478,10 @@ export default function ProxiesPage() {
                   </h3>
                   <p className="text-gray-300 mb-4">
                     <b>
-                      This will immediately trigger a USB reset on the modem.
-                    </b>{" "}
-                    Are you absolutely sure?
+                      Are you sure you want to trigger a reset? This action can
+                      only be performed once every (10 Minutes and will result
+                      in temporary downtime.(appx. 5 minutes)
+                    </b>
                   </p>
                   {usbResetError && (
                     <div className="text-red-400 mb-2">{usbResetError}</div>
@@ -1442,7 +1516,7 @@ export default function ProxiesPage() {
               setRotationTimerProxy(null);
               setRotationTimerError(null);
             }}
-            onConfirm={confirmRotationTimer}
+            onConfirm={confirmRotationTime}
           />
         )}
       </main>
@@ -1506,7 +1580,7 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
         OS: OS,
       };
 
-      await updateProxy(data);
+      const res = await updateProxy(data);
       if (onUpdated) onUpdated();
       if (res.data) {
         toast.success(res.message || "Proxy updated successfully!", {
@@ -1633,56 +1707,56 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
   );
 }
 
-function ResetIpForm({ proxy, onClose, onReset }) {
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(null);
-  const [error, setError] = useState(null);
+// function ResetIpForm({ proxy, onClose, onReset }) {
+//   const [loading, setLoading] = useState(false);
+//   const [success, setSuccess] = useState(null);
+//   const [error, setError] = useState(null);
 
-  const handleReset = async () => {
-    setLoading(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      const imei = proxy.modemId?.imei || proxy.IMEI || proxy.imei;
-      const res = await resetProxy(imei);
-      console.log("res", res);
-      if (res.success) {
-        setSuccess("IP reset successfully!");
-        onClose();
-        if (onReset) onReset();
-      } else {
-        setError(res.error || res.message || "Failed to reset IP");
-      }
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+//   const handleReset = async () => {
+//     setLoading(true);
+//     setError(null);
+//     setSuccess(null);
+//     try {
+//       const imei = proxy.modemId?.imei || proxy.IMEI || proxy.imei;
+//       const res = await resetProxy(imei);
+//       console.log("res", res);
+//       if (res.success) {
+//         setSuccess("IP reset successfully!");
+//         onClose();
+//         if (onReset) onReset();
+//       } else {
+//         setError(res.error || res.message || "Failed to reset IP");
+//       }
+//     } catch (e) {
+//       setError(e.message);
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
 
-  return (
-    <div>
-      {success ? (
-        <div className="text-green-400 mb-4">{success}</div>
-      ) : error ? (
-        <div className="text-red-400 mb-4">{error}</div>
-      ) : null}
-      <div className="flex gap-4 mt-2">
-        <button
-          onClick={onClose}
-          className="bg-gray-700 text-white px-4 py-2 rounded"
-          disabled={loading}
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleReset}
-          className="bg-yellow-700 text-white px-4 py-2 rounded hover:bg-yellow-800"
-          disabled={loading}
-        >
-          {loading ? "Resetting..." : "Reset IP"}
-        </button>
-      </div>
-    </div>
-  );
-}
+//   return (
+//     <div>
+//       {success ? (
+//         <div className="text-green-400 mb-4">{success}</div>
+//       ) : error ? (
+//         <div className="text-red-400 mb-4">{error}</div>
+//       ) : null}
+//       <div className="flex gap-4 mt-2">
+//         <button
+//           onClick={onClose}
+//           className="bg-gray-700 text-white px-4 py-2 rounded"
+//           disabled={loading}
+//         >
+//           Cancel
+//         </button>
+//         <button
+//           onClick={handleReset}
+//           className="bg-yellow-700 text-white px-4 py-2 rounded hover:bg-yellow-800"
+//           disabled={loading}
+//         >
+//           {loading ? "Resetting..." : "Reset IP"}
+//         </button>
+//       </div>
+//     </div>
+//   );
+// }

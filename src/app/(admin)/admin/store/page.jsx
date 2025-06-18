@@ -431,13 +431,19 @@ export default function StorePage() {
                 <label className="block text-sm font-medium text-gray-300">
                   Country
                 </label>
-                <input
-                  type="text"
+                <select
                   name="country"
-                  defaultValue={editProduct?.country}
+                  defaultValue={editProduct?.country || ""}
                   required
                   className="mt-1 block w-full bg-[#23293a] border border-gray-700 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                />
+                >
+                  <option value="" disabled>
+                    Select a country
+                  </option>
+                  <option value="USA">USA</option>
+                  <option value="CANADA">CANADA</option>
+                  <option value="UK">UK</option>
+                </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-300">

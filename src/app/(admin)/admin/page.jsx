@@ -263,7 +263,10 @@ export default function AnalyticsPage() {
         const data = await getAdminAnalytics();
         setAnalytics(data?.data.analyticsData || null);
         setUsers(data?.data.users || []);
-        setTransactions(data?.data.payments || []);
+        setTransactions([
+          ...(data?.data.payments || []),
+          ...(data?.data.transactions || []),
+        ]);
       } catch (e) {
         setError("Failed to load analytics");
       } finally {
