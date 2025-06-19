@@ -213,7 +213,6 @@ export default function ProxiesPage() {
   const [rotationTimerProxy, setRotationTimerProxy] = useState(null);
   const [rotationTimerError, setRotationTimerError] = useState(null);
   const [resetIpLoading, setResetIpLoading] = useState(false);
-
   useEffect(() => {
     setLoading(true);
     getProxies()
@@ -711,8 +710,13 @@ export default function ProxiesPage() {
                         onClick={async () => {
                           try {
                             const viewDetail = await getdomainView(proxy);
-                            const textToCopy =
+                            let textToCopy =
                               viewDetail.port?.result?.http_creds;
+                            if (proxy.serverId?.nickname) {
+                              let url = textToCopy.split(":");
+                              url[0] = proxy.serverId.nickname;
+                              textToCopy = url.join(":");
+                            }
                             if (textToCopy) {
                               try {
                                 await navigator.clipboard.writeText(textToCopy);
@@ -787,8 +791,12 @@ export default function ProxiesPage() {
                         onClick={async () => {
                           try {
                             const viewDetail = await getdomainView(proxy);
-                            const textToCopy =
-                              viewDetail?.port?.result?.socks5_creds;
+                            let textToCopy = `${viewDetail?.port?.result?.socks5_creds}`;
+                            if (proxy.serverId?.nickname) {
+                              let url = textToCopy.split(":");
+                              url[0] = proxy.serverId.nickname;
+                              textToCopy = url.join(":");
+                            }
                             if (textToCopy) {
                               try {
                                 await navigator.clipboard.writeText(textToCopy);
@@ -883,9 +891,14 @@ export default function ProxiesPage() {
                         {proxy.result?.RESET_SECURE_LINK?.URL && (
                           <button
                             onClick={() => {
-                              navigator.clipboard.writeText(
+                              let url = new URL(
                                 proxy.result?.RESET_SECURE_LINK?.URL
                               );
+                              if (proxy.serverId?.nickname) {
+                                url.hostname = proxy.serverId.nickname;
+                              }
+
+                              navigator.clipboard.writeText(url.toString());
                               toast.success(
                                 "Rotation link copied to clipboard!",
                                 {
@@ -899,8 +912,10 @@ export default function ProxiesPage() {
                             className="bg-[#23293a] hover:bg-[#181d28] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#23293a] cursor-pointer flex items-center"
                           >
                             {/* Copy Rotation Link{" "} */}
-                            {proxy.result?.RESET_SECURE_LINK?.URL.slice(0, 20) +
-                              "..."}
+                            {proxy.result?.RESET_SECURE_LINK?.URL.toString().slice(
+                              0,
+                              20
+                            ) + "..."}
                           </button>
                         )}
                       </td>
@@ -953,7 +968,7 @@ export default function ProxiesPage() {
                             handleReset();
                           }}
                         >
-                          Rotate IP
+                          {resetIpLoading ? "Rotating..." : "Rotate IP"}
                         </button>
                         <button
                           className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
@@ -978,7 +993,7 @@ export default function ProxiesPage() {
                           }}
                           onClick={() => {
                             setUsbResetProxy(proxy);
-                            setUsbResetStep(1);
+                            setUsbResetStep(2);
                           }}
                         >
                           Reset
@@ -1473,7 +1488,7 @@ export default function ProxiesPage() {
                 </>
               ) : (
                 <>
-                  <h3 className="text-xl font-bold mb-4 text-red-400">
+                  <h3 className="text-xl font-bold mb-4 text-blue-400">
                     Final Confirmation
                   </h3>
                   <p className="text-gray-300 mb-4">

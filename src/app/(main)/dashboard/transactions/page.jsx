@@ -8,6 +8,7 @@ import {
   updatePaymentStatus,
   getSubscriptionStatus,
   getTransactions,
+  getCurrency,
 } from "@/lib/api-clients/billing";
 import { toast } from "sonner";
 import Loader from "@/components/loader";
@@ -25,6 +26,8 @@ export default function BillingPage() {
   const [depositAmount, setDepositAmount] = useState("");
   const [confirmationType, setConfirmationType] = useState(null);
   const [confirmationData, setConfirmationData] = useState(null);
+  const [currency, setCurrency] = useState([]);
+  const [selectedCurrency, setSelectedCurrency] = useState(null);
 
   // Format time helper function
   const formatTime = (secs) => {
@@ -140,18 +143,21 @@ export default function BillingPage() {
   }, [refreshStatus]);
 
   const handleDeposit = async () => {
-    if (
-      !depositAmount ||
-      isNaN(depositAmount) ||
-      parseFloat(depositAmount) < 11
-    ) {
-      toast.error("Minimum deposit amount is $11");
-      return;
-    }
+    // if (
+    //   !depositAmount ||
+    //   isNaN(depositAmount) ||
+    //   parseFloat(depositAmount) < 11
+    // ) {
+    //   toast.error("Minimum deposit amount is $11");
+    //   return;
+    // }
     setLoading(true);
     setError(null);
     try {
-      const res = await createPayment(parseFloat(depositAmount));
+      const res = await createPayment(
+        parseFloat(depositAmount),
+        selectedCurrency
+      );
       if (res?.error) {
         toast.error(res.message);
         return;
@@ -424,8 +430,15 @@ export default function BillingPage() {
             </p>
           </div>
           <button
-            onClick={() => {
-              if (statusType !== "payment") setShowDepositModal(true);
+            onClick={async () => {
+              const currencyData = await getCurrency();
+              if (currencyData?.data?.currencies) {
+                const currencyNames = currencyData.data.currencies.map(
+                  (currency) => currency
+                );
+                setCurrency(currencyNames);
+                if (statusType !== "payment") setShowDepositModal(true);
+              }
             }}
             className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${
               statusType === "payment" ? "opacity-50 cursor-not-allowed" : ""
@@ -577,8 +590,9 @@ export default function BillingPage() {
                         ) : (
                           <>
                             <span className="font-mono">
-                              Type:{" "}
-                              {item.type === "purchase" ? "Purchase" : "Extend"}
+                              {item.type}
+                              {/* Type:{" "}
+                              {item.type === "purchase" ? "Purchase" : "Extend"} */}
                             </span>
                             <br />
                             {item.duration ? `Duration: ${item.duration}` : ""}
@@ -637,9 +651,9 @@ export default function BillingPage() {
                   {presetAmounts.map((amount) => (
                     <button
                       key={amount}
-                      onClick={() => setDepositAmount(amount.toString())}
+                      onClick={() => setDepositAmount(amount)}
                       className={`px-4 py-3 rounded-lg border transition-colors ${
-                        depositAmount === amount.toString()
+                        depositAmount === amount
                           ? "bg-[#ff7043] text-white border-[#ff7043]"
                           : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
                       }`}
@@ -662,6 +676,55 @@ export default function BillingPage() {
                     step="0.01"
                   />
                 </div>
+                {currency && currency.length > 0 && (
+                  <div className="relative w-full mt-4">
+                    <label className="block text-sm font-medium text-gray-300 mb-1">
+                      Select Currency
+                    </label>
+                    <select
+                      key={currency}
+                      onChange={(e) => setSelectedCurrency(e.target.value)}
+                      className="w-full px-4 py-3 bg-[#23293a] border border-[#353a4d] rounded-lg text-white focus:outline-none focus:border-[#ff7043] transition-colors appearance-none"
+                      style={{
+                        backgroundImage:
+                          "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E\")",
+                        backgroundRepeat: "no-repeat",
+                        backgroundPosition: "right 0.75rem center",
+                        backgroundSize: "1.25em 1.25em",
+                        paddingRight: "2.5rem",
+                      }}
+                      value={selectedCurrency || ""}
+                    >
+                      <option value="" disabled>
+                        Select a currency
+                      </option>
+                      {currency.map((curr) => (
+                        <option
+                          key={curr}
+                          value={curr}
+                          className="bg-[#1a1e2e] text-white"
+                        >
+                          {curr}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400 mt-6">
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 9l-7 7-7-7"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                )}
                 <p className="text-xs text-gray-400 mt-2">
                   Minimum deposit amount is $11
                 </p>

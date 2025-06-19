@@ -19,10 +19,20 @@ export const newBilling = async () => {
   }
 };
 
-export const createPayment = async (price) => {
+export const getCurrency = async () => {
+  try {
+    const response = await privateAxios.get("/billing/currency");
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const createPayment = async (price, currency) => {
   try {
     const response = await privateAxios.post("/billing/create-payment", {
       price,
+      currency,
     });
     return response.data;
   } catch (error) {
