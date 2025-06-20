@@ -35,7 +35,7 @@ export function LoginForm() {
       }
 
       if (response?.data?.token) {
-        const resp = await fetch("http://localhost:3000/api/auth/set-token", {
+        const resp = await fetch('/api/auth/set-token', {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
