@@ -539,7 +539,7 @@ export default function BillingPage() {
                             ? item.adjustmentType === "add"
                               ? "+" + Number(item.amount).toFixed(0)
                               : "-" + Number(item.amount).toFixed(0)
-                            : item.type === "purchase"
+                            : item.type === "purchase" || item.type === "extend"
                             ? Number(item?.amount).toFixed(2)
                             : Number(item?.result?.pay_amount).toFixed(2)
                           : "0"}{" "}
