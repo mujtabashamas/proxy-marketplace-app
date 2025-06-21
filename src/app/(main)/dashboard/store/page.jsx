@@ -15,15 +15,21 @@ export default function StorePage() {
 
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [extensionQuantity, setExtensionQuantity] = useState(1);
+  const [proxyQuantity, setProxyQuantity] = useState(1);
 
   // Calculate total price for the modal
   const calculateTotalPrice = () => {
     if (!buyModal.proxy || !selectedDuration || !extensionQuantity) return 0;
     const basePrice =
-      buyModal.proxy.productId?.pricing?.[selectedDuration] ||
-      buyModal.proxy.pricing?.[selectedDuration] ||
+      buyModal.proxy.product.productId?.pricing?.[selectedDuration] ||
+      buyModal.proxy.product.pricing?.[selectedDuration] ||
       0;
-    return (basePrice * extensionQuantity).toFixed(2);
+
+    console.log("Total price:", basePrice * extensionQuantity * proxyQuantity);
+    console.log("Base price:", basePrice);
+    console.log("Extension quantity:", extensionQuantity);
+    console.log("Proxy quantity:", proxyQuantity);
+    return (basePrice * extensionQuantity * proxyQuantity).toFixed(2);
   };
 
   // Calculate new expiry date for the modal
@@ -183,14 +189,16 @@ export default function StorePage() {
     setPurchaseLoading(true);
     try {
       const res = await purchaseDigitalProduct(
-        buyModal.proxy._id,
+        buyModal.proxy.product._id,
         selectedDuration,
-        extensionQuantity
+        extensionQuantity,
+        proxyQuantity
       );
-      setSelectedDuration(null);
+      setSelectedDuration("daily");
       setShowConfirmation(false);
       setBuyModal({ open: false, proxy: null });
       setExtensionQuantity(1);
+      setProxyQuantity(1);
       if (res.error) throw new Error(res.message);
       setPurchaseLoading(false);
       setMessage(res.message);
@@ -545,7 +553,7 @@ export default function StorePage() {
                                     onClick={() =>
                                       setBuyModal({
                                         open: true,
-                                        proxy: product.product,
+                                        proxy: product,
                                       })
                                     }
                                     disabled={product.availableModems === 0}
@@ -588,7 +596,7 @@ export default function StorePage() {
         </a>
       </div>
       {/* Buy Modal */}
-      {buyModal.open && buyModal.proxy && (
+      {buyModal.open && buyModal.proxy.product && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
           <div className="bg-[#181d28] rounded-xl p-8 max-w-md w-full border border-[#23293a] shadow-2xl">
             {!showConfirmation ? (
@@ -611,7 +619,7 @@ export default function StorePage() {
                         />
                         <span className="font-semibold">Day(s)</span>
                         <span className="ml-auto text-gray-400">
-                          ${buyModal.proxy?.pricing?.daily || "--"}/day
+                          ${buyModal.proxy.product?.pricing?.daily || "--"}/day
                         </span>
                       </label>
                       <label className="flex items-center gap-3 cursor-pointer">
@@ -625,7 +633,8 @@ export default function StorePage() {
                         />
                         <span className="font-semibold">Week(s)</span>
                         <span className="ml-auto text-gray-400">
-                          ${buyModal.proxy?.pricing?.weekly || "--"}/week
+                          ${buyModal.proxy.product?.pricing?.weekly || "--"}
+                          /week
                         </span>
                       </label>
                       <label className="flex items-center gap-3 cursor-pointer">
@@ -639,7 +648,8 @@ export default function StorePage() {
                         />
                         <span className="font-semibold">Month(s)</span>
                         <span className="ml-auto text-gray-400">
-                          ${buyModal.proxy?.pricing?.monthly || "--"}/month
+                          ${buyModal.proxy.product?.pricing?.monthly || "--"}
+                          /month
                         </span>
                       </label>
                     </div>
@@ -693,6 +703,46 @@ export default function StorePage() {
                               extensionQuantity > 1 ? "s" : ""
                             } (${extensionQuantity * 30} days)`}
                         </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {proxyQuantity && (
+                    <div>
+                      <p className="text-gray-300 mb-2">Number of proxies:</p>
+                      <div className="flex items-center">
+                        <button
+                          onClick={() =>
+                            proxyQuantity > 1 &&
+                            setProxyQuantity(proxyQuantity - 1)
+                          }
+                          className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-l-md"
+                          type="button"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          min="1"
+                          value={proxyQuantity}
+                          onChange={(e) =>
+                            setProxyQuantity(
+                              Math.max(1, parseInt(e.target.value) || 1)
+                            )
+                          }
+                          max={buyModal.proxy.availableModems}
+                          className="bg-[#23293a] border-none text-center w-16 py-1 text-white"
+                        />
+                        <button
+                          onClick={() =>
+                            proxyQuantity < buyModal.proxy.availableModems &&
+                            setProxyQuantity(proxyQuantity + 1)
+                          }
+                          className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-r-md"
+                          type="button"
+                        >
+                          +
+                        </button>
                       </div>
                     </div>
                   )}
@@ -756,6 +806,13 @@ export default function StorePage() {
                       {calculateNewExpiryDate()?.toLocaleDateString() || "N/A"}
                     </span>
                   </div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-gray-300">Number of proxies:</span>
+                    <span className="font-semibold text-white">
+                      {proxyQuantity}
+                    </span>
+                  </div>
+
                   <div className="flex justify-between pt-2 border-t border-gray-700 mt-2">
                     <span className="text-gray-300">Total Price:</span>
                     <span className="font-bold text-yellow-400">

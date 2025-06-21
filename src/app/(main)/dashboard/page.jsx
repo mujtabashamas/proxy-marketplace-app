@@ -468,15 +468,19 @@ export default function AnalyticsPage() {
             </p>
           </div>
           <button
-            onClick={async () => {
-              const currencyData = await getCurrency();
-              if (currencyData?.data?.currencies) {
-                const currencyNames = currencyData.data.currencies.map(
-                  (currency) => currency
-                );
-                setCurrency(currencyNames);
-                if (statusType !== "payment") setShowDepositModal(true);
-              }
+            onClick={() => {
+              setCurrency([
+                { name: "USDT/ETH", value: "USDTERC20" },
+                { name: "USDT/TRX", value: "USDTTRC20" },
+                { name: "USDT/MATIC", value: "USDTMATIC" },
+                { name: "USDT/BSC", value: "USDTBSC" },
+                { name: "USDT/SOL", value: "USDTSOL" },
+                { name: "BTC", value: "BTC" },
+                { name: "ETH", value: "ETH" },
+                { name: "LTC", value: "LTC" },
+                { name: "SOL", value: "SOL" },
+              ]);
+              if (statusType !== "payment") setShowDepositModal(true);
             }}
             className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200`}
           >
@@ -715,11 +719,11 @@ export default function AnalyticsPage() {
                       </option>
                       {currency.map((curr) => (
                         <option
-                          key={curr}
-                          value={curr}
+                          key={curr.value}
+                          value={curr.value}
                           className="bg-[#1a1e2e] text-white"
                         >
-                          {curr}
+                          {curr.name}
                         </option>
                       ))}
                     </select>

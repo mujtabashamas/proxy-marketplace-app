@@ -968,7 +968,9 @@ export default function ProxiesPage() {
                             handleReset();
                           }}
                         >
-                          {resetIpLoading ? "Rotating..." : "Rotate IP"}
+                          {resetIpLoading && resetIpProxy._id === proxy._id
+                            ? "Rotating..."
+                            : "Rotate IP"}
                         </button>
                         <button
                           className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
