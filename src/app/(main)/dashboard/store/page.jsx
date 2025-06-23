@@ -302,7 +302,10 @@ export default function StorePage() {
                                 ? "border-yellow-400 bg-[#2a3349]"
                                 : "border-[#2a3349] hover:bg-[#2a3349]"
                             }`}
-                            onClick={() => setSelectedCountry(country)}
+                            onClick={() => {
+                              setSelectedCountry(country);
+                              setSelectedCarrier(null);
+                            }}
                           >
                             <div className="flex items-center gap-4">
                               <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-[#181d28] border border-gray-700 shadow-sm">

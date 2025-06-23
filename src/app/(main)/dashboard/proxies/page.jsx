@@ -349,13 +349,12 @@ export default function ProxiesPage() {
     return newExpiry;
   };
 
-  const handleReset = async () => {
+  const handleReset = async (proxy) => {
     setResetIpLoading(true);
     try {
-      const imei =
-        resetIpProxy.modemId?.imei || resetIpProxy.IMEI || resetIpProxy.imei;
+      const imei = proxy?.modemId?.imei || proxy?.IMEI || proxy?.imei;
       const res = await resetProxy(imei);
-      console.log("res", res);
+
       if (res.success) {
         toast.success("IP reset successfully!", {
           style: {
@@ -488,6 +487,8 @@ export default function ProxiesPage() {
             : p
         )
       );
+
+      fetchProxies();
 
       // return response;
     } catch (error) {
@@ -965,7 +966,7 @@ export default function ProxiesPage() {
                           disabled={resetIpLoading}
                           onClick={() => {
                             setResetIpProxy(proxy);
-                            handleReset();
+                            handleReset(proxy);
                           }}
                         >
                           {resetIpLoading && resetIpProxy._id === proxy._id

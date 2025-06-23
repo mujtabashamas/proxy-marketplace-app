@@ -226,12 +226,12 @@ export default function AdminModemTable({
                   >
                     {isArchived ? "Unarchive" : "Archive"}
                   </button>
-                  {/* <button
+                  <button
                     onClick={() => onDelete(modem)}
                     className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer"
                   >
                     Delete
-                  </button> */}
+                  </button>
                 </div>
               </td>
             </tr>

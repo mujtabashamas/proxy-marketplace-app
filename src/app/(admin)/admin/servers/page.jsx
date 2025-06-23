@@ -28,6 +28,7 @@ export default function AdminUserPage() {
   const [summary, setSummary] = useState({});
   const [buttonLoading, setButtonLoading] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
+  const [sortOption, setSortOption] = useState("");
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
   const [adminPassword, setAdminPassword] = useState("");
   const [deleteError, setDeleteError] = useState("");
@@ -57,6 +58,53 @@ export default function AdminUserPage() {
     return () => clearTimeout(timeout);
   }, [syncSuccess]);
 
+  // Sort servers based on the selected sort option
+  const sortServers = (servers, option) => {
+    if (!option) return [...servers];
+
+    return [...servers].sort((a, b) => {
+      switch (option) {
+        case "name-asc":
+          return a.name.localeCompare(b.name);
+        case "name-desc":
+          return b.name.localeCompare(a.name);
+        case "status-asc":
+          // Sort by status: 'completed' first, then 'online', then others
+          const statusOrder = {
+            completed: 0,
+            online: 1,
+            syncing: 2,
+            waiting: 3,
+            pending: 4,
+            offline: 5,
+            failed: 6,
+          };
+          const aStatus = (a.status || "").toLowerCase();
+          const bStatus = (b.status || "").toLowerCase();
+          return (statusOrder[aStatus] ?? 99) - (statusOrder[bStatus] ?? 99);
+        case "status-desc":
+          // Reverse of status-asc
+          const statusOrderDesc = {
+            completed: 0,
+            online: 1,
+            syncing: 2,
+            waiting: 3,
+            pending: 4,
+            offline: 5,
+            failed: 6,
+          };
+          const aStatusDesc = (a.status || "").toLowerCase();
+          const bStatusDesc = (b.status || "").toLowerCase();
+          return (
+            (statusOrderDesc[bStatusDesc] ?? 99) -
+            (statusOrderDesc[aStatusDesc] ?? 99)
+          );
+        default:
+          return 0;
+      }
+    });
+  };
+
   async function fetchServers(search, loading = false) {
     if (loading) setLoading(true);
     setError(null);
@@ -68,7 +116,8 @@ export default function AdminUserPage() {
       } else {
         data = await getAdminServers();
       }
-      setServers(data?.data || []);
+      const serversData = data?.data || [];
+      setServers(serversData);
       setSummary(data?.summary || {});
       setSyncData(data?.syncAll || false);
     } catch (e) {
@@ -303,6 +352,17 @@ export default function AdminUserPage() {
           </p>
         </div>
         <div className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto">
+          <select
+            className="bg-gray-700 text-white px-4 py-2 rounded-lg font-semibold transition"
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value)}
+          >
+            <option value="">Sort By</option>
+            <option value="name-asc">Name (A-Z)</option>
+            <option value="name-desc">Name (Z-A)</option>
+            <option value="status-asc">Status (Completed First)</option>
+            <option value="status-desc">Status (Completed Last)</option>
+          </select>
           <button
             type="button"
             onClick={handleSyncAll}
@@ -360,7 +420,7 @@ export default function AdminUserPage() {
           <>
             <SyncStats stats={summary} />
             <AdminServerTable
-              servers={servers}
+              servers={sortServers(servers, sortOption)}
               onEdit={handleEdit}
               onDelete={handleDelete}
               onViewDetails={handleViewDetails}

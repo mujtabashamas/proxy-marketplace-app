@@ -43,6 +43,7 @@ export default function AdminPortsPage() {
   const [achievingPort, setAchievingPort] = useState(false);
   const [selectedPorts, setSelectedPorts] = useState([]);
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
+  const [sortOption, setSortOption] = useState("");
   const [selectedDuration, setSelectedDuration] = useState({
     type: "daily",
     value: 1,
@@ -97,9 +98,44 @@ export default function AdminPortsPage() {
     }
   }
 
-  // Filter ports based on the active tab
-  const filteredPorts = ports.filter((port) =>
-    activeTab === "active" ? !port.isArchived : port.isArchived
+  // Sort ports based on the selected sort option
+  const sortPorts = (ports, option) => {
+    if (!option) return [...ports];
+
+    return [...ports].sort((a, b) => {
+      switch (option) {
+        case "name-asc":
+          return (a.portName || "").localeCompare(b.portName || "");
+        case "name-desc":
+          return (b.portName || "").localeCompare(a.portName || "");
+        case "status-asc":
+          // Sort by isListed: true first, then false
+          if (a.isListed === b.isListed) return 0;
+          return a.isListed ? -1 : 1;
+        case "status-desc":
+          // Sort by isListed: false first, then true
+          if (a.isListed === b.isListed) return 0;
+          return a.isListed ? 1 : -1;
+        case "http_port-asc":
+          return a.portHttp - b.portHttp;
+        case "http_port-desc":
+          return b.portHttp - a.portHttp;
+        // case "socks_port-asc":
+        //   return a.portSocks5 - b.portSocks5;
+        // case "socks_port-desc":
+        //   return b.portSocks5 - a.portSocks5;
+        default:
+          return 0;
+      }
+    });
+  };
+
+  // Filter and sort ports based on the active tab and sort option
+  const filteredPorts = sortPorts(
+    ports.filter((port) =>
+      activeTab === "active" ? !port.isArchived : port.isArchived
+    ),
+    sortOption
   );
 
   async function fetchUsers() {
@@ -483,11 +519,11 @@ export default function AdminPortsPage() {
     } catch (err) {
       console.log(err);
       if (err.response?.data?.error) {
-        toast.error(err.response.data.error || "Failed to achieve port");
+        toast.error(err.response.data.error || "Failed to archive port");
         return;
       }
-      toast.error("Failed to achieve port");
-      setError("Failed to achieve port");
+      toast.error("Failed to archive port");
+      setError("Failed to archive port");
     } finally {
       setAchievingPort(false);
     }
@@ -557,11 +593,26 @@ export default function AdminPortsPage() {
           </p>
         </div>
         <div className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto">
-          <div className="flex items-center">
+          <div className="flex items-center gap-3">
+            <select
+              value={sortOption}
+              onChange={(e) => setSortOption(e.target.value)}
+              className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043] w-full md:w-auto"
+            >
+              <option value="">Sort by</option>
+              <option value="name-asc">Name (A-Z)</option>
+              <option value="name-desc">Name (Z-A)</option>
+              <option value="status-asc">Status (Listed First)</option>
+              <option value="status-desc">Status (Unlisted First)</option>
+              <option value="http_port-asc">HTTP Port (Low to High)</option>
+              <option value="http_port-desc">HTTP Port (High to Low)</option>
+              {/* <option value="socks_port-asc">SOCKS Port (Low to High)</option>
+              <option value="socks_port-desc">SOCKS Port (High to Low)</option> */}
+            </select>
             <select
               value={selectedServer}
               onChange={handleServerChange}
-              className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043] mr-3 w-full md:w-auto"
+              className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043] w-full md:w-auto"
               disabled={isFiltering}
             >
               <option value="">All Servers</option>

@@ -28,6 +28,31 @@ export default function AdminUserPage() {
   const [activeTab, setActiveTab] = useState("active"); // "active" or "archived"
   const [selectedModems, setSelectedModems] = useState([]);
   const [usbLoading, setUsbLoading] = useState(false);
+  const [sortOption, setSortOption] = useState("");
+
+  // Sort modems based on the selected sort option
+  const sortModems = (modems, option) => {
+    if (!option) return [...modems];
+
+    return [...modems].sort((a, b) => {
+      switch (option) {
+        case "name-asc":
+          return (a.nick || "").localeCompare(b.nick || "");
+        case "name-desc":
+          return (b.nick || "").localeCompare(a.nick || "");
+        case "status-asc":
+          // Sort by isOnline: true first, then false
+          if (a.isOnline === b.isOnline) return 0;
+          return a.isOnline ? -1 : 1;
+        case "status-desc":
+          // Sort by isOnline: false first, then true
+          if (a.isOnline === b.isOnline) return 0;
+          return a.isOnline ? 1 : -1;
+        default:
+          return 0;
+      }
+    });
+  };
 
   useEffect(() => {
     fetchModems();
@@ -71,8 +96,15 @@ export default function AdminUserPage() {
   }
 
   // Filter modems based on the active tab
-  const filteredModems = modems.filter((modem) =>
-    activeTab === "active" ? !modem.isArchived : modem.isArchived
+  const filteredModems = sortModems(
+    modems.filter((modem) => {
+      if (activeTab === "active") {
+        return !modem.isArchived;
+      } else {
+        return modem.isArchived;
+      }
+    }),
+    sortOption
   );
 
   const handleSearch = (e) => {
@@ -120,7 +152,7 @@ export default function AdminUserPage() {
       let response = await achieveAdminModem(modem._id, !modem.isArchived);
 
       if (response.error) {
-        toast.error(response.message || "Failed to achieve modem");
+        toast.error(response.message || "Failed to archive modem");
         return;
       }
 
@@ -243,6 +275,19 @@ export default function AdminUserPage() {
           <p className="text-gray-400 text-base">
             Admin view and management of modems
           </p>
+        </div>
+        <div className="flex gap-6">
+          <select
+            className="bg-[#23293a] border-none rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#ff7043]"
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value)}
+          >
+            <option value="">Sort by</option>
+            <option value="name-asc">Name (A-Z)</option>
+            <option value="name-desc">Name (Z-A)</option>
+            <option value="status-asc">Status (Active First)</option>
+            <option value="status-desc">Status (Inactive First)</option>
+          </select>
         </div>
         <form
           className="flex flex-col md:flex-row gap-6 md:gap-3 w-full md:w-auto"
