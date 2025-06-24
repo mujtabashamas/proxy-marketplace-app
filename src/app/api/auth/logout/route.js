@@ -16,7 +16,7 @@ export async function POST(req) {
     const cookieStore = await cookies()
     cookieStore.set('auth_token', "", {
       domain:
-        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "example.com" : "localhost",
+        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "proxymarket.io" : "localhost",
       path: "/",
       secure: true,
       sameSite: "lax",
@@ -25,7 +25,7 @@ export async function POST(req) {
     // Delete cookie with matching parameters
     cookieStore.delete("auth_token", {
       domain:
-        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "example.com" : "localhost",
+        process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "proxymarket.io" : "localhost",
       path: "/",
       secure: true,
       sameSite: "lax",
