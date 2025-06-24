@@ -5,18 +5,20 @@ export default function ServerDetailsModal({ server, open, onClose }) {
   if (!server) return null;
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto ${
         open ? "" : "hidden"
       }`}
     >
-      <div className="bg-[#23293a] rounded-2xl p-8 w-full max-w-2xl shadow-2xl relative">
+      <div className="bg-[#23293a] rounded-2xl p-8 w-full max-w-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto">
         <button
           className="absolute top-4 right-4 text-gray-400 hover:text-white"
           onClick={onClose}
         >
           &times;
         </button>
-        <h2 className="text-2xl font-bold text-white mb-4">Server Details</h2>
+        <h2 className="text-2xl font-bold text-white mb-4 overflow-y-auto">
+          Server Details
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div>
             <div className="text-gray-400 text-sm">Name</div>

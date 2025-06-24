@@ -8,174 +8,177 @@ import {
   getProxyInfo,
   updateProxy,
   resetProxy,
+  confirmRotationTimer,
   updateSubscription,
+  resetModemByUsb,
 } from "@/lib/api-clients/proxies";
 
-import { resetModemByUsb } from "@/lib/api-clients/admin";
 import { FiLoader } from "react-icons/fi";
 
-const RotationTimerModal = ({ proxy, step, loading, error, onClose, onConfirm }) => {
-  const [rotationTime, setRotationTime] = useState(0);
-  
-  const handleSubmit = (e) => {
+const RotationTimerModal = ({ proxy, loading, error, onClose, onConfirm }) => {
+  const [rotationTime, setRotationTime] = useState(
+    proxy.rotationIntervalMinutes
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onConfirm(rotationTime);
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await onConfirm(rotationTime);
+      setSuccess(true);
+      // Auto-close after 2 seconds on success
+      setTimeout(() => {
+        onClose();
+      }, 2000);
+    } catch (err) {
+      console.error("Failed to set rotation timer:", err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (!proxy) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
-        {step === 1 && (
-          <>
-            <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
-              <h3 className="text-xl font-bold text-white">
-                Set IP Rotation Timer
-              </h3>
-              <button
-                onClick={onClose}
-                className="text-gray-400 hover:text-white"
-              >
+        <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
+          <h3 className="text-xl font-bold text-white">
+            Set IP Rotation Timer
+          </h3>
+          <button
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="text-gray-400 hover:text-white disabled:opacity-50"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div className="mb-6">
+          <p className="text-gray-300 mb-4">
+            Set automatic IP rotation for:{" "}
+            <span className="font-semibold text-white">
+              {proxy.name || proxy.modemId?.nick || "Proxy"}
+            </span>
+          </p>
+
+          <form onSubmit={handleSubmit}>
+            <div className="mb-6">
+              <label className="block text-gray-300 mb-2">
+                Rotation Interval (minutes)
+              </label>
+              <div className="flex items-center gap-4">
+                <input
+                  type="range"
+                  min="0"
+                  max="60"
+                  step="1"
+                  value={rotationTime}
+                  onChange={(e) => setRotationTime(parseInt(e.target.value))}
+                  className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                  disabled={isSubmitting}
+                />
+                <span className="bg-[#23293a] px-3 py-2 rounded-md text-white min-w-[70px] text-center">
+                  {rotationTime === 0 ? "Off" : `${rotationTime}m`}
+                </span>
+              </div>
+              <p className="text-gray-400 text-sm mt-2">
+                {rotationTime === 0
+                  ? "Automatic rotation will be disabled"
+                  : `IP will rotate every ${rotationTime} minute${
+                      rotationTime === 1 ? "" : "s"
+                    }`}
+              </p>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-900/30 border border-red-700 rounded-md text-red-300 text-sm">
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div className="mb-4 p-3 bg-green-900/30 border border-green-700 rounded-md text-green-300 text-sm flex items-center gap-2">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+                  className="h-5 w-5"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
                 >
                   <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
+                    fillRule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                    clipRule="evenodd"
                   />
                 </svg>
+                Rotation timer{" "}
+                {rotationTime === 0 ? "disabled" : "set successfully"}!
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? (
+                  <>
+                    <svg
+                      className="animate-spin h-4 w-4"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Saving...
+                  </>
+                ) : (
+                  "Save Settings"
+                )}
               </button>
             </div>
-
-            <div className="mb-6">
-              <p className="text-gray-300 mb-4">
-                Set automatic IP rotation timer for proxy: <span className="font-semibold text-white">{proxy.name}</span>
-              </p>
-              
-              <form onSubmit={handleSubmit}>
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    Rotation Interval (minutes)
-                  </label>
-                  <div className="flex items-center">
-                    <input
-                      type="range"
-                      min="0"
-                      max="60"
-                      step="1"
-                      value={rotationTime}
-                      onChange={(e) => setRotationTime(parseInt(e.target.value))}
-                      className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
-                    />
-                    <span className="ml-4 bg-[#23293a] px-3 py-2 rounded-md text-white min-w-[60px] text-center">
-                      {rotationTime === 0 ? "Off" : `${rotationTime}m`}
-                    </span>
-                  </div>
-                  <p className="text-gray-400 text-sm mt-2">
-                    {rotationTime === 0 
-                      ? "Automatic rotation is disabled" 
-                      : `IP will rotate every ${rotationTime} minute${rotationTime === 1 ? '' : 's'}`}
-                  </p>
-                </div>
-
-                {error && (
-                  <div className="mb-4 p-3 bg-red-900/30 border border-red-700 rounded-md text-red-300">
-                    {error}
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-3 mt-6">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center"
-                  >
-                    Apply Settings
-                  </button>
-                </div>
-              </form>
-            </div>
-          </>
-        )}
-
-        {step === 2 && (
-          <div className="p-6 flex flex-col items-center">
-            <div className="mb-4">
-              <svg
-                className="animate-spin h-10 w-10 text-blue-500"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                ></path>
-              </svg>
-            </div>
-            <p className="text-white text-lg font-medium mb-2">
-              Setting rotation timer...
-            </p>
-            <p className="text-gray-400 text-center">
-              Please wait while we configure your proxy settings.
-            </p>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="p-6 flex flex-col items-center">
-            <div className="mb-4 text-green-500">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-16 w-16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
-            </div>
-            <p className="text-white text-lg font-medium mb-2">
-              Rotation timer {rotationTime === 0 ? "disabled" : "set successfully"}!
-            </p>
-            <p className="text-gray-400 text-center mb-6">
-              {rotationTime === 0 
-                ? "Automatic IP rotation has been turned off." 
-                : `Your proxy IP will now rotate every ${rotationTime} minute${rotationTime === 1 ? '' : 's'}.`}
-            </p>
-            <button
-              onClick={onClose}
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-            >
-              Close
-            </button>
-          </div>
-        )}
+          </form>
+        </div>
       </div>
     </div>
   );
@@ -208,10 +211,8 @@ export default function ProxiesPage() {
   const [usbResetError, setUsbResetError] = useState(null);
   const [showNickname, setShowNickname] = useState({});
   const [rotationTimerProxy, setRotationTimerProxy] = useState(null);
-  const [rotationTimerStep, setRotationTimerStep] = useState(0);
-  const [rotationTimerLoading, setRotationTimerLoading] = useState(false);
   const [rotationTimerError, setRotationTimerError] = useState(null);
-
+  const [resetIpLoading, setResetIpLoading] = useState(false);
   useEffect(() => {
     setLoading(true);
     getProxies()
@@ -331,25 +332,53 @@ export default function ProxiesPage() {
 
   const calculateNewExpiryDate = () => {
     if (!buyModal.proxy || !selectedDuration || !extensionQuantity) return null;
-    
-    const currentExpiry = buyModal.proxy.expiry ? new Date(buyModal.proxy.expiry) : new Date();
+
+    const currentExpiry = buyModal.proxy.expiry
+      ? new Date(buyModal.proxy.expiry)
+      : new Date();
     const newExpiry = new Date(currentExpiry);
-    
-    if (selectedDuration === 'daily') {
+
+    if (selectedDuration === "daily") {
       newExpiry.setDate(newExpiry.getDate() + extensionQuantity);
-    } else if (selectedDuration === 'weekly') {
-      newExpiry.setDate(newExpiry.getDate() + (extensionQuantity * 7));
-    } else if (selectedDuration === 'monthly') {
-      newExpiry.setDate(newExpiry.getDate() + (extensionQuantity * 30));
+    } else if (selectedDuration === "weekly") {
+      newExpiry.setDate(newExpiry.getDate() + extensionQuantity * 7);
+    } else if (selectedDuration === "monthly") {
+      newExpiry.setDate(newExpiry.getDate() + extensionQuantity * 30);
     }
-    
+
     return newExpiry;
+  };
+
+  const handleReset = async (proxy) => {
+    setResetIpLoading(true);
+    try {
+      const imei = proxy?.modemId?.imei || proxy?.IMEI || proxy?.imei;
+      const res = await resetProxy(imei);
+
+      if (res.success) {
+        toast.success("IP reset successfully!", {
+          style: {
+            background: "#1e2233",
+            color: "#fff",
+          },
+        });
+        fetchProxies();
+        setResetIpProxy(null);
+      } else {
+        toast.error(res.error || res.message || "Failed to reset IP");
+      }
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setResetIpLoading(false);
+    }
   };
 
   const calculateTotalPrice = () => {
     if (!buyModal.proxy || !selectedDuration || !extensionQuantity) return 0;
-    
-    const basePrice = buyModal.proxy.productId?.pricing?.[selectedDuration] || 0;
+
+    const basePrice =
+      buyModal.proxy.productId?.pricing?.[selectedDuration] || 0;
     return (basePrice * extensionQuantity).toFixed(2);
   };
 
@@ -432,38 +461,45 @@ export default function ProxiesPage() {
     setRotationTimerError(null);
   };
 
-  const confirmRotationTimer = async (rotationTime) => {
-    if (rotationTimerStep === 1) {
-      setRotationTimerStep(2);
-      setRotationTimerLoading(true);
-      try {
-        const response = await fetch('/api/proxies/rotation-timer', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            id: rotationTimerProxy._id,
-            IMEI: rotationTimerProxy.modemId.imei,
-            name: rotationTimerProxy.modemName || rotationTimerProxy.modemId.nick,
-            rotationTime: rotationTime
-          }),
-        });
+  const confirmRotationTime = async (rotationTime) => {
+    try {
+      const response = await confirmRotationTimer(
+        rotationTimerProxy,
+        rotationTime
+      );
 
-        const data = await response.json();
-        
-        if (!response.ok) {
-          throw new Error(data.message || 'Failed to set rotation timer');
-        }
-        
-        // Success - keep modal open to show success message
-        setRotationTimerStep(3);
-      } catch (error) {
-        setRotationTimerError(error.message);
-        setRotationTimerStep(1);
-      } finally {
-        setRotationTimerLoading(false);
+      if (response.error) {
+        throw new Error(response.message || "Failed to set rotation timer");
       }
+
+      toast.success("Rotation timer set successfully!", {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
+
+      // Update the local state to reflect the change
+      setProxies((prevProxies) =>
+        prevProxies.map((p) =>
+          p._id === rotationTimerProxy._id
+            ? { ...p, rotationTimer: rotationTime }
+            : p
+        )
+      );
+
+      fetchProxies();
+
+      // return response;
+    } catch (error) {
+      console.error("Rotation timer error:", error);
+      toast.error(error.message || "Failed to set rotation timer", {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
+      throw error; // Re-throw to be handled by the modal
     }
   };
 
@@ -480,16 +516,14 @@ export default function ProxiesPage() {
           usbResetProxy.IMEI ||
           usbResetProxy.imei;
         const res = await resetModemByUsb(imei);
-        if (res.success) {
+        if (res.data) {
           toast.success("USB reset triggered successfully!", {
             style: { background: "#1e2233", color: "#fff" },
           });
           setUsbResetProxy(null);
           setUsbResetStep(0);
         } else {
-          setUsbResetError(
-            res.error || res.message || "Failed to reset via USB"
-          );
+          setUsbResetError(res.message || "Failed to reset via USB");
         }
       } catch (e) {
         setUsbResetError(e.message);
@@ -574,14 +608,17 @@ export default function ProxiesPage() {
               <>
                 <span className="block text-lg font-semibold text-green-300">
                   Current Month In:{" "}
-                  {monthlyIn !== null ? monthlyIn + " KB" : "--"}
+                  {monthlyIn !== null ? monthlyIn.toFixed(2) + " KB" : "--"}
                 </span>
                 <span className="block text-lg font-semibold text-blue-300">
                   Current Month Out:{" "}
-                  {monthlyOut !== null ? monthlyOut + " KB" : "--"}
+                  {monthlyOut !== null ? monthlyOut.toFixed(2) + " KB" : "--"}
                 </span>
                 <span className="block text-lg font-semibold text-gray-400">
-                  Total: {monthlyUsage !== null ? monthlyUsage + " KB" : "--"}
+                  Total:{" "}
+                  {monthlyUsage !== null
+                    ? monthlyUsage.toFixed(2) + " KB"
+                    : "--"}
                 </span>
               </>
             )}
@@ -629,16 +666,16 @@ export default function ProxiesPage() {
                       SOCKS5
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      User Name
+                      User
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Password
+                      Pass
                     </th>
-                    {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Status
-                    </th> */}
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Expiry
+                      API Link
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      Expires
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Actions
@@ -659,8 +696,14 @@ export default function ProxiesPage() {
                           }}
                         >
                           {showNickname[proxy._id]
-                            ? proxy.serverId?.nickname || proxy.ipAddress
-                            : proxy.ipAddress || "--"}
+                            ? proxy.serverId?.nickname || proxy.serverId?.url
+                            : proxy.serverId?.url
+                            ? new URL(
+                                proxy.serverId.url.startsWith("http")
+                                  ? proxy.serverId.url
+                                  : `http://${proxy.serverId.url}`
+                              ).hostname
+                            : "--"}
                         </div>
                       </td>
                       <td
@@ -668,8 +711,13 @@ export default function ProxiesPage() {
                         onClick={async () => {
                           try {
                             const viewDetail = await getdomainView(proxy);
-                            const textToCopy =
+                            let textToCopy =
                               viewDetail.port?.result?.http_creds;
+                            if (proxy.serverId?.nickname) {
+                              let url = textToCopy.split(":");
+                              url[0] = proxy.serverId.nickname;
+                              textToCopy = url.join(":");
+                            }
                             if (textToCopy) {
                               try {
                                 await navigator.clipboard.writeText(textToCopy);
@@ -744,8 +792,12 @@ export default function ProxiesPage() {
                         onClick={async () => {
                           try {
                             const viewDetail = await getdomainView(proxy);
-                            const textToCopy =
-                              viewDetail?.port?.result?.socks5_creds;
+                            let textToCopy = `${viewDetail?.port?.result?.socks5_creds}`;
+                            if (proxy.serverId?.nickname) {
+                              let url = textToCopy.split(":");
+                              url[0] = proxy.serverId.nickname;
+                              textToCopy = url.join(":");
+                            }
                             if (textToCopy) {
                               try {
                                 await navigator.clipboard.writeText(textToCopy);
@@ -836,6 +888,38 @@ export default function ProxiesPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {proxy.password}
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        {proxy.result?.RESET_SECURE_LINK?.URL && (
+                          <button
+                            onClick={() => {
+                              let url = new URL(
+                                proxy.result?.RESET_SECURE_LINK?.URL
+                              );
+                              if (proxy.serverId?.nickname) {
+                                url.hostname = proxy.serverId.nickname;
+                              }
+
+                              navigator.clipboard.writeText(url.toString());
+                              toast.success(
+                                "Rotation link copied to clipboard!",
+                                {
+                                  style: {
+                                    background: "#1e2233",
+                                    color: "#fff",
+                                  },
+                                }
+                              );
+                            }}
+                            className="bg-[#23293a] hover:bg-[#181d28] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#23293a] cursor-pointer flex items-center"
+                          >
+                            {/* Copy Rotation Link{" "} */}
+                            {proxy.result?.RESET_SECURE_LINK?.URL.toString().slice(
+                              0,
+                              20
+                            ) + "..."}
+                          </button>
+                        )}
+                      </td>
 
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {proxy.expiry
@@ -872,48 +956,51 @@ export default function ProxiesPage() {
                         >
                           Extend
                         </button>
-                        {proxy.result?.RESET_SECURE_LINK?.URL && (
-                          <>
-                            <button
-                              onClick={() => {
-                                navigator.clipboard.writeText(
-                                  proxy.result?.RESET_SECURE_LINK?.URL
-                                );
-                                toast.success(
-                                  "Rotation link copied to clipboard!",
-                                  {
-                                    style: {
-                                      background: "#1e2233",
-                                      color: "#fff",
-                                    },
-                                  }
-                                );
-                              }}
-                              className="bg-[#23293a] hover:bg-[#181d28] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#23293a] cursor-pointer flex items-center"
-                            >
-                              Copy Rotation Link
-                            </button>
-
-                            <button
-                              onClick={() => handleResetIp(proxy)}
-                              className="bg-[#ff7043] hover:bg-[#bf3c1f] text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] cursor-pointer flex items-center"
-                            >
-                              Rotate IP
-                            </button>
-                            <button
-                              onClick={() => handleUsbReset(proxy)}
-                              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer flex items-center"
-                            >
-                              USB Reset
-                            </button>
-                            <button
-                              onClick={() => handleRotationTimer(proxy)}
-                              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer flex items-center"
-                            >
-                              Rotation Timer
-                            </button>
-                          </>
-                        )}
+                        <button
+                          className="  bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
+                          style={{
+                            minWidth: 0,
+                            width: "auto",
+                            maxWidth: "160px",
+                          }}
+                          disabled={resetIpLoading}
+                          onClick={() => {
+                            setResetIpProxy(proxy);
+                            handleReset(proxy);
+                          }}
+                        >
+                          {resetIpLoading && resetIpProxy._id === proxy._id
+                            ? "Rotating..."
+                            : "Rotate IP"}
+                        </button>
+                        <button
+                          className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
+                          style={{
+                            minWidth: 0,
+                            width: "auto",
+                            maxWidth: "160px",
+                          }}
+                          onClick={() => {
+                            setRotationTimerError(null);
+                            setRotationTimerProxy(proxy);
+                          }}
+                        >
+                          Auto Rotate
+                        </button>
+                        <button
+                          className="bg-[#ff7043] hover:bg-[#bf3c1f] font-bold rounded-xl px-4 py-2 transition-all text-white cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ff7043] text-sm"
+                          style={{
+                            minWidth: 0,
+                            width: "auto",
+                            maxWidth: "160px",
+                          }}
+                          onClick={() => {
+                            setUsbResetProxy(proxy);
+                            setUsbResetStep(2);
+                          }}
+                        >
+                          Reset
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -1098,6 +1185,16 @@ export default function ProxiesPage() {
                   <div className="font-mono text-white">
                     {viewDetails.port?.result?.http_creds}
                   </div>
+                  <div className="font-semibold text-gray-400">
+                    HTTP Connection String (with nickname)
+                  </div>
+                  <div className="font-mono text-white">
+                    {`${viewDetails.port?.serverId?.nickname.split(":")[0]}:${
+                      viewDetails.port?.result?.HTTP_PORT
+                    }:${viewDetails.port?.result?.LOGIN}:${
+                      viewDetails.port?.result?.PASSWORD
+                    }`}
+                  </div>
                 </div>
                 <div className="mt-2">
                   <div className="font-semibold text-gray-400">
@@ -1105,6 +1202,16 @@ export default function ProxiesPage() {
                   </div>
                   <div className="font-mono text-white">
                     {viewDetails.port?.result?.socks5_creds}
+                  </div>
+                  <div className="font-semibold text-gray-400">
+                    SOCKS5 Connection String (with nickname)
+                  </div>
+                  <div className="font-mono text-white">
+                    {`${viewDetails.port?.serverId?.nickname.split(":")[0]}:${
+                      viewDetails.port?.result?.SOCKS_PORT
+                    }:${viewDetails.port?.result?.LOGIN}:${
+                      viewDetails.port?.result?.PASSWORD
+                    }`}
                   </div>
                 </div>
               </div>
@@ -1126,14 +1233,16 @@ export default function ProxiesPage() {
           </div>
         )}
 
-        {resetIpProxy && (
+        {/* {resetIpProxy && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-[#181d28] rounded-lg p-6 max-w-md w-full">
-              <h3 className="text-xl font-bold mb-4 text-purple-400">
-                Rotate IP
+              <h3 className="text-xl font-bold mb-4 text-yellow-400">
+                Reset IP
               </h3>
               <p className="text-gray-300 mb-4">
-                Are you sure you want to rotate the IP for this proxy?
+                Are you sure you want to trigger a reset? This action can only
+                be performed once every (10 Minutes and will result in temporary
+                downtime.(appx. 5 minutes)
               </p>
               <ResetIpForm
                 proxy={resetIpProxy}
@@ -1142,7 +1251,7 @@ export default function ProxiesPage() {
               />
             </div>
           </div>
-        )}
+        )} */}
 
         {buyModal.open && buyModal.proxy && (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
@@ -1154,7 +1263,9 @@ export default function ProxiesPage() {
                   </h3>
                   <div className="flex flex-col gap-5 mb-6">
                     <div>
-                      <p className="text-gray-300 mb-2">Select Duration Type:</p>
+                      <p className="text-gray-300 mb-2">
+                        Select Duration Type:
+                      </p>
                       <div className="flex flex-col gap-3">
                         <label className="flex items-center gap-3 cursor-pointer">
                           <input
@@ -1167,7 +1278,8 @@ export default function ProxiesPage() {
                           />
                           <span className="font-semibold">Day(s)</span>
                           <span className="ml-auto text-gray-400">
-                            ${buyModal.proxy.productId?.pricing?.daily || "--"}/day
+                            ${buyModal.proxy.productId?.pricing?.daily || "--"}
+                            /day
                           </span>
                         </label>
                         <label className="flex items-center gap-3 cursor-pointer">
@@ -1181,7 +1293,8 @@ export default function ProxiesPage() {
                           />
                           <span className="font-semibold">Week(s)</span>
                           <span className="ml-auto text-gray-400">
-                            ${buyModal.proxy.productId?.pricing?.weekly || "--"}/week
+                            ${buyModal.proxy.productId?.pricing?.weekly || "--"}
+                            /week
                           </span>
                         </label>
                         <label className="flex items-center gap-3 cursor-pointer">
@@ -1195,18 +1308,23 @@ export default function ProxiesPage() {
                           />
                           <span className="font-semibold">Month(s)</span>
                           <span className="ml-auto text-gray-400">
-                            ${buyModal.proxy.productId?.pricing?.monthly || "--"}/month
+                            $
+                            {buyModal.proxy.productId?.pricing?.monthly || "--"}
+                            /month
                           </span>
                         </label>
                       </div>
                     </div>
-                    
+
                     {selectedDuration && (
                       <div>
                         <p className="text-gray-300 mb-2">Quantity:</p>
                         <div className="flex items-center">
-                          <button 
-                            onClick={() => extensionQuantity > 1 && setExtensionQuantity(extensionQuantity - 1)}
+                          <button
+                            onClick={() =>
+                              extensionQuantity > 1 &&
+                              setExtensionQuantity(extensionQuantity - 1)
+                            }
                             className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-l-md"
                             type="button"
                           >
@@ -1216,20 +1334,35 @@ export default function ProxiesPage() {
                             type="number"
                             min="1"
                             value={extensionQuantity}
-                            onChange={(e) => setExtensionQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                            onChange={(e) =>
+                              setExtensionQuantity(
+                                Math.max(1, parseInt(e.target.value) || 1)
+                              )
+                            }
                             className="bg-[#23293a] border-none text-center w-16 py-1 text-white"
                           />
-                          <button 
-                            onClick={() => setExtensionQuantity(extensionQuantity + 1)}
+                          <button
+                            onClick={() =>
+                              setExtensionQuantity(extensionQuantity + 1)
+                            }
                             className="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-r-md"
                             type="button"
                           >
                             +
                           </button>
                           <div className="ml-4 text-gray-300">
-                            {selectedDuration === "daily" && `${extensionQuantity} day${extensionQuantity > 1 ? 's' : ''}`}
-                            {selectedDuration === "weekly" && `${extensionQuantity} week${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 7} days)`}
-                            {selectedDuration === "monthly" && `${extensionQuantity} month${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 30} days)`}
+                            {selectedDuration === "daily" &&
+                              `${extensionQuantity} day${
+                                extensionQuantity > 1 ? "s" : ""
+                              }`}
+                            {selectedDuration === "weekly" &&
+                              `${extensionQuantity} week${
+                                extensionQuantity > 1 ? "s" : ""
+                              } (${extensionQuantity * 7} days)`}
+                            {selectedDuration === "monthly" &&
+                              `${extensionQuantity} month${
+                                extensionQuantity > 1 ? "s" : ""
+                              } (${extensionQuantity * 30} days)`}
                           </div>
                         </div>
                       </div>
@@ -1259,31 +1392,47 @@ export default function ProxiesPage() {
                   <div className="bg-[#23293a]/50 rounded-lg p-4 mb-6">
                     <div className="flex justify-between mb-2">
                       <span className="text-gray-300">Proxy:</span>
-                      <span className="font-semibold text-white">{buyModal.proxy.name}</span>
+                      <span className="font-semibold text-white">
+                        {buyModal.proxy.name}
+                      </span>
                     </div>
                     <div className="flex justify-between mb-2">
                       <span className="text-gray-300">Current Expiry:</span>
                       <span className="font-semibold text-white">
-                        {buyModal.proxy.expiry ? new Date(buyModal.proxy.expiry).toLocaleDateString() : 'N/A'}
+                        {buyModal.proxy.expiry
+                          ? new Date(buyModal.proxy.expiry).toLocaleDateString()
+                          : "N/A"}
                       </span>
                     </div>
                     <div className="flex justify-between mb-2">
                       <span className="text-gray-300">Extension:</span>
                       <span className="font-semibold text-white">
-                        {selectedDuration === "daily" && `${extensionQuantity} day${extensionQuantity > 1 ? 's' : ''}`}
-                        {selectedDuration === "weekly" && `${extensionQuantity} week${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 7} days)`}
-                        {selectedDuration === "monthly" && `${extensionQuantity} month${extensionQuantity > 1 ? 's' : ''} (${extensionQuantity * 30} days)`}
+                        {selectedDuration === "daily" &&
+                          `${extensionQuantity} day${
+                            extensionQuantity > 1 ? "s" : ""
+                          }`}
+                        {selectedDuration === "weekly" &&
+                          `${extensionQuantity} week${
+                            extensionQuantity > 1 ? "s" : ""
+                          } (${extensionQuantity * 7} days)`}
+                        {selectedDuration === "monthly" &&
+                          `${extensionQuantity} month${
+                            extensionQuantity > 1 ? "s" : ""
+                          } (${extensionQuantity * 30} days)`}
                       </span>
                     </div>
                     <div className="flex justify-between mb-2">
                       <span className="text-gray-300">New Expiry:</span>
                       <span className="font-semibold text-green-400">
-                        {calculateNewExpiryDate()?.toLocaleDateString() || 'N/A'}
+                        {calculateNewExpiryDate()?.toLocaleDateString() ||
+                          "N/A"}
                       </span>
                     </div>
                     <div className="flex justify-between pt-2 border-t border-gray-700 mt-2">
                       <span className="text-gray-300">Total Price:</span>
-                      <span className="font-bold text-yellow-400">${calculateTotalPrice()}</span>
+                      <span className="font-bold text-yellow-400">
+                        ${calculateTotalPrice()}
+                      </span>
                     </div>
                   </div>
                   <div className="flex gap-4 justify-end">
@@ -1342,14 +1491,15 @@ export default function ProxiesPage() {
                 </>
               ) : (
                 <>
-                  <h3 className="text-xl font-bold mb-4 text-red-400">
+                  <h3 className="text-xl font-bold mb-4 text-blue-400">
                     Final Confirmation
                   </h3>
                   <p className="text-gray-300 mb-4">
                     <b>
-                      This will immediately trigger a USB reset on the modem.
-                    </b>{" "}
-                    Are you absolutely sure?
+                      Are you sure you want to trigger a reset? This action can
+                      only be performed once every (10 Minutes and will result
+                      in temporary downtime.(appx. 5 minutes)
+                    </b>
                   </p>
                   {usbResetError && (
                     <div className="text-red-400 mb-2">{usbResetError}</div>
@@ -1378,16 +1528,13 @@ export default function ProxiesPage() {
         {rotationTimerProxy && (
           <RotationTimerModal
             proxy={rotationTimerProxy}
-            step={rotationTimerStep}
-            loading={rotationTimerLoading}
+            loading={false}
             error={rotationTimerError}
             onClose={() => {
               setRotationTimerProxy(null);
-              setRotationTimerStep(0);
-              setRotationTimerLoading(false);
               setRotationTimerError(null);
             }}
-            onConfirm={confirmRotationTimer}
+            onConfirm={confirmRotationTime}
           />
         )}
       </main>
@@ -1420,6 +1567,7 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
   const [newIp, setNewIp] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [OS, setOS] = useState(proxy.OS || "");
 
   const handleAddIp = () => {
     if (newIp && !whitelist.includes(newIp)) {
@@ -1447,17 +1595,39 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
         socks_port: proxy.portSocks5,
         proxy_password: password,
         white_list: whitelist,
+        OS: OS,
       };
-      console.log("data", data);
-      await updateProxy(data);
+
+      const res = await updateProxy(data);
       if (onUpdated) onUpdated();
+      if (res.data) {
+        toast.success(res.message || "Proxy updated successfully!", {
+          style: {
+            background: "#1e2233",
+            color: "#fff",
+          },
+        });
+      }
+
+      if (res.error) {
+        toast.error(res.error || "Failed to update port");
+        return;
+      }
+
       onClose();
     } catch (e) {
       setError(e.message);
+      toast.error(e.message, {
+        style: {
+          background: "#1e2233",
+          color: "#fff",
+        },
+      });
     } finally {
       setSaving(false);
     }
   };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
@@ -1511,6 +1681,28 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
             </span>
           ))}
         </div>
+        <div className="relative">
+          <label className="block text-gray-400 mb-2 font-medium">
+            OS Spoofing
+          </label>
+          <select
+            name="OS"
+            defaultValue={OS || ""}
+            className="w-full bg-[#23293a] border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-[#ff7043] focus:border-transparent transition-all"
+            onChange={(e) => setOS(e.target.value)}
+          >
+            <option value="">No spoofing</option>
+            <option value="android:1">Android, p0f compliant but slow</option>
+            <option value="android:3">Real Android, almost like Linux</option>
+            <option value="macosx:3">MacOSX:3</option>
+            <option value="macosx:4">
+              Real MacOSX 12.6 / iPhone 13 Pro Max
+            </option>
+            <option value="ios:1">iOS:1, p0f compliant</option>
+            <option value="ios:2">iOS:2, real iPhone</option>
+            <option value="windows:1">Real Windows 10</option>
+          </select>
+        </div>
       </div>
       {error && <div className="text-red-400 text-sm">{error}</div>}
       <div className="flex gap-4 mt-4">
@@ -1533,55 +1725,56 @@ function EditProxyForm({ proxy, onClose, onUpdated, IMEI }) {
   );
 }
 
-function ResetIpForm({ proxy, onClose, onReset }) {
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(null);
-  const [error, setError] = useState(null);
+// function ResetIpForm({ proxy, onClose, onReset }) {
+//   const [loading, setLoading] = useState(false);
+//   const [success, setSuccess] = useState(null);
+//   const [error, setError] = useState(null);
 
-  const handleReset = async () => {
-    setLoading(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      const imei = proxy.modemId?.imei || proxy.IMEI || proxy.imei;
-      const res = await resetProxy(imei);
-      if (res.success) {
-        setSuccess("IP reset successfully!");
-        onClose();
-        if (onReset) onReset();
-      } else {
-        setError(res.error || res.message || "Failed to reset IP");
-      }
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+//   const handleReset = async () => {
+//     setLoading(true);
+//     setError(null);
+//     setSuccess(null);
+//     try {
+//       const imei = proxy.modemId?.imei || proxy.IMEI || proxy.imei;
+//       const res = await resetProxy(imei);
+//       console.log("res", res);
+//       if (res.success) {
+//         setSuccess("IP reset successfully!");
+//         onClose();
+//         if (onReset) onReset();
+//       } else {
+//         setError(res.error || res.message || "Failed to reset IP");
+//       }
+//     } catch (e) {
+//       setError(e.message);
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
 
-  return (
-    <div>
-      {success ? (
-        <div className="text-green-400 mb-4">{success}</div>
-      ) : error ? (
-        <div className="text-red-400 mb-4">{error}</div>
-      ) : null}
-      <div className="flex gap-4 mt-2">
-        <button
-          onClick={onClose}
-          className="bg-gray-700 text-white px-4 py-2 rounded"
-          disabled={loading}
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleReset}
-          className="bg-purple-700 text-white px-4 py-2 rounded hover:bg-purple-800"
-          disabled={loading}
-        >
-          {loading ? "Resetting..." : "Reset IP"}
-        </button>
-      </div>
-    </div>
-  );
-}
+//   return (
+//     <div>
+//       {success ? (
+//         <div className="text-green-400 mb-4">{success}</div>
+//       ) : error ? (
+//         <div className="text-red-400 mb-4">{error}</div>
+//       ) : null}
+//       <div className="flex gap-4 mt-2">
+//         <button
+//           onClick={onClose}
+//           className="bg-gray-700 text-white px-4 py-2 rounded"
+//           disabled={loading}
+//         >
+//           Cancel
+//         </button>
+//         <button
+//           onClick={handleReset}
+//           className="bg-yellow-700 text-white px-4 py-2 rounded hover:bg-yellow-800"
+//           disabled={loading}
+//         >
+//           {loading ? "Resetting..." : "Reset IP"}
+//         </button>
+//       </div>
+//     </div>
+//   );
+// }

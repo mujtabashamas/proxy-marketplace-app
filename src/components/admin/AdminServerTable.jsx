@@ -54,6 +54,9 @@ export default function AdminServerTable({
               Last Ping
             </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">
+              Online
+            </th>
+            <th className="px-7 py-5 text-left font-semibold text-lg">
               Modems
             </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">Ports</th>
@@ -97,6 +100,16 @@ export default function AdminServerTable({
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 {timeAgo(server.lastPing)}
+              </td>
+              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+                <div className="flex items-center">
+                  <div
+                    className={`h-3 w-3 rounded-full ${
+                      server.isOnline ? "bg-green-500" : "bg-red-500"
+                    } mr-2`}
+                  ></div>
+                  {server.isOnline ? "Online" : "Offline"}
+                </div>
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 <span className="text-white font-bold">

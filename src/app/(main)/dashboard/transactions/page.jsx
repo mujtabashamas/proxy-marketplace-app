@@ -8,6 +8,7 @@ import {
   updatePaymentStatus,
   getSubscriptionStatus,
   getTransactions,
+  getCurrency,
 } from "@/lib/api-clients/billing";
 import { toast } from "sonner";
 import Loader from "@/components/loader";
@@ -25,6 +26,8 @@ export default function BillingPage() {
   const [depositAmount, setDepositAmount] = useState("");
   const [confirmationType, setConfirmationType] = useState(null);
   const [confirmationData, setConfirmationData] = useState(null);
+  const [currency, setCurrency] = useState([]);
+  const [selectedCurrency, setSelectedCurrency] = useState(null);
 
   // Format time helper function
   const formatTime = (secs) => {
@@ -58,26 +61,48 @@ export default function BillingPage() {
 
   // When timer goes to 0, call status once again
   useEffect(() => {
-    if (remaining !== 0) return;
-    if (statusType === "payment" && status?.result?.expiration_estimate_date) {
-      // Check payment status
-      getSubscriptionStatus().then((res) => {
-        if (res?.data?.type === "payment-completed") {
-          setConfirmationType("success");
-          setConfirmationData(res.data.result);
-          setStatusType(null);
-          setStatus(null);
-        } else if (res?.data?.type === "payment-expired") {
-          setConfirmationType("failure");
-          setConfirmationData(res.data.result);
-          setStatusType(null);
-          setStatus(null);
-        } else {
-          setRefreshStatus((prev) => !prev);
+    console.log("user", user);
+    let isMounted = true; // Add mounted flag
+
+    async function checkStatus() {
+      if (
+        (statusType === "payment" &&
+          status?.result?.expiration_estimate_date) ||
+        user?.paymentId
+      ) {
+        try {
+          const res = await getSubscriptionStatus();
+          if (!isMounted) return; // Don't update state if component unmounted
+
+          if (res?.data?.type === "payment-completed") {
+            setConfirmationType("success");
+            setConfirmationData(res.data.result);
+            setStatusType(null);
+            setStatus(null);
+          } else if (res?.data?.type === "payment-expired") {
+            setConfirmationType("failure");
+            setConfirmationData(res.data.result);
+            setStatusType(null);
+            setStatus(null);
+          }
+        } catch (error) {
+          console.error("Error checking status:", error);
         }
-      });
+      }
     }
-  }, [remaining]);
+
+    // Run immediately when component mounts or dependencies change
+    checkStatus();
+
+    // Set up interval
+    const interval = setInterval(checkStatus, 10000);
+
+    // Cleanup function
+    return () => {
+      isMounted = false; // Set flag to false when component unmounts
+      clearInterval(interval);
+    };
+  }, [statusType, user]); // Remove status from dependencies
 
   // Fetch deposits and transactions
   useEffect(() => {
@@ -115,67 +140,34 @@ export default function BillingPage() {
       }
     }
     fetchData();
-    checkExpiredPayments();
   }, [refreshStatus]);
 
-  async function checkExpiredPayments() {
-    const depositsResult = await getTransactions();
-    for (const deposit of depositsResult.data?.deposits || []) {
-      if (
-        deposit.status === "waiting" &&
-        deposit.result?.expiration_estimate_date
-      ) {
-        const expiryDate = new Date(deposit.result.expiration_estimate_date);
-        if (new Date() > expiryDate) {
-          await updatePaymentStatus(deposit._id, "expired");
-          setRefreshStatus((prev) => !prev);
-          setStatus(null);
-          setStatusType(null);
-        }
-      }
-    }
-  }
-  useEffect(() => {
-    checkExpiredPayments();
-  }, []);
-
   const handleDeposit = async () => {
-    if (
-      !depositAmount ||
-      isNaN(depositAmount) ||
-      parseFloat(depositAmount) < 11
-    ) {
-      toast.error("Minimum deposit amount is $11");
-      return;
-    }
+    // if (
+    //   !depositAmount ||
+    //   isNaN(depositAmount) ||
+    //   parseFloat(depositAmount) < 11
+    // ) {
+    //   toast.error("Minimum deposit amount is $11");
+    //   return;
+    // }
     setLoading(true);
     setError(null);
     try {
-      const res = await createPayment(parseFloat(depositAmount));
+      const res = await createPayment(
+        parseFloat(depositAmount),
+        selectedCurrency
+      );
       if (res?.error) {
-        toast.error(res.error);
+        toast.error(res.message);
         return;
       }
+      toast.success("Payment created successfully");
       setShowDepositModal(false);
       setDepositAmount("");
       setStatusType("payment");
       setStatus(res.data.result);
       setRefreshStatus((prev) => !prev);
-      // After payment is created, poll for confirmation
-      setTimeout(async () => {
-        const statusRes = await getSubscriptionStatus();
-        if (statusRes?.data?.type === "payment-completed") {
-          setConfirmationType("success");
-          setConfirmationData(statusRes.data.result);
-          setStatusType(null);
-          setStatus(null);
-        } else if (statusRes?.data?.type === "payment-expired") {
-          setConfirmationType("failure");
-          setConfirmationData(statusRes.data.result);
-          setStatusType(null);
-          setStatus(null);
-        }
-      }, 10000); // Poll after 10 seconds (adjust as needed)
     } catch (err) {
       setError(err.message || "Could not process deposit.");
     } finally {
@@ -223,13 +215,24 @@ export default function BillingPage() {
             <h2 className="text-2xl font-bold text-[#ff7043] mb-2">
               Payment In Progress
             </h2>
-            <p className="text-gray-300 text-center">
-              Please send exactly{" "}
-              <span className="font-bold text-white">
-                {pay.pay_amount} {pay.pay_currency?.toUpperCase()}
-              </span>{" "}
-              to the address below:
-            </p>
+            <div className="flex items-center justify-center space-x-2 bg-[#1e2235] p-3 rounded-lg border border-[#2a2f45] shadow-sm">
+              <span className="text-gray-300">Please send exactly</span>
+              <div className="flex items-center bg-[#23293a] px-3 py-1.5 rounded-md border border-[#353a4d]">
+                <span className="font-mono font-bold text-white">
+                  {pay.pay_amount} {pay.pay_currency?.toUpperCase()}
+                </span>
+              </div>
+              <button
+                className="flex items-center justify-center px-3 py-1.5 rounded-md bg-[#2a2f45] text-gray-200 hover:bg-[#353a4d] hover:text-white transition-colors duration-200 border border-[#353a4d] text-sm font-medium"
+                onClick={() => {
+                  navigator.clipboard.writeText(pay.pay_amount);
+                  toast.success("Amount copied to clipboard!");
+                }}
+              >
+                Copy
+              </button>
+            </div>
+            to the address below:
             <div className="flex flex-col items-center gap-2">
               <span className="text-white font-mono text-lg break-all">
                 {pay.pay_address}
@@ -296,7 +299,7 @@ export default function BillingPage() {
             </div>
             <div className="text-gray-400 text-xs mt-2 text-center">
               <span>
-                After payment, your subscription will activate automatically.
+                After payment, your balance will be added to your account.
                 <br />
                 Waiting for blockchain confirmation...
               </span>
@@ -428,6 +431,17 @@ export default function BillingPage() {
           </div>
           <button
             onClick={() => {
+              setCurrency([
+                { name: "USDT/ETH", value: "USDTERC20" },
+                { name: "USDT/TRX", value: "USDTTRC20" },
+                { name: "USDT/MATIC", value: "USDTMATIC" },
+                { name: "USDT/BSC", value: "USDTBSC" },
+                { name: "USDT/SOL", value: "USDTSOL" },
+                { name: "BTC", value: "BTC" },
+                { name: "ETH", value: "ETH" },
+                { name: "LTC", value: "LTC" },
+                { name: "SOL", value: "SOL" },
+              ]);
               if (statusType !== "payment") setShowDepositModal(true);
             }}
             className={`px-4 py-2 bg-[#ff7043] text-white rounded-lg hover:bg-[#bf3c1f] transition-colors duration-200 ${
@@ -444,7 +458,9 @@ export default function BillingPage() {
             <span className="text-[#ff7043] font-bold text-lg">
               Current Balance
             </span>
-            <span className="text-3xl font-bold">{user?.balance || 0} USD</span>
+            <span className="text-3xl font-bold">
+              {user?.balance.toFixed(0) || 0} USD
+            </span>
             <span className="text-gray-400">Available Funds</span>
           </div>
           <div className="bg-[#1e2233] rounded-2xl p-6 shadow-lg flex flex-col gap-2 border border-[#23293a]">
@@ -456,7 +472,9 @@ export default function BillingPage() {
                 const lastFinished = deposits.find(
                   (d) => d.status === "finished"
                 );
-                return lastFinished ? `${lastFinished.amount} USD` : "--";
+                return lastFinished
+                  ? `${lastFinished.amount.toFixed(0)} USD`
+                  : "--";
               })()}
             </span>
             <span className="text-gray-400">Amount</span>
@@ -484,7 +502,13 @@ export default function BillingPage() {
                     Amount
                   </th>
                   <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
+                    Notes
+                  </th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
                     Details
+                  </th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-400 uppercase">
+                    Status
                   </th>
                 </tr>
               </thead>
@@ -510,14 +534,23 @@ export default function BillingPage() {
                         {item.type ? item.type : item._type || "-"}
                       </td>
                       <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">
-                        {item.amount ?? item.price ?? "--"}{" "}
+                        {item.amount && !isNaN(item.amount)
+                          ? item.type === "Manual Adjustment"
+                            ? item.adjustmentType === "add"
+                              ? "+" + Number(item.amount).toFixed(0)
+                              : "-" + Number(item.amount).toFixed(0)
+                            : item.type === "purchase" || item.type === "extend"
+                            ? Number(item?.amount).toFixed(2)
+                            : Number(item?.result?.pay_amount).toFixed(2)
+                          : "0"}{" "}
                         {item.currency?.toUpperCase?.() ?? "USD"}
                       </td>
+                      <td className="px-4 py-2 text-xs">{item.notes || "-"}</td>
                       <td className="px-4 py-2 text-xs">
                         {item._type === "Payment" ? (
                           <>
-                            Network:{" "}
-                            {item.result?.network?.toUpperCase?.() || "-"}
+                            Currency:{" "}
+                            {item.result?.pay_currency?.toUpperCase?.() || "-"}
                             <br />
                             {item.result?.invoice_id && (
                               <>
@@ -563,13 +596,24 @@ export default function BillingPage() {
                         ) : (
                           <>
                             <span className="font-mono">
-                              Type:{" "}
-                              {item.type === "purchase" ? "Purchase" : "Extend"}
+                              {item.type}
+                              {/* Type:{" "}
+                              {item.type === "purchase" ? "Purchase" : "Extend"} */}
                             </span>
                             <br />
                             {item.duration ? `Duration: ${item.duration}` : ""}
                           </>
                         )}
+                      </td>
+                      <td
+                        className={`px-4 py-2 text-xs ${
+                          item.status === "finished" ||
+                          item.status === "success"
+                            ? "text-green-500"
+                            : "text-red-500"
+                        }`}
+                      >
+                        {item.status.toUpperCase()}
                       </td>
                     </tr>
                   ))
@@ -613,9 +657,9 @@ export default function BillingPage() {
                   {presetAmounts.map((amount) => (
                     <button
                       key={amount}
-                      onClick={() => setDepositAmount(amount.toString())}
+                      onClick={() => setDepositAmount(amount)}
                       className={`px-4 py-3 rounded-lg border transition-colors ${
-                        depositAmount === amount.toString()
+                        depositAmount === amount
                           ? "bg-[#ff7043] text-white border-[#ff7043]"
                           : "bg-[#23293a] text-gray-300 border-[#353a4d] hover:border-[#ff7043]"
                       }`}
@@ -638,6 +682,55 @@ export default function BillingPage() {
                     step="0.01"
                   />
                 </div>
+                {currency && currency.length > 0 && (
+                  <div className="relative w-full mt-4">
+                    <label className="block text-sm font-medium text-gray-300 mb-1">
+                      Select Currency
+                    </label>
+                    <select
+                      key={currency}
+                      onChange={(e) => setSelectedCurrency(e.target.value)}
+                      className="w-full px-4 py-3 bg-[#23293a] border border-[#353a4d] rounded-lg text-white focus:outline-none focus:border-[#ff7043] transition-colors appearance-none"
+                      style={{
+                        backgroundImage:
+                          "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E\")",
+                        backgroundRepeat: "no-repeat",
+                        backgroundPosition: "right 0.75rem center",
+                        backgroundSize: "1.25em 1.25em",
+                        paddingRight: "2.5rem",
+                      }}
+                      value={selectedCurrency || ""}
+                    >
+                      <option value="" disabled>
+                        Select a currency
+                      </option>
+                      {currency.map((curr) => (
+                        <option
+                          key={curr.value}
+                          value={curr.value}
+                          className="bg-[#1a1e2e] text-white"
+                        >
+                          {curr.name}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400 mt-6">
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 9l-7 7-7-7"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                )}
                 <p className="text-xs text-gray-400 mt-2">
                   Minimum deposit amount is $11
                 </p>

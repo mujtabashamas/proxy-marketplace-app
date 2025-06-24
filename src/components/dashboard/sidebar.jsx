@@ -13,10 +13,11 @@ import {
   FiShoppingCart,
   FiUser,
 } from "react-icons/fi";
-import { getBalance, logout } from "@/lib/api-clients/auth";
+import { getBalance } from "@/lib/api-clients/auth";
+import { toast } from "sonner";
 
 const menu = [
-  { href: "/dashboard", label: "Analytics", icon: <FiBarChart2 /> },
+  { href: "/dashboard", label: "Dashboard", icon: <FiBarChart2 /> },
   { href: "/dashboard/proxies", label: "Proxies", icon: <FiServer /> },
   {
     href: "/dashboard/transactions",
@@ -46,7 +47,11 @@ export default function Sidebar() {
     const fetchBalance = async () => {
       try {
         const data = await getBalance();
-        setBalanceData({ balance: data.data.balance, loading: false });
+        console.log("data", data);
+        setBalanceData({
+          balance: Number(data?.data?.balance),
+          loading: false,
+        });
       } catch (error) {
         console.error("Failed to fetch balance:", error);
         setBalanceData({ balance: 0, loading: false });
@@ -61,9 +66,19 @@ export default function Sidebar() {
 
   const handleLogout = async () => {
     try {
-      await logout();
-    } catch (e) {}
-    window.location.href = "/login";
+      // fetch klogout
+      const resp = await fetch("/api/auth/logout", {
+        method: "POST",
+      });
+      const data = await resp.json();
+      if (!data.data) {
+        toast.error(data.message || "Failed to logout");
+        return;
+      }
+      window.location.href = "/login";
+    } catch (e) {
+      toast.error("Failed to logout");
+    }
   };
 
   const toggleBalanceVisibility = (e) => {
@@ -94,7 +109,7 @@ export default function Sidebar() {
       </div>
 
       <Link
-        href="/dashboard/billing"
+        href="/dashboard/transactions"
         className="mb-6 p-3 bg-[#23293a]/60 rounded-lg flex items-center justify-between hover:bg-[#23293a] transition-all"
       >
         <div className="flex items-center gap-3">
@@ -110,7 +125,7 @@ export default function Sidebar() {
               </div>
             ) : (
               <p className="text-white font-semibold">
-                {showBalance ? `$${balanceData.balance.toFixed(2)}` : "•••••"}
+                {showBalance ? `$${balanceData.balance.toFixed(0)}` : "•••••"}
               </p>
             )}
           </div>

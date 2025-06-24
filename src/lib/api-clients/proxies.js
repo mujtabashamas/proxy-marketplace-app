@@ -30,6 +30,7 @@ export const updateProxy = async (data) => {
       socks_port: data.socks_port,
       proxy_password: data.proxy_password,
       white_list: data.white_list,
+      OS: data.OS,
     });
     return response.data;
   } catch (error) {
@@ -39,7 +40,31 @@ export const updateProxy = async (data) => {
 
 export const resetProxy = async (IMEI) => {
   try {
-    const response = await privateAxios.post(`/user/port/reset-ip`, IMEI);
+    console.log("IMEI", IMEI);
+    const response = await privateAxios.post(
+      `/user/port/reset-ip`,
+      { imei: IMEI },
+      {
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const confirmRotationTimer = async (
+  rotationTimerProxy,
+  rotationTime
+) => {
+  try {
+    const response = await privateAxios.post(`/proxies/rotation-timer`, {
+      id: rotationTimerProxy._id,
+      IMEI: rotationTimerProxy.modemId?.imei,
+      name: rotationTimerProxy.modemName || rotationTimerProxy.modemId?.nick,
+      rotationTime: rotationTime,
+    });
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
@@ -53,6 +78,24 @@ export const updateSubscription = async (productId, duration, quantity) => {
       duration,
       quantity,
     });
+    return response.data;
+  } catch (error) {
+    return error?.response?.data || "Something went wrong";
+  }
+};
+
+export const resetModemByUsb = async (imei) => {
+  try {
+    console.log("imei", imei);
+    const response = await privateAxios.post(
+      `/user/port/reset-by-usb`,
+      {
+        imei,
+      },
+      {
+        headers: { "Content-Type": "application/json" },
+      }
+    );
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";

@@ -19,15 +19,15 @@ export default function AdminPaymentTable({ payments }) {
               Pay Amount
             </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">
-              Amount To Receive
+              Amount Received
             </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">
-              Amount Paid
+              Amount Paid (+Fees)
             </th>
             <th className="px-7 py-5 text-left font-semibold text-lg">
               Currency
             </th>
-            <th className="px-7 py-5 text-left font-semibold text-lg">Link</th>
+            {/* <th className="px-7 py-5 text-left font-semibold text-lg">Link</th> */}
           </tr>
         </thead>
         <tbody>
@@ -71,18 +71,24 @@ export default function AdminPaymentTable({ payments }) {
                 </span>
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.price_amount}
+                {p.result.price_amount
+                  ? Number(p.result.price_amount).toFixed(0)
+                  : "--"}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.amount_received}
+                {p.result.outcome_amount
+                  ? Number(p.result.outcome_amount).toFixed(0)
+                  : "--"}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.actually_paid}
+                {p.result.actually_paid
+                  ? Number(p.result.actually_paid).toFixed(0)
+                  : "--"}
               </td>
               <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
-                {p.result.price_currency?.toUpperCase() || "--"}
+                {p.result.pay_currency?.toUpperCase() || "--"}
               </td>
-              <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
+              {/* <td className="px-7 py-4 whitespace-nowrap align-middle text-base">
                 <Link
                   href={`https://nowpayments.io/payment?iid=${p.result.invoice_id}&paymentId=${p.result.payment_id}`}
                   target="_blank"
@@ -91,7 +97,7 @@ export default function AdminPaymentTable({ payments }) {
                 >
                   View
                 </Link>
-              </td>
+              </td> */}
             </tr>
           ))}
         </tbody>

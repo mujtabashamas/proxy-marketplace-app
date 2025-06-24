@@ -57,7 +57,7 @@ export const verifyToken = async () => {
 
 export const logout = async () => {
   try {
-    const response = await privateAxios.post("/auth/logout");
+    const response = await axios.post("/api/auth/logout");
     return response.data;
   } catch (error) {
     return error?.response?.data || "Something went wrong";
