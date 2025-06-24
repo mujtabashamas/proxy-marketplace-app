@@ -20,9 +20,9 @@ export async function POST(req) {
 
   response.cookies.set("auth_token", token, {
     domain:
-      process.env.NEXT_PUBLIC_ENVIROMENT = prod.includes("prod") ? "proxymarket.io" : "localhost",
+      process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod") ? "proxymarket.io" : "localhost",
     httpOnly: true,
-    secure: process.env.NEXT_PUBLIC_ENVIROMENT = prod.includes("prod"),
+    secure: process.env.NEXT_PUBLIC_ENVIROMENT.includes("prod"),
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
